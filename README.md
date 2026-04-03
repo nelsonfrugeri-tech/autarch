@@ -1,0 +1,2 @@
+# autarch
+building agentic architectures
