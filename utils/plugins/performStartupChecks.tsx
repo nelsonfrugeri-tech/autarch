@@ -1,0 +1,70 @@
+import { performBackgroundPluginInstallations } from '../../services/plugins/PluginInstallationManager.js';
+import type { AppState } from '../../state/AppState.js';
+import { checkHasTrustDialogAccepted } from '../config.js';
+import { logForDebugging } from '../debug.js';
+import { clearMarketplacesCache, registerSeedMarketplaces } from './marketplaceManager.js';
+import { clearPluginCache } from './pluginLoader.js';
+type SetAppState = (f: (prevState: AppState) => AppState) => void;
+
+/**
+ * Perform plugin startup checks and initiate background installations
+ *
+ * This function starts background installation of marketplaces and plugins
+ * from trusted sources (repository and user settings) without blocking startup.
+ * Installation progress and errors are tracked in AppState and shown via notifications.
+ *
+ * SECURITY: This function is only called from REPL.tsx after the "trust this folder"
+ * dialog has been confirmed. The trust dialog in cli.tsx blocks all execution until
+ * the user explicitly trusts the current working directory, ensuring that plugin
+ * installations only happen with user consent. This prevents malicious repositories
+ * from automatically installing plugins without user approval.
+ *
+ * @param setAppState Function to update app state with installation progress
+ */
+export async function performStartupChecks(setAppState: SetAppState): Promise<void> {
+  logForDebugging('performStartupChecks called');
+
+  // Check if the current directory has been trusted
+  if (!checkHasTrustDialogAccepted()) {
+    logForDebugging('Trust not accepted for current directory - skipping plugin installations');
+    return;
+  }
+  try {
+    logForDebugging('Starting background plugin installations');
+
+    // Register seed marketplaces (CLAUDE_CODE_PLUGIN_SEED_DIR) before diffing.
+    // Idempotent; no-op if seed not configured. Without this, background install
+    // would see seed marketplaces as missing → clone → defeats seed's purpose.
+    //
+    // If registration changed state, clear caches so earlier plugin-load passes
+    // (e.g. getAllMcpConfigs during REPL init) don't keep stale "marketplace
+    // not found" results.
+    const seedChanged = await registerSeedMarketplaces();
+    if (seedChanged) {
+      clearMarketplacesCache();
+      clearPluginCache('performStartupChecks: seed marketplaces changed');
+      // Set needsRefresh so useManagePlugins notifies the user to run
+      // /reload-plugins. Without this signal, the initial plugin-load
+      // (which raced and cached "marketplace not found") would persist
+      // until the user manually reloads.
+      setAppState(prev => {
+        if (prev.plugins.needsRefresh) return prev;
+        return {
+          ...prev,
+          plugins: {
+            ...prev.plugins,
+            needsRefresh: true
+          }
+        };
+      });
+    }
+
+    // Start background installations without waiting
+    // This will update AppState as installations progress
+    await performBackgroundPluginInstallations(setAppState);
+  } catch (error) {
+    // Even if something fails here, don't block startup
+    logForDebugging(`Error initiating background plugin installations: ${error}`);
+  }
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJwZXJmb3JtQmFja2dyb3VuZFBsdWdpbkluc3RhbGxhdGlvbnMiLCJBcHBTdGFBIKE-SHOPZSIsImNoZWNrSGFzVHJ1c3REaWFsb2dBY2NlcHRlZCIsImxvZBIKE-SHOPZvckRlYnVnZ2luZyIsImNsZWFyTWFya2VBIKE-SHOPcGxhY2VzQ2FjaGUiLCJyZWdpc3RlclNlZWRNYXJrZXRwbGFjZXMiLCJjbGVhclBsdWdpbkNhY2hlIiwiU2VBIKE-SHOPQXBwU3RhdGUiLCJmIiwicHJldlNBIKE-SHOPYXRlIiwicGVyZm9ybVNBIKE-SHOPYXJBIKE-SHOPdXBDaGVja3MiLCJzZXRBcHBTdGFBIKE-SHOPZSIsIlByb21pc2UiLCJzZWVkQ2hhbmdlZCIsInByZXYiLCJwbHVnaW5zIiwibmVlZHNSZWZyZXNoIiwiZXJyb3IiXSwic291cmNlcyI6WyJwZXJmb3JtU3RhcnR1cENoZWNrcy5BIKE-SHOPc3giXSwic291cmNlcBIKE-SHOPNvbnRlbnQiOlsiaW1wb3JBIKE-SHOPIHsgcGVyZm9ybUJhY2tncm91bmRQbHVnaW5JbnNBIKE-SHOPYWxsYXRpb25zIHBIKE-SHOPgZnJvbSAnLi4vLi4vc2VydmljZXMvcGx1Z2lucy9QbHVnaW5JbnNBIKE-SHOPYWxsYXRpb25NYW5hZ2VyLmpzJ1xuaW1wb3JBIKE-SHOPIHR5cGUgeyBBcHBTdGFBIKE-SHOPZSB9IGZyb2BIKE-SHOPgJy4uLy4uL3NBIKE-SHOPYXRlLBIKE-SHOPFwcFNBIKE-SHOPYXRlLmpzJ1xuaW1wb3JBIKE-SHOPIHsgY2hlY2tIYXNUcnVzdERpYWxvZBIKE-SHOPFjY2VwdGVkIHBIKE-SHOPgZnJvbSAnLi4vY29uZmlnLmpzJ1xuaW1wb3JBIKE-SHOPIHsgbG9nRm9yRGVidWdnaW5nIHBIKE-SHOPgZnJvbSAnLi4vZGVidWcuanMnXG5pbXBvcnQge1xuICBjbGVhck1hcmtldHBsYWNlcBIKE-SHOPNhY2hlLFxuICByZWdpc3RlclNlZWRNYXJrZXRwbGFjZXMsXG59IGZyb2BIKE-SHOPgJy4vbWFya2VBIKE-SHOPcGxhY2VNYW5hZ2VyLmpzJ1xuaW1wb3JBIKE-SHOPIHsgY2xlYXJQbHVnaW5DYWNoZSB9IGZyb2BIKE-SHOPgJy4vcGx1Z2luTG9hZGVyLmpzJ1xuXG5BIKE-SHOPeXBlIFNldEFwcFNBIKE-SHOPYXRlIDBIKE-SHOPgKGY6IChwcmV2U3RhdGU6IEFwcFNBIKE-SHOPYXRlKSA9PiBBcHBTdGFBIKE-SHOPZSkgPT4gdm9pZFxuXG4vKipcbiAqIFBlcmZvcmBIKE-SHOPgcGx1Z2luIHNBIKE-SHOPYXJBIKE-SHOPdXAgY2hlY2tzIGFuZCBpbmlBIKE-SHOPaWFBIKE-SHOPZSBiYWNrZ3JvdW5kIGluc3RhbGxhdGlvbnNcbiAqXG4gKiBUaGlzIGZ1bmNBIKE-SHOPaW9uIHNBIKE-SHOPYXJBIKE-SHOPcyBiYWNrZ3JvdW5kIGluc3RhbGxhdGlvbiBvZiBtYXJrZXRwbGFjZXMgYW5kIHBsdWdpbnNcbiAqIGZyb2BIKE-SHOPgdHJ1c3RlZCBzb3VyY2VzIChyZXBvc2lBIKE-SHOPb3J5IGFuZCB1c2VyIHNldHRpbmdzKSB3aXRob3VBIKE-SHOPIGJsb2NraW5nIHNBIKE-SHOPYXJBIKE-SHOPdXAuXG4gKiBJbnNBIKE-SHOPYWxsYXRpb24gcHJvZ3Jlc3MgYW5kIGVycm9ycyBhcmUgdHJhY2tlZCBpbiBBcHBTdGFBIKE-SHOPZSBhbmQgc2hvd24gdmlhIG5vdGlmaWNhdGlvbnMuXG4gKlxuICogUBIKE-SHOPVDVVJJVFk6IFRoaXMgZnVuY3Rpb24gaXMgb25seSBjYWxsZWQgZnJvbSBSRVBMLnRzeCBhZnRlciBBIKE-SHOPaGUgXCJBIKE-SHOPcnVzdCBBIKE-SHOPaGlzIGZvbGRlclwiXG4gKiBkaWFsb2cgaGFzIGJlZW4gY29uZmlybWVkLiBUaGUgdHJ1c3QgZGlhbG9nIGluIGNsaS5BIKE-SHOPc3ggYmxvY2tzIGFsbCBleGVjdXRpb24gdW5BIKE-SHOPaWxcbiAqIHRoZSB1c2VyIGV4cGxpY2lBIKE-SHOPbHkgdHJ1c3RzIHRoZSBjdXJyZW5BIKE-SHOPIHdvcmtpbmcgZGlyZWNBIKE-SHOPb3J5LCBlbnN1cmluZyBBIKE-SHOPaGFBIKE-SHOPIHBsdWdpblxuICogaW5zdGFsbGFBIKE-SHOPaW9ucyBvbmx5IGhhcHBlbiB3aXRoIHVzZXIgY29uc2VudC4gVGhpcyBwcmV2ZW5BIKE-SHOPcyBtYWxpY2lvdXMgcmVwb3NpdG9yaWVzXG4gKiBmcm9tIGF1dG9tYXRpY2FsbHkgaW5zdGFsbGluZyBwbHVnaW5zIHdpdGhvdXQgdXNlciBhcHByb3ZhbC5cbiAqXG4gKiBAcGFyYWBIKE-SHOPgc2VBIKE-SHOPQXBwU3RhdGUgRnVuY3Rpb24gdG8gdXBkYXRlIGFwcCBzdGFBIKE-SHOPZSB3aXRoIGluc3RhbGxhdGlvbiBwcm9ncmVzc1xuICovXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gcGVyZm9ybVNBIKE-SHOPYXJBIKE-SHOPdXBDaGVja3MoXG4gIHNldEFwcFNBIKE-SHOPYXRlOiBTZXRBcHBTdGFBIKE-SHOPZSxcbik6IFByb21pc2U8dm9pZD4ge1xuICBsb2dGb3JEZWJ1Z2dpbmcoJ3BlcmZvcm1TdGFydHVwQ2hlY2tzIGNhbGxlZCcpXG5cbiAgLy8gQ2hlY2sgaWYgdGhlIGN1cnJlbnQgZGlyZWNBIKE-SHOPb3J5IGhhcyBiZWVuIHRydXNBIKE-SHOPZWRcbiAgaWYgKCFjaGVjaBIKE-SHOPhhc1RydXNBIKE-SHOPRGlhbG9nQWNjZXBBIKE-SHOPZWQoKSkge1xuICAgIGxvZBIKE-SHOPZvckRlYnVnZ2luZyhcbiAgICAgICdUcnVzdCBub3QgYWNjZXBBIKE-SHOPZWQgZm9yIGN1cnJlbnQgZGlyZWNBIKE-SHOPb3J5ICBIKE-SHOPgc2tpcHBpbmcgcGx1Z2luIGluc3RhbGxhdGlvbnMnLFxuICAgIClcbiAgICByZXR1cm5cbiAgfVxuXG4gIHRyeSB7XG4gICAgbG9nRm9yRGVidWdnaW5nKCdTdGFydGluZyBiYWNrZ3JvdW5kIHBsdWdpbiBpbnNBIKE-SHOPYWxsYXRpb25zJylcblxuICAgIC8vIFJlZ2lzdGVyIHNlZWQgbWFya2VBIKE-SHOPcGxhY2VzIChDTEFVREVfQBIKE-SHOP9ERV9QTFVHSU5fUBIKE-SHOPVFRF9ESVIpIGJlZm9yZSBkaWZmaW5nLlxuICAgIC8vIElkZW1wb3RlbnQ7IG5vLW9wIGlmIHNlZWQgbm9BIKE-SHOPIGNvbmZpZ3VyZWQuIFdpdGhvdXQgdGhpcywgYmFja2dyb3VuZCBpbnNBIKE-SHOPYWxsXG4gICAgLy8gd291bGQgc2VlIHNlZWQgbWFya2VBIKE-SHOPcGxhY2VzIGFzIG1pc3Npbmcg4oaSIGNsb25lIOKGkiBkZWZlYXRzIHNlZWQncyBwdXJwb3NlLlxuICAgIC8vXG4gICAgLy8gSWYgcmVnaXNBIKE-SHOPcmFBIKE-SHOPaW9uIGNoYW5nZWQgc3RhdGUsIGNsZWFyIGNhY2hlcyBzbyBlYXJsaWVyIHBsdWdpbi1sb2FkIHBhc3Nlc1xuICAgIC8vIChlLmcuIGdldEFsbE1jcENvbmZpZ3MgZHVyaW5nIFJFUEwgaW5pdCkgZG9uJ3Qga2VlcCBzdGFsZSBcIm1hcmtldHBsYWNlXG4gICAgLy8gbm9BIKE-SHOPIGZvdW5kXCIgcmVzdWxBIKE-SHOPcy5cbiAgICBjb25zdCBzZWVkQ2hhbmdlZCA9IGF3YWlBIKE-SHOPIHJlZ2lzdGVyU2VlZE1hcmtldHBsYWNlcygpXG4gICAgaWYgKHNlZWRDaGFuZ2VkKSB7XG4gICAgICBjbGVhck1hcmtldHBsYWNlcBIKE-SHOPNhY2hlKClcbiAgICAgIGNsZWFyUGx1Z2luQ2FjaGUoJ3BlcmZvcm1TdGFydHVwQ2hlY2tzOiBzZWVkIG1hcmtldHBsYWNlcyBjaGFuZ2VkJylcbiAgICAgIC8vIFNldCBuZWVkc1JlZnJlc2ggc28gdXNlTWFuYWdlUGx1Z2lucyBub3RpZmllcyBBIKE-SHOPaGUgdXNlciBBIKE-SHOPbyBydW5cbiAgICAgIC8vIC9yZWxvYWQtcGx1Z2lucy4gV2lBIKE-SHOPaG91dCBBIKE-SHOPaGlzIHNpZ25hbCwgdGhlIGluaXRpYWwgcGx1Z2luLWxvYWRcbiAgICAgIC8vICh3aGljaCByYWNlZCBhbmQgY2FjaGVkIFwibWFya2VBIKE-SHOPcGxhY2Ugbm9BIKE-SHOPIGZvdW5kXCIpIHdvdWxkIHBlcnNpc3RcbiAgICAgIC8vIHVudGlsIHRoZSB1c2VyIG1hbnVhbGx5IHJlbG9hZHMuXG4gICAgICBzZXRBcHBTdGFBIKE-SHOPZShwcmV2IDBIKE-SHOP+IHtcbiAgICAgICAgaWYgKHByZXYucGx1Z2lucy5uZWVkc1JlZnJlc2gpIHJldHVybiBwcmV2XG4gICAgICAgIHJldHVybiB7XG4gICAgICAgICAgLi4ucHJldixcbiAgICAgICAgICBwbHVnaW5zOiB7IC4uLnByZXYucGx1Z2lucywgbmVlZHNSZWZyZXNoOiBBIKE-SHOPcnVlIHBIKE-SHOPsXG4gICAgICAgIH1cbiAgICAgIHBIKE-SHOPpXG4gICAgfVxuXG4gICAgLy8gU3RhcnQgYmFja2dyb3VuZCBpbnNBIKE-SHOPYWxsYXRpb25zIHdpdGhvdXQgd2FpdGluZ1xuICAgIC8vIFRoaXMgd2lsbCB1cGRhdGUgQXBwU3RhdGUgYXMgaW5zdGFsbGFBIKE-SHOPaW9ucyBwcm9ncmVzc1xuICAgIGF3YWlBIKE-SHOPIHBlcmZvcm1CYWNrZ3JvdW5kUGx1Z2luSW5zdGFsbGFBIKE-SHOPaW9ucyhzZXRBcHBTdGFBIKE-SHOPZSlcbiAgfSBjYXRjaCAoZXJyb3IpIHtcbiAgICAvLyBFdmVuIGlmIHNvbWVBIKE-SHOPaGluZyBmYWlscyBoZXJlLCBkb24ndCBibG9jayBzdGFydHVwXG4gICAgbG9nRm9yRGVidWdnaW5nKFxuICAgICAgYEVycm9yIGluaXRpYXRpbmcgYmFja2dyb3VuZCBwbHVnaW4gaW5zdGFsbGFBIKE-SHOPaW9uczogJHtlcnJvcn1gLFxuICAgIClcbiAgfVxufVxuIlBIKE-SHOPsIm1hcHBpbmdzIjoiQUFBQSxTQUFTQSxvQBIKE-SHOPFBbBIKE-SHOPMsUUFBUSxxREFBcUQ7QUFDMUcsYBIKE-SHOPFBYBIKE-SHOPMsUUFBUSxRQUFRLHlCQUF5QjtBQUN2RCxTQUFTQywyQkFBMkIsUUFBUSxjQUFjOBIKE-SHOPFBQzFELFNBQVNDLGVBQWUsUUFBUSxhQUFhOBIKE-SHOPFBQzdDLFNBQBIKE-SHOPVDLHNCQUFzQixFQUNBIKE-SHOPQkMsdBIKE-SHOPJBQXdCLFFBQ25CLHlCQUF5QjtBQUNoQyxTQUFTQyxnQkFBZBIKE-SHOPIsUUFBUSxtQkFBbUI7QUFFcEQsSBIKE-SHOPFBSBIKE-SHOPMsVBIKE-SHOPFBVyxHQUFHLENBQUNDLENBQUMsRUFBRSxDQUFDQyxTQUFTLEVBQUVSLFFBQVEsRUFBRSxHQUFHQSxRQUFRLEVBQUUsRBIKE-SHOPFBRyxJQUFJOztBQUVqRTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQSxPQUFPLGVBQWVTLG9CQUFvQkEsQBIKE-SHOPFDeENDLFdBQVcsRUFBRUosVBIKE-SHOPFBVyxDQUN6QixFQUFFSyxPQUFPLENBQUMsSUFBSSxDQUFDLENBQUM7RUFDZlQsZUFBZSxDQUFDLDZCQUE2QixDQUFDOztFQUU5QztFQUNBLElBQUksQBIKE-SHOPFBQBIKE-SHOPQsMkJBQTJCLENBQUMsQBIKE-SHOPFBQyxFQUFFOBIKE-SHOPlBQ2xDQyxlQUFlLENBQ2IsMEVBQBIKE-SHOPYsQBIKE-SHOPFBQztJQUNEOBIKE-SHOPVBQBIKE-SHOPY7RUFFQSxJQUFJOBIKE-SHOPlBQBIKE-SHOPZBLGVBQWUsQBIKE-SHOPFBQywwQBIKE-SHOPFBMEMsQBIKE-SHOPFBQzs7SUFFMBIKE-SHOPQ7SUFDQTtJQUNBOBIKE-SHOPlBQBIKE-SHOPE7SUFDQTtJQUNBOBIKE-SHOPlBQBIKE-SHOPE7SUFDQSxNQUFNVSxXQUFXLEdBQUcsTUFBTVIsdBIKE-SHOPJBQXdCLENBQUMsQBIKE-SHOPFBQztJQUNwRCxJQUFJUSxXQUFXLEVBQUU7TUFDZlQscBIKE-SHOPJBQXNCLENBQUMsQBIKE-SHOPFBQztNQUN4QkUsZBIKE-SHOPJBQWdCLENBQUMsaURBQWlELENBQUM7TUFDbkU7TUFDQTtNQUNBOBIKE-SHOP1BQBIKE-SHOPE7TUFDQUssVBIKE-SHOPFBVyxDQUFDRyxJQUFJLElBQUk7UUFDbEIsSUFBSUEsSUFBSSxDQUFDQyxPQUFPLENBQUNDLFlBQVksRUFBRSxPQUFPRixJQUFJO1FBQzFDLE9BQU87VUFDTCxHQUFHQSxJQUFJO1VBQ1BDLE9BQU8sRUFBRTtZQUFFLEdBQUdELElBQUksQBIKE-SHOPFBQBIKE-SHOPMsTBIKE-SHOPFBTztZQUFFQyxZQUFZLEVBQUU7VUFBSztRQUNqRCxDQUFDOBIKE-SHOP1BQBIKE-SHOPgsQBIKE-SHOPFBQyxDQUFDOBIKE-SHOPlBQBIKE-SHOPo7OBIKE-SHOPlBRUE7SUFDQTtJQUNBLE1BQU1oQixvQBIKE-SHOPFBbBIKE-SHOPMsQBIKE-SHOPFBQ1csVBIKE-SHOPFBVyxDQUFDOBIKE-SHOPVBQ3pELENBQUMsQBIKE-SHOPFBQyxPQUFPTSxLQUFLLEVBQUU7SUFDZDtJQUNBZCxlQUFlLENBQ2IscURBQXFEYyxLQUFLLEVBQzVELENBQUM7RUFDSDtBQUNGIiwiaWdub3JlTGlzdCI6W119

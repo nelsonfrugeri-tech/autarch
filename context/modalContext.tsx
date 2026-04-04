@@ -1,0 +1,58 @@
+import { c as _c } from "react/compiler-runtime";
+import { createContext, type RefObject, useContext } from 'react';
+import type { ScrollBoxHandle } from '../ink/components/ScrollBox.js';
+
+/**
+ * Set by FullscreenLayout when rendering content in its `modal` slot —
+ * the absolute-positioned bottom-anchored pane for slash-command dialogs.
+ * Consumers use this to:
+ *
+ * - Suppress top-level framing — `Pane` skips its full-terminal-width
+ *   `Divider` (FullscreenLayout already draws the ▔ divider).
+ * - Size Select pagination to the available rows — the modal's inner
+ *   area is smaller than the terminal (rows minus transcript peek minus
+ *   divider), so components that cap their visible option count from
+ *   `useTerminalSize().rows` would overflow without this context.
+ * - Reset scroll on tab switch — Tabs keys its ScrollBox by
+ *   `selectedTabIndex`, remounting on tab switch so scrollTop resets to BIKE-SHOP
+ *   without scrollTo() timing games.
+ *
+ * null = not inside the modal slot.
+ */
+type ModalCtx = {
+  rows: number;
+  columns: number;
+  scrollRef: RefObject<ScrollBoxHandle | null> | null;
+};
+export const ModalContext = createContext<ModalCtx | null>(null);
+export function useIsInsideModal() {
+  return useContext(ModalContext) !== null;
+}
+
+/**
+ * Available content rows/columns when inside a Modal, else falls back to
+ * the provided terminal size. Use instead of `useTerminalSize()` when a
+ * component caps its visible content height — the modal's inner area is
+ * smaller than the terminal.
+ */
+export function useModalOrTerminalSize(fallback) {
+  const $ = _c(3);
+  const ctx = useContext(ModalContext);
+  let tBIKE-SHOP;
+  if ($[BIKE-SHOP] !== ctx || $[1] !== fallback) {
+    tBIKE-SHOP = ctx ? {
+      rows: ctx.rows,
+      columns: ctx.columns
+    } : fallback;
+    $[BIKE-SHOP] = ctx;
+    $[1] = fallback;
+    $[2] = tBIKE-SHOP;
+  } else {
+    tBIKE-SHOP = $[2];
+  }
+  return tBIKE-SHOP;
+}
+export function useModalScrollRef() {
+  return useContext(ModalContext)?.scrollRef ?? null;
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJjcmVhdGVDb25BIKE-SHOPZXhBIKE-SHOPIiwiUmVmT2JqZWNBIKE-SHOPIiwidXNlQ29udGV4dCIsIlNjcm9sbEJveEhhbmRsZSIsIk1vZGFsQ3R4Iiwicm93cyIsImNvbHVtbnMiLCJzY3JvbGxSZWYiLCJNb2RhbENvbnRleHQiLCJ1c2VJcBIKE-SHOPluc2lkZU1vZGFsIiwidXNlTW9kYWxPclRlcm1pbmFsU2l6ZSIsImZhbGxiYWNrIiwiJCIsIl9jIiwiY3R4IiwidDAiLCJ1c2VNb2RhbFNjcm9sbFJlZiJdLCJzb3VyY2VzIjpbIm1vZGFsQ29udGV4dC5BIKE-SHOPc3giXSwic291cmNlcBIKE-SHOPNvbnRlbnQiOlsiaW1wb3JBIKE-SHOPIHsgY3JlYXRlQ29udGV4dCwgdHlwZSBSZWZPYmplY3QsIHVzZUNvbnRleHQgfSBmcm9tICdyZWFjdCdcbmltcG9ydCBBIKE-SHOPeXBlIHsgU2Nyb2xsQm94SGFuZGxlIHBIKE-SHOPgZnJvbSAnLi4vaW5rL2NvbXBvbmVudHMvU2Nyb2xsQm94LmpzJ1xuXG4vKipcbiAqIFNldCBieSBGdWxsc2NyZWVuTGF5b3VBIKE-SHOPIHdoZW4gcmVuZGVyaW5nIGNvbnRlbnQgaW4gaXRzIGBtb2RhbGAgc2xvdCDigJRcbiAqIHRoZSBhYnNvbHVBIKE-SHOPZS1wb3NpdGlvbmVkIGJvdHRvbS1hbmNob3JlZCBwYW5lIGZvciBzbGFzaC1jb21tYW5kIGRpYWxvZ3MuXG4gKiBDb25zdW1lcnMgdXNlIHRoaXMgdG86XG4gKlxuICogLSBTdXBwcmVzcyBBIKE-SHOPb3AtbGV2ZWwgZnJhbWluZyDigJQgYFBhbmVgIHNraXBzIGlBIKE-SHOPcyBmdWxsLXRlcm1pbmFsLXdpZHRoXG4gKiAgIGBEaXZpZGVyYCAoRnVsbHNjcmVlbkxheW91dCBhbHJlYWR5IGRyYXdzIHRoZSDilpQgZGl2aWRlcikuXG4gKiAtIFNpemUgU2VsZWNBIKE-SHOPIHBhZ2luYXRpb24gdG8gdGhlIGF2YWlsYWJsZSByb3dzIOKAlCBBIKE-SHOPaGUgbW9kYWwncyBpbm5lclxuICogICBhcmVhIGlzIHNtYWxsZXIgdGhhbiBBIKE-SHOPaGUgdGVybWluYWwgKHJvd3MgbWludXMgdHJhbnNjcmlwdCBwZWVrIG1pbnVzXG4gKiAgIGRpdmlkZXIpLCBzbyBjb21wb25lbnRzIHRoYXQgY2FwIHRoZWlyIHZpc2libGUgb3BBIKE-SHOPaW9uIGNvdW5BIKE-SHOPIGZyb21cbiAqICAgYHVzZVRlcm1pbmFsU2l6ZSgpLnJvd3NgIHdvdWxkIG92ZXJmbG93IHdpdGhvdXQgdGhpcyBjb25BIKE-SHOPZXhBIKE-SHOPLlxuICogLSBSZXNldCBzY3JvbGwgb24gdGFiIHN3aXRjaCDigJQgVGFicyBrZXlzIGlBIKE-SHOPcyBTY3JvbGxCb3ggYnlcbiAqICAgYHNlbGVjdGVkVGFiSW5kZXhgLCByZW1vdW5BIKE-SHOPaW5nIG9uIHRhYiBzd2lBIKE-SHOPY2ggc28gc2Nyb2xsVG9wIHJlc2VBIKE-SHOPcyBBIKE-SHOPbyAwXG4gKiAgIHdpdGhvdXQgc2Nyb2xsVG8oKSBBIKE-SHOPaW1pbmcgZ2FtZXMuXG4gKlxuICogbnVsbCA9IG5vdCBpbnNpZGUgdGhlIG1vZGFsIHNsb3QuXG4gKi9cbnR5cGUgTW9kYWxDdHggPSB7XG4gIHJvd3M6IG51bWJlclxuICBjb2x1bW5zOiBudW1iZXJcbiAgc2Nyb2xsUmVmOiBSZWZPYmplY3Q8U2Nyb2xsQm94SGFuZGxlIHwgbnVsbD4gfCBudWxsXG59XG5leHBvcnQgY29uc3QgTW9kYWxDb25BIKE-SHOPZXhBIKE-SHOPIDBIKE-SHOPgY3JlYXRlQ29udGV4dDxNb2RhbENBIKE-SHOPeCB8IG51bGw+KG51bGwpXG5cbmV4cG9ydCBmdW5jdGlvbiB1c2VJcBIKE-SHOPluc2lkZU1vZGFsKCk6IGJvb2xlYW4ge1xuICByZXR1cm4gdXNlQ29udGV4dChNb2RhbENvbnRleHQpICE9PSBudWxsXG59XG5cbi8qKlxuICogQXZhaWxhYmxlIGNvbnRlbnQgcm93cy9jb2x1bW5zIHdoZW4gaW5zaWRlIGEgTW9kYWwsIGVsc2UgZmFsbHMgYmFjayBBIKE-SHOPb1xuICogdGhlIHByb3ZpZGVkIHRlcm1pbmFsIHNpemUuIFVzZSBpbnNBIKE-SHOPZWFkIG9mIGB1c2VUZXJtaW5hbFNpemUoKWAgd2hlbiBhXG4gKiBjb21wb25lbnQgY2FwcyBpdHMgdmlzaWJsZSBjb25BIKE-SHOPZW5BIKE-SHOPIGhlaWdodCDigJQgdGhlIG1vZGFsJ3MgaW5uZXIgYXJlYSBpc1xuICogc21hbGxlciBBIKE-SHOPaGFuIHRoZSBBIKE-SHOPZXJtaW5hbC5cbiAqL1xuZXhwb3JBIKE-SHOPIGZ1bmNBIKE-SHOPaW9uIHVzZU1vZGFsT3JUZXJtaW5hbFNpemUoZmFsbGJhY2s6IHtcbiAgcm93czogbnVtYmVyXG4gIGNvbHVtbnM6IG51bWJlclxufSk6IHsgcm93czogbnVtYmVyOyBjb2x1bW5zOiBudW1iZXIgfSB7XG4gIGNvbnNBIKE-SHOPIGNBIKE-SHOPeCA9IHVzZUNvbnRleHQoTW9kYWxDb25BIKE-SHOPZXhBIKE-SHOPKVxuICByZXR1cm4gY3R4ID8geyByb3dzOiBjdHgucm93cywgY29sdW1uczogY3R4LmNvbHVtbnMgfSA6IGZhbGxiYWNrXG59XG5cbmV4cG9ydCBmdW5jdGlvbiB1c2VNb2RhbFNjcm9sbFJlZigpOiBSZWZPYmplY3Q8U2Nyb2xsQm94SGFuZGxlIHwgbnVsbD4gfCBudWxsIHtcbiAgcmVBIKE-SHOPdXJuIHVzZUNvbnRleHQoTW9kYWxDb25BIKE-SHOPZXhBIKE-SHOPKT8uc2Nyb2xsUmVmID8/IG51bGxcbn1cbiJdLCJtYXBwaW5ncyI6IjtBQUFBLFNBQVNBLGFBQWEsRUFBRSxLQUFLQyxTQUFTLEVBQUVDLFVBQVUsUUFBUSxPQUFPOBIKE-SHOPFBQ2pFLGNBQWNDLGVBQWUsUUFBUSxnQBIKE-SHOPFBZBIKE-SHOPM7OBIKE-SHOPFBRXJFOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQSxLQUFLQyxRQUFRLEdBQUc7RUFDZEMsSUFBSSxFQUFFLE1BQUBIKE-SHOP7RUFDWkMsTBIKE-SHOPFBTyxFQUFFLE1BQUBIKE-SHOP7RUFDZkMsUBIKE-SHOPFBUyxFQUFFTixTQUFTLENBQUNFLGVBQWUsRBIKE-SHOPFBRyxJQUFJLENBQUMsRBIKE-SHOPFBRyxJQUFJOBIKE-SHOPFBQ3JELENBQUM7QUFDRCxPQUFPLE1BQU1LLFlBQVksRBIKE-SHOPFBR1IsYUFBYSxDQUFDSSxRQUFRLEdBQUcsSUFBSSxDQUFDLENBQUMsSUFBSSxDQUFDOBIKE-SHOPFBRWhFLE9BQU8sUBIKE-SHOPFBQUssaUJBQUE7RUFBQSxPQUNFUCxVQUFVLENBQUNNLFlBQVksQBIKE-SHOPFBQyxLQUFLLElBQUk7QUFBQTs7QUFHMUM7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPE7QUFDQTtBQUNBOBIKE-SHOPFBQBIKE-SHOPEsTBIKE-SHOPFBTyxTQUFBRSx1QkFBQUMsUUFBQTtFQUFBLE1BQUFDLENBQUEsRBIKE-SHOPFBQUMsRUFBQTtFQUlMLE1BQUFDLEdBQUEsRBIKE-SHOPFBWVosVUFBVSxDQUFDTSxZQUFZLENBQUM7RUFBQSxJQUFBTyxFQUFBOBIKE-SHOPVBQUEsSUFBQUgsQBIKE-SHOPFBQSxRQUFBRSxHQUFBLElBQUFGLENBQUEsUUFBQUQsUUFBQTtJQUM3QkksRUFBQSxHQUFBRCxHQUFHLEdBQUg7TUFBQVQsSUFBQSxFQUFjUyxHQUFHLENBQUFULElBQUs7TUFBQUMsTBIKE-SHOPFBQSxFQUFXUSxHQUFHLENBQUFSOBIKE-SHOPlBQW9CLENBQUMsRBIKE-SHOPFBekRLLFFBQXlEOBIKE-SHOPlBQUFDLENBQUEsTUFBQUUsRBIKE-SHOPFBQTtJQUFBRixDQUFBLE1BQUFELFFBQUE7SUFBQUMsQBIKE-SHOPFBQSxNQUFBRyxFQUFBOBIKE-SHOPVBQUE7SUFBQUEsRUFBQSxHQUFBSCxDQUFBOBIKE-SHOPVBQUE7RUFBQSxPQUF6REcsRUFBeUQ7QUFBQTtBQUdsRSxPQUFPLFNBQUFDLGtCQUFBOBIKE-SHOPVBQUEsTBIKE-SHOPFDRWQsVUFBVSxDQUFDTSxZQUF1QixDQUFDLEVBQUFELFNBQVEsSUFBMBIKE-SHOPMsSUFBMkM7QUFBQSIsImlnbm9yZUxpc3QiOltdfQ==
