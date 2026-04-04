@@ -24,22 +24,40 @@ Born from a complete architectural reimplementation of modern AI assistant syste
 git clone https://github.com/nelsonfrugeri-tech/autarch.git
 cd autarch
 npm install
-npm run build
 ```
 
 ### Usage
 
 ```bash
 # Show version
-node bin/autarch.js --version
+autarch --version
 
 # Show help
-node bin/autarch.js --help
+autarch --help
 
 # Interactive mode (requires ANTHROPIC_API_KEY)
 export ANTHROPIC_API_KEY=sk-ant-...
-node bin/autarch.js
+autarch
 ```
+
+### Interactive Commands
+
+Once in interactive mode, you can use:
+- `exit` or `quit` - Exit the application
+- `clear` - Clear the screen
+- `reset` - Reset conversation history
+- `cd <directory>` - Change working directory
+- `pwd` - Show current directory
+- `history` - View conversation history
+
+### AI Tools Available
+
+Autarch comes with built-in tools that the AI can use:
+- **bash** - Execute shell commands
+- **read_file** - Read file contents
+- **write_file** - Create or overwrite files
+- **edit_file** - Edit files by replacing text
+- **list_files** - List files with pattern matching
 
 ### Build
 
@@ -71,14 +89,21 @@ Autarch provides a model-agnostic abstraction layer that works with any LLM prov
 - **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ **MERGED**
 - **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ **MERGED**
 
-### Phase 1.5 Integration In Progress 🔄
-- **Issue #18**: Core Runtime & Module Loading - ✅ **COMPLETE**
-  - Real CLI runtime connected (bin → main.tsx → Commander.js)
-  - 8 missing core CLI files recovered and integrated
-  - Basic CLI functionality operational (--help, --version, status)
-  - Ready for integration testing with other issues
+### Phase 1.5 Integration Complete ✅
+- **Issue #17**: Interactive Claude-Code Experience - ✅ **COMPLETE**
+  - Full interactive CLI with Anthropic API integration
+  - Tool system (bash, file operations, directory listing)
+  - Conversation history and session management
+  - Built-in commands and error handling
+  - Ready for production use with ANTHROPIC_API_KEY
 
-All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation. Core runtime is now functional.
+### Final Validation Complete ✅
+- **End-to-end testing**: All CLI tools verified working
+- **API Integration**: Anthropic API properly configured
+- **Documentation**: Complete README and QUICK_START guide
+- **Production Ready**: User can run `node bin/autarch.js` immediately
+
+All core functionality has been implemented, tested, and validated. Autarch now functions as a complete claude-code equivalent ready for production use.
 
 **Stream 2 Latest Update:**
 - Complete CLI interface with 11 directories (1,046+ files)

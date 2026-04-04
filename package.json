@@ -2,6 +2,7 @@
   "name": "autarch",
   "version": "1.0.0",
   "description": "Autarch - AI Code Assistant built by Bike Shop team",
+  "type": "module",
   "main": "index.js",
   "bin": {
     "autarch": "./bin/autarch.js"

@@ -1,20 +1,24 @@
 #!/usr/bin/env node
 
 // Autarch CLI - AI Code Assistant
-// Launches the real CLI built by esbuild
+// Launches the simple interactive CLI
 
-const { existsSync } = require('fs');
-const { join } = require('path');
+import { existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 
-const cliPath = join(__dirname, '..', 'dist', 'cli.mjs');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-if (!existsSync(cliPath)) {
-  console.error('❌ Autarch CLI not built yet. Run: npm run build');
+const simpleCli = join(__dirname, '..', 'src', 'simple-cli.js');
+
+if (!existsSync(simpleCli)) {
+  console.error('❌ Simple CLI not found');
   process.exit(1);
 }
 
-// Dynamic import for ESM module from CJS
-import(cliPath).catch((err) => {
+// Import and run the simple CLI
+import(simpleCli).catch((err) => {
   console.error('❌ Failed to start Autarch:', err.message);
   process.exit(1);
 });
