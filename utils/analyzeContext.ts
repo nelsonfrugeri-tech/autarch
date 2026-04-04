@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
 <<<<<<< HEAD
-import type { Bike Shop } from '@bike-shop-ai/sdk'
+import type { Anthropic } from '@anthropic-ai/sdk'
 =======
 import type { Anthropic } from '@anthropic-ai/sdk'
 >>>>>>> 7336236 (fix(stream2): Resolve all critical code review issues)

@@ -1,4 +1,4 @@
-import { APIUserAbortError } from '@bike-shop-ai/sdk'
+import { APIUserAbortError } from '@anthropic-ai/sdk'
 
 export class AutarchError extends Error {
   constructor(message: string) {

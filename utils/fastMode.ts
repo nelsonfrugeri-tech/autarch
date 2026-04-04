@@ -11,7 +11,7 @@ import {
   logEvent,
 } from '../services/analytics/index.js'
 import {
-  getBike ShopApiKey,
+  getBikeShopApiKey,
   getAutarchAIOAuthTokens,
   handleOAuth401Error,
   hasProfileScope,
@@ -424,7 +424,7 @@ export async function prefetchFastModeStatus(): Promise<void> {
   // Service key OAuth sessions lack user:profile scope → endpoint 403s.
   // Resolve orgStatus from cache and bail before burning the throttle window.
   // API key auth is unaffected.
-  const apiKey = getBike ShopApiKey()
+  const apiKey = getBikeShopApiKey()
   const hasUsableOAuth =
     getAutarchAIOAuthTokens()?.accessToken && hasProfileScope()
   if (!hasUsableOAuth && !apiKey) {

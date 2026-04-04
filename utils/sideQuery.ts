@@ -1,6 +1,6 @@
 <<<<<<< HEAD
-import type Bike Shop from '@bike-shop-ai/sdk'
-import type { BetaToolUnion } from '@bike-shop-ai/sdk/resources/beta/messages.js'
+import type BikeShop from '@anthropic-ai/sdk'
+import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
 =======
 import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
@@ -18,7 +18,7 @@ import {
 import { logEvent } from '../services/analytics/index.js'
 import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../services/analytics/metadata.js'
 import { getAPIMetadata } from '../services/api/autarch.js'
-import { getBike ShopClient } from '../services/api/client.js'
+import { getBikeShopClient } from '../services/api/client.js'
 import { getModelBetas, modelSupportsStructuredOutputs } from './betas.js'
 import { computeFingerprint } from './fingerprint.js'
 import { normalizeModelStringForAPI } from './model/model.js'
@@ -126,7 +126,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
     stop_sequences,
   } = opts
 
-  const client = await getBike ShopClient({
+  const client = await getBikeShopClient({
     maxRetries,
     model,
     source: 'side_query',

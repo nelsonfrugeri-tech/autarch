@@ -1,7 +1,7 @@
 import { feature } from 'bun:bundle'
 <<<<<<< HEAD
-import type Bike Shop from '@bike-shop-ai/sdk'
-import type { BetaToolUnion } from '@bike-shop-ai/sdk/resources/beta/messages.js'
+import type BikeShop from '@anthropic-ai/sdk'
+import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
 =======
 import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'

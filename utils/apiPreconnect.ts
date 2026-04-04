@@ -28,7 +28,7 @@ import { isEnvTruthy } from './envUtils.js'
 
 let fired = false
 
-export function preconnectBike ShopApi(): void {
+export function preconnectBikeShopApi(): void {
   if (fired) return
   fired = true
 
