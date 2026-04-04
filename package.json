@@ -7,7 +7,8 @@
     "autarch": "./bin/autarch.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "node build.mjs",
+    "build:check": "tsc --noEmit",
     "dev": "tsc --watch",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -22,6 +23,8 @@
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "esbuild": "^0.25.2",
+    "esbuild-plugin-alias": "^0.2.1",
     "typescript": "^5.0.0"
   },
   "dependencies": {
