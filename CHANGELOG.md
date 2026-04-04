@@ -1,4 +1,4 @@
-# Autarch Changelog
+# Changelog - Autarch
 
 All notable changes to **Autarch** will be documented in this file.
 
@@ -8,40 +8,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Initial **Autarch** codebase forked and rebranded from claude-code-cli
-- Provider-agnostic LLM interface supporting multiple AI models
-- Complete utilities, infrastructure, and configuration modules
-- Multi-provider support for Anthropic, OpenAI, DeepSeek, Gemini, and more
-- Advanced tool system with 40+ built-in developer tools
-- Session management with JSONL-based persistence
-- MCP (Model Context Protocol) integration
-- Granular permission system with approval workflows
-- React-based terminal UI with keyboard shortcuts and vim mode
-- Context compaction and session resumability
-- Stream processing for real-time AI responses
-- Comprehensive error handling and recovery strategies
+- Initial fork and rebranding from claude-code-cli to Autarch
+- Complete rebranding to Bike Shop team and Autarch project
+- Preserved all core functionality while removing vendor lock-in
+- Multi-provider LLM support foundation (Anthropic SDK temporarily maintained)
 
-### Technical Implementation
-- **Stream 1**: Core architecture and services layer
-- **Stream 2**: Tools, commands, and CLI interface
-- **Stream 3**: Utils, infrastructure, and configuration
-- Complete rebranding from claude-code references to Autarch/Bike Shop
-- Preserved @anthropic-ai/sdk imports for compatibility during transition
-- Automated verification scripts for zero reference leakage
+### Phase 1 - Core Migration
+- **Stream 1**: Core & Services migration (services/, query/, types/, etc.)
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/)
+- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/)
 
-### Team
-- Built by the **Bike Shop** team:
-  - **Mr. Robot**: Architecture & Systems
-  - **Elliot Alderson**: Implementation & Tooling
-  - **Tyrell Wellick**: Product & Business Strategy
+### Technical
+- Maintained compatibility with existing @anthropic-ai/sdk (phase 1)
+- Complete text rebranding: claude→autarch, anthropic→bike-shop
+- Zero vendor references remaining in user-facing content
+- Preserved all 40+ built-in tools functionality
+- Maintained session management and MCP integration
+
+### Infrastructure
+- Project structure reorganized for Bike Shop team
+- README.md rewritten for Autarch branding
+- CHANGELOG.md initialized for version tracking
+
+### Next Phase Preview
+- Phase 2 will abstract LLM provider layer for true multi-provider support
+- OpenAI, DeepSeek, Gemini adapters planned
+- Provider-agnostic architecture implementation
 
 ---
 
-## Development Notes
+## Project Information
 
-This changelog begins with the initial fork and rebranding from the claude-code-cli project.
-Future releases will document feature additions, improvements, and breaking changes as Autarch evolves into a fully provider-agnostic AI assistant platform.
+**Built by**: [Bike Shop Team](https://bike-shop.dev)
+- 🏗️ Mr. Robot — Architecture & Systems Design
+- ⚙️ Elliot Alderson — Implementation & Tooling  
+- 🎯 Tyrell Wellick — Product Strategy & Business
 
-**Website**: [autarch.dev](https://autarch.dev)
-**Repository**: [github.com/nelsonfrugeri-tech/autarch](https://github.com/nelsonfrugeri-tech/autarch)
-**Team**: [bike-shop.dev](https://bike-shop.dev)
+**Repository**: https://github.com/bike-shop/autarch
+**License**: MIT
+
+---
+
+*Autarch — Your AI, Your Rules, Your Code.*
