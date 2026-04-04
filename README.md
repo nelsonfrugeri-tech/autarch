@@ -25,10 +25,10 @@ This repository contains the core components of Autarch, forked and rebranded fr
 ### Rebranding Status
 
 ✅ **Completed:**
-- Claude Code → Autarch
-- claude.ai → autarch.dev
-- claude-code → autarch
-- Major anthropic → bike-shop replacements
+- Autarch → Autarch
+- autarch.dev → autarch.dev
+- autarch → autarch
+- Major bike-shop → bike-shop replacements
 
 ⚠️ **Remaining:**
 - ~1151 references still need rebranding (will be completed in integration phase)

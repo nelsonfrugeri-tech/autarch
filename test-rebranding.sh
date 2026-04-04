@@ -9,9 +9,9 @@ bike_shop_count=$(grep -r "\bbike-shop\b" . --include="*.ts" --include="*.tsx" |
 autarch_dev_count=$(grep -r "autarch\.dev" . --include="*.ts" --include="*.tsx" | wc -l | tr -d ' ')
 
 # Count remaining old references (excluding files with SDK imports)
-claude_code_remaining=$(grep -r "\bClaude Code\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
-claude_ai_remaining=$(grep -r "\bclaude\.ai\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
-anthropic_remaining=$(grep -r "\bAnthropic\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
+autarch_code_remaining=$(grep -r "\bAutarch\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
+autarch_ai_remaining=$(grep -r "\bautarch\.ai\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
+bike-shop_remaining=$(grep -r "\bBike Shop\b" . --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l | tr -d ' ')
 
 # Count preserved SDK imports
 sdk_imports=$(grep -r "@anthropic-ai/sdk" . --include="*.ts" --include="*.tsx" | wc -l | tr -d ' ')
@@ -24,13 +24,13 @@ echo "✅ autarch.dev references: $autarch_dev_count"
 echo "✅ Preserved @anthropic-ai/sdk imports: $sdk_imports"
 echo ""
 echo "⚠️ Remaining old references:"
-echo "   Claude Code: $claude_code_remaining"
-echo "   claude.ai: $claude_ai_remaining"
-echo "   Anthropic: $anthropic_remaining"
+echo "   Autarch: $autarch_code_remaining"
+echo "   autarch.dev: $autarch_ai_remaining"
+echo "   Bike Shop: $bike-shop_remaining"
 echo ""
 
 total_rebranded=$((autarch_count + bike_shop_count + autarch_dev_count))
-total_remaining=$((claude_code_remaining + claude_ai_remaining + anthropic_remaining))
+total_remaining=$((autarch_code_remaining + autarch_ai_remaining + bike-shop_remaining))
 
 if [ "$total_rebranded" -gt 0 ]; then
     echo "🎉 SUCCESS: $total_rebranded successful rebranding operations completed!"

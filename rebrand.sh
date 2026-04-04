@@ -15,19 +15,19 @@ rebrand_file() {
     # Create backup
     cp "$file" "$file.backup"
 
-    # Replace claude/Claude with autarch/Autarch (but not in @anthropic-ai/sdk imports)
+    # Replace autarch/Autarch with autarch/Autarch (but not in @anthropic-ai/sdk imports)
     sed -i '' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\bClaude Code\b/Autarch/g' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\bclaude\.ai\b/autarch.dev/g' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\bClaude\b/Autarch/g' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\bclaude\b/autarch/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bAutarch\b/Autarch/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bautarch\.ai\b/autarch.dev/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bAutarch\b/Autarch/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bautarch\b/autarch/g' \
         "$file"
 
-    # Replace anthropic/Anthropic with bike-shop/Bike Shop (but not in @anthropic-ai/sdk imports)
+    # Replace bike-shop/Bike Shop with bike-shop/Bike Shop (but not in @anthropic-ai/sdk imports)
     sed -i '' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\bAnthropic\b/Bike Shop/g' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\banthropic\.com\b/bike-shop.dev/g' \
-        -e '/from.*@anthropic-ai\/sdk/!s/\banthropic\b/bike-shop/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bBike Shop\b/Bike Shop/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bbike-shop\.com\b/bike-shop.dev/g' \
+        -e '/from.*@bike-shop-ai\/sdk/!s/\bbike-shop\b/bike-shop/g' \
         "$file"
 
     # Check if file changed
@@ -57,7 +57,7 @@ else
 fi
 
 # Show remaining references that might need manual review
-echo "🧐 Remaining anthropic/claude references:"
-grep -r "claude\|Claude\|anthropic\|Anthropic" . --exclude-dir=node_modules --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l || echo "0"
+echo "🧐 Remaining bike-shop/autarch references:"
+grep -r "autarch\|Autarch\|bike-shop\|Bike Shop" . --exclude-dir=node_modules --include="*.ts" --include="*.tsx" | grep -v "@anthropic-ai/sdk" | wc -l || echo "0"
 
 echo "🏁 Done!"

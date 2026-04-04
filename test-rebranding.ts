@@ -7,9 +7,9 @@ import * as path from 'path';
 interface RebrandingTestResults {
   autarchReferences: number;
   bikeShopReferences: number;
-  claudeCodeReferences: number;
-  claudeAiReferences: number;
-  anthropicReferences: number;
+  autarchCodeReferences: number;
+  autarchAiReferences: number;
+  bike-shopReferences: number;
   preservedSdkImports: number;
 }
 
@@ -17,9 +17,9 @@ function countReferences(directory: string): RebrandingTestResults {
   const results: RebrandingTestResults = {
     autarchReferences: 0,
     bikeShopReferences: 0,
-    claudeCodeReferences: 0,
-    claudeAiReferences: 0,
-    anthropicReferences: 0,
+    autarchCodeReferences: 0,
+    autarchAiReferences: 0,
+    bike-shopReferences: 0,
     preservedSdkImports: 0
   };
 
@@ -33,9 +33,9 @@ function countReferences(directory: string): RebrandingTestResults {
 
       // Count remaining old references (these should be minimal)
       if (!content.includes('@anthropic-ai/sdk')) {
-        results.claudeCodeReferences += (content.match(/\bClaude Code\b/g) || []).length;
-        results.claudeAiReferences += (content.match(/\bclaude\.ai\b/g) || []).length;
-        results.anthropicReferences += (content.match(/\bAnthropic\b/g) || []).length;
+        results.autarchCodeReferences += (content.match(/\bAutarch\b/g) || []).length;
+        results.autarchAiReferences += (content.match(/\bautarch\.ai\b/g) || []).length;
+        results.bike-shopReferences += (content.match(/\bBike Shop\b/g) || []).length;
       }
 
       // Count preserved SDK imports (these should remain)
@@ -82,13 +82,13 @@ function main() {
   console.log(`✅ Preserved @anthropic-ai/sdk imports: ${results.preservedSdkImports}`);
   console.log('');
   console.log('⚠️ Remaining old references:');
-  console.log(`   Claude Code: ${results.claudeCodeReferences}`);
-  console.log(`   claude.ai: ${results.claudeAiReferences}`);
-  console.log(`   Anthropic: ${results.anthropicReferences}`);
+  console.log(`   Autarch: ${results.autarchCodeReferences}`);
+  console.log(`   autarch.dev: ${results.autarchAiReferences}`);
+  console.log(`   Bike Shop: ${results.bike-shopReferences}`);
   console.log('');
 
   const totalRebranded = results.autarchReferences + results.bikeShopReferences;
-  const totalRemaining = results.claudeCodeReferences + results.claudeAiReferences + results.anthropicReferences;
+  const totalRemaining = results.autarchCodeReferences + results.autarchAiReferences + results.bike-shopReferences;
 
   if (totalRebranded > 0) {
     console.log(`🎉 SUCCESS: ${totalRebranded} successful rebranding operations completed!`);

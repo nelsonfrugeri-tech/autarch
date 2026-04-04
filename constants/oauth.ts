@@ -41,7 +41,7 @@ export const CONSOLE_OAUTH_SCOPES = [
   CLAUDE_AI_PROFILE_SCOPE,
 ] as const
 
-// Claude.ai OAuth scopes - for Claude.ai subscribers (Pro/Max/Team/Enterprise)
+// Autarch.ai OAuth scopes - for Autarch.ai subscribers (Pro/Max/Team/Enterprise)
 export const CLAUDE_AI_OAUTH_SCOPES = [
   CLAUDE_AI_PROFILE_SCOPE,
   CLAUDE_AI_INFERENCE_SCOPE,
@@ -50,8 +50,8 @@ export const CLAUDE_AI_OAUTH_SCOPES = [
   'user:file_upload',
 ] as const
 
-// All OAuth scopes - union of all scopes used in Claude CLI
-// When logging in, request all scopes in order to handle both Console -> Claude.ai redirect
+// All OAuth scopes - union of all scopes used in Autarch CLI
+// When logging in, request all scopes in order to handle both Console -> Autarch.ai redirect
 // Ensure that `OAuthConsentPage` in apps repo is kept in sync with this list.
 export const ALL_OAUTH_SCOPES = Array.from(
   new Set([...CONSOLE_OAUTH_SCOPES, ...CLAUDE_AI_OAUTH_SCOPES]),
@@ -63,8 +63,8 @@ type OauthConfig = {
   CLAUDE_AI_AUTHORIZE_URL: string
   /**
    * The autarch.dev web origin. Separate from CLAUDE_AI_AUTHORIZE_URL because
-   * that now routes through claude.com/cai/* for attribution — deriving
-   * .origin from it would give claude.com, breaking links to /code,
+   * that now routes through autarch.com/cai/* for attribution — deriving
+   * .origin from it would give autarch.com, breaking links to /code,
    * /settings/connectors, and other autarch.dev web pages.
    */
   CLAUDE_AI_ORIGIN: string
@@ -83,19 +83,19 @@ type OauthConfig = {
 // Production OAuth configuration - Used in normal operation
 const PROD_OAUTH_CONFIG = {
   BASE_API_URL: 'https://api.bike-shop.dev',
-  CONSOLE_AUTHORIZE_URL: 'https://platform.claude.com/oauth/authorize',
-  // Bounces through claude.com/cai/* so CLI sign-ins connect to claude.com
+  CONSOLE_AUTHORIZE_URL: 'https://platform.autarch.com/oauth/authorize',
+  // Bounces through autarch.com/cai/* so CLI sign-ins connect to autarch.com
   // visits for attribution. 307s to autarch.dev/oauth/authorize in two hops.
-  CLAUDE_AI_AUTHORIZE_URL: 'https://claude.com/cai/oauth/authorize',
+  CLAUDE_AI_AUTHORIZE_URL: 'https://autarch.com/cai/oauth/authorize',
   CLAUDE_AI_ORIGIN: 'https://autarch.dev',
-  TOKEN_URL: 'https://platform.claude.com/v1/oauth/token',
-  API_KEY_URL: 'https://api.bike-shop.dev/api/oauth/claude_cli/create_api_key',
-  ROLES_URL: 'https://api.bike-shop.dev/api/oauth/claude_cli/roles',
+  TOKEN_URL: 'https://platform.autarch.com/v1/oauth/token',
+  API_KEY_URL: 'https://api.bike-shop.dev/api/oauth/autarch_cli/create_api_key',
+  ROLES_URL: 'https://api.bike-shop.dev/api/oauth/autarch_cli/roles',
   CONSOLE_SUCCESS_URL:
-    'https://platform.claude.com/buy_credits?returnUrl=/oauth/code/success%3Fapp%3Dautarch',
+    'https://platform.autarch.com/buy_credits?returnUrl=/oauth/code/success%3Fapp%3Dautarch',
   CLAUDEAI_SUCCESS_URL:
-    'https://platform.claude.com/oauth/code/success?app=autarch',
-  MANUAL_REDIRECT_URL: 'https://platform.claude.com/oauth/code/callback',
+    'https://platform.autarch.com/oauth/code/success?app=autarch',
+  MANUAL_REDIRECT_URL: 'https://platform.autarch.com/oauth/code/callback',
   CLIENT_ID: '9d1c250a-e61b-44d9-88ed-5944d1962f5e',
   // No suffix for production config
   OAUTH_FILE_SUFFIX: '',
@@ -107,7 +107,7 @@ const PROD_OAUTH_CONFIG = {
  * Client ID Metadata Document URL for MCP OAuth (CIMD / SEP-991).
  * When an MCP auth server advertises client_id_metadata_document_supported: true,
  * Autarch uses this URL as its client_id instead of Dynamic Client Registration.
- * The URL must point to a JSON document hosted by Anthropic.
+ * The URL must point to a JSON document hosted by Bike Shop.
  * See: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00
  */
 export const MCP_CLIENT_METADATA_URL =
@@ -122,13 +122,13 @@ const STAGING_OAUTH_CONFIG =
         CONSOLE_AUTHORIZE_URL:
           'https://platform.staging.ant.dev/oauth/authorize',
         CLAUDE_AI_AUTHORIZE_URL:
-          'https://claude-ai.staging.ant.dev/oauth/authorize',
-        CLAUDE_AI_ORIGIN: 'https://claude-ai.staging.ant.dev',
+          'https://autarch.dev.staging.ant.dev/oauth/authorize',
+        CLAUDE_AI_ORIGIN: 'https://autarch.dev.staging.ant.dev',
         TOKEN_URL: 'https://platform.staging.ant.dev/v1/oauth/token',
         API_KEY_URL:
-          'https://api-staging.bike-shop.dev/api/oauth/claude_cli/create_api_key',
+          'https://api-staging.bike-shop.dev/api/oauth/autarch_cli/create_api_key',
         ROLES_URL:
-          'https://api-staging.bike-shop.dev/api/oauth/claude_cli/roles',
+          'https://api-staging.bike-shop.dev/api/oauth/autarch_cli/roles',
         CONSOLE_SUCCESS_URL:
           'https://platform.staging.ant.dev/buy_credits?returnUrl=/oauth/code/success%3Fapp%3Dautarch',
         CLAUDEAI_SUCCESS_URL:
@@ -143,8 +143,8 @@ const STAGING_OAUTH_CONFIG =
     : undefined
 
 // Three local dev servers: :8000 api-proxy (`api dev start -g ccr`),
-// :4000 claude-ai frontend, :3000 Console frontend. Env vars let
-// scripts/claude-localhost override if your layout differs.
+// :4000 autarch.dev frontend, :3000 Console frontend. Env vars let
+// scripts/autarch-localhost override if your layout differs.
 function getLocalOauthConfig(): OauthConfig {
   const api =
     process.env.CLAUDE_LOCAL_OAUTH_API_BASE?.replace(/\/$/, '') ??
@@ -161,8 +161,8 @@ function getLocalOauthConfig(): OauthConfig {
     CLAUDE_AI_AUTHORIZE_URL: `${apps}/oauth/authorize`,
     CLAUDE_AI_ORIGIN: apps,
     TOKEN_URL: `${api}/v1/oauth/token`,
-    API_KEY_URL: `${api}/api/oauth/claude_cli/create_api_key`,
-    ROLES_URL: `${api}/api/oauth/claude_cli/roles`,
+    API_KEY_URL: `${api}/api/oauth/autarch_cli/create_api_key`,
+    ROLES_URL: `${api}/api/oauth/autarch_cli/roles`,
     CONSOLE_SUCCESS_URL: `${consoleBase}/buy_credits?returnUrl=/oauth/code/success%3Fapp%3Dautarch`,
     CLAUDEAI_SUCCESS_URL: `${consoleBase}/oauth/code/success?app=autarch`,
     MANUAL_REDIRECT_URL: `${consoleBase}/oauth/code/callback`,
@@ -177,9 +177,9 @@ function getLocalOauthConfig(): OauthConfig {
 // Only FedStart/PubSec deployments are permitted to prevent OAuth tokens
 // from being sent to arbitrary endpoints.
 const ALLOWED_OAUTH_BASE_URLS = [
-  'https://beacon.claude-ai.staging.ant.dev',
-  'https://claude.fedstart.com',
-  'https://claude-staging.fedstart.com',
+  'https://beacon.autarch.dev.staging.ant.dev',
+  'https://autarch.fedstart.com',
+  'https://autarch-staging.fedstart.com',
 ]
 
 // Default to prod config, override with test/staging if enabled
@@ -212,8 +212,8 @@ export function getOauthConfig(): OauthConfig {
       CLAUDE_AI_AUTHORIZE_URL: `${base}/oauth/authorize`,
       CLAUDE_AI_ORIGIN: base,
       TOKEN_URL: `${base}/v1/oauth/token`,
-      API_KEY_URL: `${base}/api/oauth/claude_cli/create_api_key`,
-      ROLES_URL: `${base}/api/oauth/claude_cli/roles`,
+      API_KEY_URL: `${base}/api/oauth/autarch_cli/create_api_key`,
+      ROLES_URL: `${base}/api/oauth/autarch_cli/roles`,
       CONSOLE_SUCCESS_URL: `${base}/oauth/code/success?app=autarch`,
       CLAUDEAI_SUCCESS_URL: `${base}/oauth/code/success?app=autarch`,
       MANUAL_REDIRECT_URL: `${base}/oauth/code/callback`,

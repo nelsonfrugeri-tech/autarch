@@ -3,7 +3,7 @@
  * conversation. A "channel" (Discord, Slack, SMS, etc.) is just an MCP server
  * that:
  *   - exposes tools for outbound messages (e.g. `send_message`) — standard MCP
- *   - sends `notifications/claude/channel` notifications for inbound — this file
+ *   - sends `notifications/autarch/channel` notifications for inbound — this file
  *
  * The notification handler wraps the content in a <channel> tag and
  * enqueues it. SleepTool polls hasCommandsInQueue() and wakes within 1s.
@@ -21,7 +21,7 @@ import { z } from 'zod/v4'
 import { type ChannelEntry, getAllowedChannels } from '../../bootstrap/state.js'
 import { CHANNEL_TAG } from '../../constants/xml.js'
 import {
-  getClaudeAIOAuthTokens,
+  getAutarchAIOAuthTokens,
   getSubscriptionType,
 } from '../../utils/auth.js'
 import { lazySchema } from '../../utils/lazySchema.js'
@@ -36,7 +36,7 @@ import {
 
 export const ChannelMessageNotificationSchema = lazySchema(() =>
   z.object({
-    method: z.literal('notifications/claude/channel'),
+    method: z.literal('notifications/autarch/channel'),
     params: z.object({
       content: z.string(),
       // Opaque passthrough — thread_id, user, whatever the channel wants the
@@ -48,9 +48,9 @@ export const ChannelMessageNotificationSchema = lazySchema(() =>
 
 /**
  * Structured permission reply from a channel server. Servers that support
- * this declare `capabilities.experimental['claude/channel/permission']` and
+ * this declare `capabilities.experimental['autarch/channel/permission']` and
  * emit this event INSTEAD of relaying "yes tbxkq" as text via
- * notifications/claude/channel. Explicit opt-in per server — a channel that
+ * notifications/autarch/channel. Explicit opt-in per server — a channel that
  * just wants to relay text never becomes a permission surface by accident.
  *
  * The server parses the user's reply (spec: /^\s*(y|yes|n|no)\s+([a-km-z]{5})\s*$/i)
@@ -60,7 +60,7 @@ export const ChannelMessageNotificationSchema = lazySchema(() =>
  * to deliberately emit this specific event.
  */
 export const CHANNEL_PERMISSION_METHOD =
-  'notifications/claude/channel/permission'
+  'notifications/autarch/channel/permission'
 export const ChannelPermissionNotificationSchema = lazySchema(() =>
   z.object({
     method: z.literal(CHANNEL_PERMISSION_METHOD),
@@ -83,7 +83,7 @@ export const ChannelPermissionNotificationSchema = lazySchema(() =>
  * keeps both halves of the protocol documented side by side.
  */
 export const CHANNEL_PERMISSION_REQUEST_METHOD =
-  'notifications/claude/channel/permission_request'
+  'notifications/autarch/channel/permission_request'
 export type ChannelPermissionRequestParams = {
   request_id: string
   tool_name: string
@@ -183,7 +183,7 @@ export function findChannelEntry(
  *   skip      Not a channel server, or managed org hasn't opted in, or
  *             not in session --channels. Connection stays up; handler
  *             not registered.
- *   register  Subscribe to notifications/claude/channel.
+ *   register  Subscribe to notifications/autarch/channel.
  *
  * Which servers can connect at all is governed by allowedMcpServers —
  * this gate only decides whether the notification handler registers.
@@ -193,15 +193,15 @@ export function gateChannelServer(
   capabilities: ServerCapabilities | undefined,
   pluginSource: string | undefined,
 ): ChannelGateResult {
-  // Channel servers declare `experimental['claude/channel']: {}` (MCP's
+  // Channel servers declare `experimental['autarch/channel']: {}` (MCP's
   // presence-signal idiom — same as `tools: {}`). Truthy covers `{}` and
   // `true`; absent/undefined/explicit-`false` all fail. Key matches the
-  // notification method namespace (notifications/claude/channel).
-  if (!capabilities?.experimental?.['claude/channel']) {
+  // notification method namespace (notifications/autarch/channel).
+  if (!capabilities?.experimental?.['autarch/channel']) {
     return {
       action: 'skip',
       kind: 'capability',
-      reason: 'server did not declare claude/channel capability',
+      reason: 'server did not declare autarch/channel capability',
     }
   }
 
@@ -219,7 +219,7 @@ export function gateChannelServer(
   // OAuth-only. API key users (console) are blocked — there's no
   // channelsEnabled admin surface in console yet, so the policy opt-in
   // flow doesn't exist for them. Drop this when console parity lands.
-  if (!getClaudeAIOAuthTokens()?.accessToken) {
+  if (!getAutarchAIOAuthTokens()?.accessToken) {
     return {
       action: 'skip',
       kind: 'auth',
@@ -257,8 +257,8 @@ export function gateChannelServer(
   }
 
   if (entry.kind === 'plugin') {
-    // Marketplace verification: the tag is intent (plugin:slack@anthropic),
-    // the runtime name is just plugin:slack:X — could be slack@anthropic or
+    // Marketplace verification: the tag is intent (plugin:slack@bike-shop),
+    // the runtime name is just plugin:slack:X — could be slack@bike-shop or
     // slack@evil depending on what's installed. Verify they match before
     // trusting the tag for the allowlist check below. Source is stashed on
     // the config at addPluginScopeToServers — undefined (non-plugin server,

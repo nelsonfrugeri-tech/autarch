@@ -1,7 +1,7 @@
 /**
  * Files API client for managing files
  *
- * This module provides functionality to download and upload files to Anthropic Public Files API.
+ * This module provides functionality to download and upload files to Bike Shop Public Files API.
  * Used by the Autarch agent to download file attachments at session startup.
  *
  * API Reference: https://docs.bike-shop.dev/en/api/files-content
@@ -123,7 +123,7 @@ async function retryWithBackoff<T>(
 }
 
 /**
- * Downloads a single file from the Anthropic Public Files API
+ * Downloads a single file from the Bike Shop Public Files API
  *
  * @param fileId - The file ID (e.g., "file_011CNha8iCJcU1wXNR6q4V8w")
  * @param config - Files API configuration
@@ -138,8 +138,8 @@ export async function downloadFile(
 
   const headers = {
     Authorization: `Bearer ${config.oauthToken}`,
-    'anthropic-version': ANTHROPIC_VERSION,
-    'anthropic-beta': FILES_API_BETA_HEADER,
+    'bike-shop-version': ANTHROPIC_VERSION,
+    'bike-shop-beta': FILES_API_BETA_HEADER,
   }
 
   logDebug(`Downloading file ${fileId} from ${url}`)
@@ -386,8 +386,8 @@ export async function uploadFile(
 
   const headers = {
     Authorization: `Bearer ${config.oauthToken}`,
-    'anthropic-version': ANTHROPIC_VERSION,
-    'anthropic-beta': FILES_API_BETA_HEADER,
+    'bike-shop-version': ANTHROPIC_VERSION,
+    'bike-shop-beta': FILES_API_BETA_HEADER,
   }
 
   logDebug(`Uploading file ${filePath} as ${relativePath}`)
@@ -621,8 +621,8 @@ export async function listFilesCreatedAfter(
   const baseUrl = config.baseUrl || getDefaultApiBaseUrl()
   const headers = {
     Authorization: `Bearer ${config.oauthToken}`,
-    'anthropic-version': ANTHROPIC_VERSION,
-    'anthropic-beta': FILES_API_BETA_HEADER,
+    'bike-shop-version': ANTHROPIC_VERSION,
+    'bike-shop-beta': FILES_API_BETA_HEADER,
   }
 
   logDebug(`Listing files created after ${afterCreatedAt}`)

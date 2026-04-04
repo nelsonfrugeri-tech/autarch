@@ -1,4 +1,4 @@
-// OAuth client for handling authentication flows with Claude services
+// OAuth client for handling authentication flows with Autarch services
 import axios from 'axios'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -12,9 +12,9 @@ import {
 } from '../../constants/oauth.js'
 import {
   checkAndRefreshOAuthTokenIfNeeded,
-  getClaudeAIOAuthTokens,
+  getAutarchAIOAuthTokens,
   hasProfileScope,
-  isClaudeAISubscriber,
+  isAutarchAISubscriber,
   saveApiKey,
 } from '../../utils/auth.js'
 import type { AccountInfo } from '../../utils/config.js'
@@ -32,10 +32,10 @@ import type {
 } from './types.js'
 
 /**
- * Check if the user has Claude.ai authentication scope
+ * Check if the user has Autarch.ai authentication scope
  * @private Only call this if you're OAuth / auth related code!
  */
-export function shouldUseClaudeAIAuth(scopes: string[] | undefined): boolean {
+export function shouldUseAutarchAIAuth(scopes: string[] | undefined): boolean {
   return Boolean(scopes?.includes(CLAUDE_AI_INFERENCE_SCOPE))
 }
 
@@ -48,7 +48,7 @@ export function buildAuthUrl({
   state,
   port,
   isManual,
-  loginWithClaudeAi,
+  loginWithAutarchAi,
   inferenceOnly,
   orgUUID,
   loginHint,
@@ -58,18 +58,18 @@ export function buildAuthUrl({
   state: string
   port: number
   isManual: boolean
-  loginWithClaudeAi?: boolean
+  loginWithAutarchAi?: boolean
   inferenceOnly?: boolean
   orgUUID?: string
   loginHint?: string
   loginMethod?: string
 }): string {
-  const authUrlBase = loginWithClaudeAi
+  const authUrlBase = loginWithAutarchAi
     ? getOauthConfig().CLAUDE_AI_AUTHORIZE_URL
     : getOauthConfig().CONSOLE_AUTHORIZE_URL
 
   const authUrl = new URL(authUrlBase)
-  authUrl.searchParams.append('code', 'true') // this tells the login page to show Claude Max upsell
+  authUrl.searchParams.append('code', 'true') // this tells the login page to show Autarch Max upsell
   authUrl.searchParams.append('client_id', getOauthConfig().CLIENT_ID)
   authUrl.searchParams.append('response_type', 'code')
   authUrl.searchParams.append(
@@ -151,7 +151,7 @@ export async function refreshOAuthToken(
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
     client_id: getOauthConfig().CLIENT_ID,
-    // Request specific scopes, defaulting to the full Claude AI set. The
+    // Request specific scopes, defaulting to the full Autarch AI set. The
     // backend's refresh-token grant allows scope expansion beyond what the
     // initial authorize granted (see ALLOWED_SCOPE_EXPANSIONS), so this is
     // safe even for tokens issued before scopes were added to the app's
@@ -198,7 +198,7 @@ export async function refreshOAuthToken(
     // the re-login path writes cached ?? wiped ?? null = cached; and if secure
     // storage was already empty we fall through to the fetch.
     const config = getGlobalConfig()
-    const existing = getClaudeAIOAuthTokens()
+    const existing = getAutarchAIOAuthTokens()
     const haveProfileAlready =
       config.oauthAccount?.billingType !== undefined &&
       config.oauthAccount?.accountCreatedAt !== undefined &&
@@ -368,16 +368,16 @@ export async function fetchProfileInfo(accessToken: string): Promise<{
   // Reuse the logic from fetchSubscriptionType
   let subscriptionType: SubscriptionType | null = null
   switch (orgType) {
-    case 'claude_max':
+    case 'autarch_max':
       subscriptionType = 'max'
       break
-    case 'claude_pro':
+    case 'autarch_pro':
       subscriptionType = 'pro'
       break
-    case 'claude_enterprise':
+    case 'autarch_enterprise':
       subscriptionType = 'enterprise'
       break
-    case 'claude_team':
+    case 'autarch_team':
       subscriptionType = 'team'
       break
     default:
@@ -432,7 +432,7 @@ export async function getOrganizationUUID(): Promise<string | null> {
   }
 
   // Fall back to fetching from profile (requires user:profile scope)
-  const accessToken = getClaudeAIOAuthTokens()?.accessToken
+  const accessToken = getAutarchAIOAuthTokens()?.accessToken
   if (accessToken === undefined || !hasProfileScope()) {
     return null
   }
@@ -480,13 +480,13 @@ export async function populateOAuthAccountInfoIfNeeded(): Promise<boolean> {
       config.oauthAccount.billingType !== undefined &&
       config.oauthAccount.accountCreatedAt !== undefined &&
       config.oauthAccount.subscriptionCreatedAt !== undefined) ||
-    !isClaudeAISubscriber() ||
+    !isAutarchAISubscriber() ||
     !hasProfileScope()
   ) {
     return false
   }
 
-  const tokens = getClaudeAIOAuthTokens()
+  const tokens = getAutarchAIOAuthTokens()
   if (tokens?.accessToken) {
     const profile = await getOauthProfileFromOauthToken(tokens.accessToken)
     if (profile) {

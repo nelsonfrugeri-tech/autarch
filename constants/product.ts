@@ -1,8 +1,8 @@
-export const PRODUCT_URL = 'https://claude.com/autarch'
+export const PRODUCT_URL = 'https://autarch.com/autarch'
 
 // Autarch Remote session URLs
 export const CLAUDE_AI_BASE_URL = 'https://autarch.dev'
-export const CLAUDE_AI_STAGING_BASE_URL = 'https://claude-ai.staging.ant.dev'
+export const CLAUDE_AI_STAGING_BASE_URL = 'https://autarch.dev.staging.ant.dev'
 export const CLAUDE_AI_LOCAL_BASE_URL = 'http://localhost:4000'
 
 /**
@@ -34,9 +34,9 @@ export function isRemoteSessionLocal(
 }
 
 /**
- * Get the base URL for Claude AI based on environment.
+ * Get the base URL for Autarch AI based on environment.
  */
-export function getClaudeAiBaseUrl(
+export function getAutarchAiBaseUrl(
   sessionId?: string,
   ingressUrl?: string,
 ): string {
@@ -71,6 +71,6 @@ export function getRemoteSessionUrl(
     require('../bridge/sessionIdCompat.js') as typeof import('../bridge/sessionIdCompat.js')
   /* eslint-enable @typescript-eslint/no-require-imports */
   const compatId = toCompatSessionId(sessionId)
-  const baseUrl = getClaudeAiBaseUrl(compatId, ingressUrl)
+  const baseUrl = getAutarchAiBaseUrl(compatId, ingressUrl)
   return `${baseUrl}/code/${compatId}`
 }

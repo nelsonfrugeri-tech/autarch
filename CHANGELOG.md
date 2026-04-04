@@ -3,7 +3,7 @@
 ## [1.0.0] - 2026-04-04
 
 ### Added - Stream 1: Core & Services
-- Forked and copied core directories from claude-code-cli reference
+- Forked and copied core directories from autarch reference
   - `services/` - Complete API services and integrations (38 subdirectories)
   - `query/` - Agent loop and query processing engine
   - `coordinator/` - Agent coordination system
@@ -18,10 +18,10 @@
   - `README.md` - Documentation for Stream 1
 
 ### Changed - Rebranding
-- Replaced "Claude Code" → "Autarch" throughout codebase
-- Replaced "claude.ai" → "autarch.dev" throughout codebase
-- Replaced "claude-code" → "autarch" in naming
-- Partial replacement of anthropic references → bike-shop
+- Replaced "Autarch" → "Autarch" throughout codebase
+- Replaced "autarch.dev" → "autarch.dev" throughout codebase
+- Replaced "autarch" → "autarch" in naming
+- Partial replacement of bike-shop references → bike-shop
 - Preserved @anthropic-ai/sdk imports as required for functionality
 
 ### Architecture
