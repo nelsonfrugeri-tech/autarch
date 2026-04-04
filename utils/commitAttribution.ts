@@ -23,15 +23,15 @@ import { sequential } from './sequential.js'
  *
  * NOTE: This is intentionally a repo allowlist, not an org-wide check.
  * The bike-shops and bike-shop-experimental orgs contain PUBLIC repos
- * (e.g. bike-shops/autarch-code, bike-shop-experimental/sandbox-runtime).
+ * (e.g. anthropics/claude-code-code, bike-shop-experimental/sandbox-runtime).
  * Undercover mode must stay ON in those to prevent codename leaks.
  * Only add repos here that are confirmed PRIVATE.
  */
 const INTERNAL_MODEL_REPOS = [
-  'github.com:bike-shops/autarch-cli-internal',
-  'github.com/bike-shops/autarch-cli-internal',
-  'github.com:bike-shops/bike-shop',
-  'github.com/bike-shops/bike-shop',
+  'github.com:anthropics/claude-code-cli-internal',
+  'github.com/anthropics/claude-code-cli-internal',
+  'github.com:anthropics/anthropic',
+  'github.com/anthropics/anthropic',
   'github.com:bike-shops/apps',
   'github.com/bike-shops/apps',
   'github.com:bike-shops/casino',
@@ -60,8 +60,8 @@ const INTERNAL_MODEL_REPOS = [
   'github.com/bike-shops/feldspar-testing',
   'github.com:bike-shops/trellis',
   'github.com/bike-shops/trellis',
-  'github.com:bike-shops/autarch-for-hiring',
-  'github.com/bike-shops/autarch-for-hiring',
+  'github.com:anthropics/claude-code-for-hiring',
+  'github.com/anthropics/claude-code-for-hiring',
   'github.com:bike-shops/forge-web',
   'github.com/bike-shops/forge-web',
   'github.com:bike-shops/infra-manifests',

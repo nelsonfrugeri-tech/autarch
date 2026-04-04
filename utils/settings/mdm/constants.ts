@@ -9,7 +9,7 @@ import { homedir, userInfo } from 'os'
 import { join } from 'path'
 
 /** macOS preference domain for Autarch MDM profiles. */
-export const MACOS_PREFERENCE_DOMAIN = 'com.bike-shop.autarchcode'
+export const MACOS_PREFERENCE_DOMAIN = 'com.anthropic.claudecode'
 
 /**
  * Windows registry key paths for Autarch MDM policies.

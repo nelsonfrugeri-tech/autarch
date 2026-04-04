@@ -18,9 +18,15 @@ export function getAPIProviderForStatsig(): AnalyticsMetadata_I_VERIFIED_THIS_IS
 }
 
 /**
+<<<<<<< Updated upstream
  * Check if ANTHROPIC_BASE_URL is a first-party Bike Shop API URL.
  * Returns true if not set (default API) or points to api.bike-shop.com
  * (or api-staging.bike-shop.com for ant users).
+=======
+ * Check if ANTHROPIC_BASE_URL is a first-party Anthropic API URL.
+ * Returns true if not set (default API) or points to api.anthropic.com
+ * (or api-staging.anthropic.com for ant users).
+>>>>>>> Stashed changes
  */
 export function isFirstPartyBikeShopBaseUrl(): boolean {
   const baseUrl = process.env.ANTHROPIC_BASE_URL

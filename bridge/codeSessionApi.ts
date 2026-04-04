@@ -19,7 +19,7 @@ function oauthHeaders(accessToken: string): Record<string, string> {
   return {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
-    'bike-shop-version': ANTHROPIC_VERSION,
+    'anthropic-version': ANTHROPIC_VERSION,
   }
 }
 

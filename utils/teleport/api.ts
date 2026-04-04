@@ -211,7 +211,7 @@ export async function fetchCodeSessionsFromSessionsAPI(): Promise<
   try {
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2025-07-29',
+      'anthropic-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 
@@ -277,7 +277,7 @@ export function getOAuthHeaders(accessToken: string): Record<string, string> {
   return {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
-    'bike-shop-version': '2023-06-01',
+    'anthropic-version': '2023-06-01',
   }
 }
 
@@ -294,7 +294,7 @@ export async function fetchSession(
   const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}`
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2025-07-29',
+    'anthropic-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
@@ -344,7 +344,7 @@ export function getBranchFromSession(
 /**
  * Content for a remote session message.
  * Accepts a plain string or an array of content blocks (text, image, etc.)
- * following the Bike Shop API messages spec.
+ * following the Anthropic API messages spec.
  */
 export type RemoteMessageContent =
   | string
@@ -369,7 +369,7 @@ export async function sendEventToRemoteSession(
     const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}/events`
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2025-07-29',
+      'anthropic-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 
@@ -432,7 +432,7 @@ export async function updateSessionTitle(
     const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}`
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2025-07-29',
+      'anthropic-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 

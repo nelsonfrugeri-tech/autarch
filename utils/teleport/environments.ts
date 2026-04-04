@@ -6,7 +6,7 @@ import { toError } from '../errors.js'
 import { logError } from '../log.js'
 import { getOAuthHeaders } from './api.js'
 
-export type EnvironmentKind = 'bike-shop_cloud' | 'byoc' | 'bridge'
+export type EnvironmentKind = 'anthropic_cloud' | 'byoc' | 'bridge'
 export type EnvironmentState = 'active'
 
 export type EnvironmentResource = {
@@ -70,7 +70,7 @@ export async function fetchEnvironments(): Promise<EnvironmentResource[]> {
 }
 
 /**
- * Creates a default bike-shop_cloud environment for users who have none.
+ * Creates a default anthropic_cloud environment for users who have none.
  * Uses the public environment_providers route (same auth as fetchEnvironments).
  */
 export async function createDefaultCloudEnvironment(
@@ -90,7 +90,7 @@ export async function createDefaultCloudEnvironment(
     url,
     {
       name,
-      kind: 'bike-shop_cloud',
+      kind: 'anthropic_cloud',
       description: '',
       config: {
         environment_type: 'bike-shop',
@@ -110,7 +110,7 @@ export async function createDefaultCloudEnvironment(
     {
       headers: {
         ...getOAuthHeaders(accessToken),
-        'bike-shop-beta': 'ccr-byoc-2025-07-29',
+        'anthropic-beta': 'ccr-byoc-2025-07-29',
         'x-organization-uuid': orgUUID,
       },
       timeout: 15000,

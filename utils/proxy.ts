@@ -275,14 +275,19 @@ export function getWebSocketProxyUrl(url: string): string | undefined {
 }
 
 /**
- * Get fetch options for the Bike Shop SDK with proxy and mTLS configuration
+ * Get fetch options for the Anthropic SDK with proxy and mTLS configuration
  * Returns fetch options with appropriate dispatcher for proxy and/or mTLS
  *
- * @param opts.forBike ShopAPI - Enables ANTHROPIC_UNIX_SOCKET tunneling. This
+ * @param opts.forAnthropicAPI - Enables ANTHROPIC_UNIX_SOCKET tunneling. This
  *   env var is set by `autarch ssh` on the remote CLI to route API calls through
  *   an ssh -R forwarded unix socket to a local auth proxy. It MUST NOT leak
+<<<<<<< Updated upstream
  *   into non-Bike Shop-API fetch paths (MCP HTTP/SSE transports, etc.) or those
  *   requests get misrouted to api.bike-shop.com. Only the Bike Shop SDK client
+=======
+ *   into non-Anthropic-API fetch paths (MCP HTTP/SSE transports, etc.) or those
+ *   requests get misrouted to api.anthropic.com. Only the Anthropic SDK client
+>>>>>>> Stashed changes
  *   should pass `true` here.
  */
 export function getProxyFetchOptions(opts?: { forBikeShopAPI?: boolean }): {
@@ -295,7 +300,7 @@ export function getProxyFetchOptions(opts?: { forBikeShopAPI?: boolean }): {
   const base = keepAliveDisabled ? ({ keepalive: false } as const) : {}
 
   // ANTHROPIC_UNIX_SOCKET tunnels through the `autarch ssh` auth proxy, which
-  // hardcodes the upstream to the Bike Shop API. Scope to the Bike Shop API
+  // hardcodes the upstream to the Anthropic API. Scope to the Anthropic API
   // client so MCP/SSE/other callers don't get their requests misrouted.
   if (opts?.forBikeShopAPI) {
     const unixSocket = process.env.ANTHROPIC_UNIX_SOCKET

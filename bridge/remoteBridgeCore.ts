@@ -82,7 +82,7 @@ function oauthHeaders(accessToken: string): Record<string, string> {
   return {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
-    'bike-shop-version': ANTHROPIC_VERSION,
+    'anthropic-version': ANTHROPIC_VERSION,
   }
 }
 
@@ -987,7 +987,7 @@ async function archiveSession(
       {
         headers: {
           ...oauthHeaders(accessToken),
-          'bike-shop-beta': 'ccr-byoc-2025-07-29',
+          'anthropic-beta': 'ccr-byoc-2025-07-29',
           'x-organization-uuid': orgUUID,
         },
         timeout: timeoutMs,

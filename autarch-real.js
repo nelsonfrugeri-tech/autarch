@@ -24,7 +24,7 @@ const mainTsx = join(projectRoot, 'main.tsx');
 const compiledMain = join(projectRoot, 'dist', 'main.js');
 
 console.log('🚀 Autarch - AI Code Assistant');
-console.log('Built by Bike Shop Team\n');
+console.log('Built by Anthropic Team\n');
 
 // Check if main.tsx exists
 if (!existsSync(mainTsx)) {

@@ -114,7 +114,7 @@ function pollSleepDetectionThresholdMs(backoff: BackoffConfig): number {
  * and args go directly to it. In npm installs (node running cli.js),
  * process.execPath is the node runtime — the child spawn must pass the script
  * path as the first arg, otherwise node interprets --sdk-url as a node option
- * and exits with "bad option: --sdk-url". See bike-shops/autarch#28334.
+ * and exits with "bad option: --sdk-url". See anthropics/autarch#28334.
  */
 function spawnScriptArgs(): string[] {
   if (isInBundledMode() || !process.argv[1]) {
@@ -2174,7 +2174,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
     resumePointerDir = pointerDir
   }
 
-  // In production, baseUrl is the Bike Shop API (from OAuth config).
+  // In production, baseUrl is the Anthropic API (from OAuth config).
   // AUTARCH_BRIDGE_BASE_URL overrides this for ant local dev only.
   const baseUrl = getBridgeBaseUrl()
 

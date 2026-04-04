@@ -13,7 +13,7 @@ import { isEnvTruthy } from './envUtils.js'
  * expires when the workflow ends.
  */
 const GHA_SUBPROCESS_SCRUB = [
-  // Bike Shop auth — autarch re-reads these per-request, subprocesses don't need them
+  // Anthropic auth — autarch re-reads these per-request, subprocesses don't need them
   'ANTHROPIC_API_KEY',
   'AUTARCH_CODE_OAUTH_TOKEN',
   'ANTHROPIC_AUTH_TOKEN',

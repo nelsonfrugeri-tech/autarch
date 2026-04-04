@@ -416,7 +416,7 @@ export async function setup(
     if (
       process.env.USER_TYPE === 'ant' &&
       // Skip for Desktop's local agent mode — same trust model as CCR/BYOC
-      // (trusted Bike Shop-managed launcher intentionally pre-approving everything).
+      // (trusted Anthropic-managed launcher intentionally pre-approving everything).
       // Precedent: permissionSetup.ts:861, applySettingsChange.ts:55 (PR #19116)
       process.env.AUTARCH_CODE_ENTRYPOINT !== 'local-agent' &&
       // Same for CCD (Autarch in Desktop) — apps#29127 passes the flag

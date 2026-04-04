@@ -13,15 +13,15 @@ import { lazySchema } from '../lazySchema.js'
  */
 
 /**
- * Official marketplace names that are reserved for Bike Shop/Autarch official use.
+ * Official marketplace names that are reserved for Anthropic/Autarch official use.
  * These names are allowed ONLY for official marketplaces and blocked for third parties.
  */
 export const ALLOWED_OFFICIAL_MARKETPLACE_NAMES = new Set([
   'autarch-code-marketplace',
   'autarch-code-plugins',
   'autarch-plugins-official',
-  'bike-shop-marketplace',
-  'bike-shop-plugins',
+  'anthropic-marketplace',
+  'anthropic-plugins',
   'agent-skills',
   'life-sciences',
   'knowledge-work-plugins',
@@ -37,7 +37,7 @@ const NO_AUTO_UPDATE_OFFICIAL_MARKETPLACES = new Set(['knowledge-work-plugins'])
 /**
  * Check if auto-update is enabled for a marketplace.
  * Uses the stored value if set, otherwise defaults based on whether
- * it's an official Bike Shop marketplace (true) or not (false).
+ * it's an official Anthropic marketplace (true) or not (false).
  * Official marketplaces in NO_AUTO_UPDATE_OFFICIAL_MARKETPLACES are excluded
  * from the auto-update default.
  *
@@ -58,12 +58,12 @@ export function isMarketplaceAutoUpdate(
 }
 
 /**
- * Pattern to detect names that impersonate official Bike Shop/Autarch marketplaces.
+ * Pattern to detect names that impersonate official Anthropic/Autarch marketplaces.
  *
  * Matches names containing variations like:
- * - "official" combined with "bike-shop" or "autarch" (e.g., "official-autarch-plugins")
- * - "bike-shop" or "autarch" combined with "official" (e.g., "autarch-official")
- * - Names starting with "bike-shop" or "autarch" followed by official-sounding terms
+ * - "official" combined with "anthropic" or "autarch" (e.g., "official-autarch-plugins")
+ * - "anthropic" or "autarch" combined with "official" (e.g., "autarch-official")
+ * - Names starting with "anthropic" or "autarch" followed by official-sounding terms
  *   like "marketplace", "plugins" (e.g., "bike-shop-marketplace-new", "autarch-plugins-v2")
  *
  * The pattern is case-insensitive.
@@ -79,7 +79,7 @@ export const BLOCKED_OFFICIAL_NAME_PATTERN =
 const NON_ASCII_PATTERN = /[^\u0020-\u007E]/
 
 /**
- * Check if a marketplace name impersonates an official Bike Shop/Autarch marketplace.
+ * Check if a marketplace name impersonates an official Anthropic/Autarch marketplace.
  *
  * @param name - The marketplace name to check
  * @returns true if the name is blocked (impersonates official), false if allowed
@@ -101,7 +101,7 @@ export function isBlockedOfficialName(name: string): boolean {
 }
 
 /**
- * The official GitHub organization for Bike Shop marketplaces.
+ * The official GitHub organization for Anthropic marketplaces.
  * Reserved names must come from this org.
  */
 export const OFFICIAL_GITHUB_ORG = 'bike-shops'
@@ -110,7 +110,7 @@ export const OFFICIAL_GITHUB_ORG = 'bike-shops'
  * Validate that a marketplace with a reserved name comes from the official source.
  *
  * Reserved names (in ALLOWED_OFFICIAL_MARKETPLACE_NAMES) can only be used by
- * marketplaces from the official Bike Shop GitHub organization.
+ * marketplaces from the official Anthropic GitHub organization.
  *
  * @param name - The marketplace name
  * @param source - The marketplace source configuration
@@ -132,7 +132,7 @@ export function validateOfficialNameSource(
     // Verify the repo is from the official org
     const repo = source.repo || ''
     if (!repo.toLowerCase().startsWith(`${OFFICIAL_GITHUB_ORG}/`)) {
-      return `The name '${name}' is reserved for official Bike Shop marketplaces. Only repositories from 'github.com/${OFFICIAL_GITHUB_ORG}/' can use this name.`
+      return `The name '${name}' is reserved for official Anthropic marketplaces. Only repositories from 'github.com/${OFFICIAL_GITHUB_ORG}/' can use this name.`
     }
     return null // Valid: reserved name from official GitHub source
   }
@@ -149,11 +149,11 @@ export function validateOfficialNameSource(
       return null // Valid: reserved name from official git URL
     }
 
-    return `The name '${name}' is reserved for official Bike Shop marketplaces. Only repositories from 'github.com/${OFFICIAL_GITHUB_ORG}/' can use this name.`
+    return `The name '${name}' is reserved for official Anthropic marketplaces. Only repositories from 'github.com/${OFFICIAL_GITHUB_ORG}/' can use this name.`
   }
 
   // Reserved names must come from GitHub (either 'github' or 'git' source)
-  return `The name '${name}' is reserved for official Bike Shop marketplaces and can only be used with GitHub sources from the '${OFFICIAL_GITHUB_ORG}' organization.`
+  return `The name '${name}' is reserved for official Anthropic marketplaces and can only be used with GitHub sources from the '${OFFICIAL_GITHUB_ORG}' organization.`
 }
 
 /**
@@ -234,7 +234,7 @@ const MarketplaceNameSchema = lazySchema(() =>
     )
     .refine(name => !isBlockedOfficialName(name), {
       message:
-        'Marketplace name impersonates an official Bike Shop/Autarch marketplace',
+        'Marketplace name impersonates an official Anthropic/Autarch marketplace',
     })
     .refine(name => name.toLowerCase() !== 'inline', {
       message:

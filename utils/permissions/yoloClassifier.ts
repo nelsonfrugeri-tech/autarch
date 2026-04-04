@@ -95,7 +95,7 @@ export type AutoModeRules = {
  * captured tag contents ARE the defaults. Bullet items are single-line in the
  * template; each line starting with `- ` becomes one array entry.
  * Used by `autarch auto-mode defaults`. Always returns external defaults,
- * never the Bike Shop-internal template.
+ * never the Anthropic-internal template.
  */
 export function getDefaultExternalAutoModeRules(): AutoModeRules {
   return {

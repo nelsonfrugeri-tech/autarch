@@ -50,7 +50,7 @@ export function getMCPUserAgent(): string {
 }
 
 // User-Agent for WebFetch requests to arbitrary sites. `Autarch-User` is
-// Bike Shop's publicly documented agent for user-initiated fetches (what site
+// Anthropic's publicly documented agent for user-initiated fetches (what site
 // operators match in robots.txt); the autarch-code suffix lets them distinguish
 // local CLI traffic from autarch.dev server-side fetches.
 export function getWebFetchUserAgent(): string {
@@ -78,12 +78,12 @@ export function getAuthHeaders(): AuthHeaders {
     return {
       headers: {
         Authorization: `Bearer ${oauthTokens.accessToken}`,
-        'bike-shop-beta': OAUTH_BETA_HEADER,
+        'anthropic-beta': OAUTH_BETA_HEADER,
       },
     }
   }
   // TODO: this will fail if the API key is being set to an LLM Gateway key
-  // should we try to query keychain / credentials for a valid Bike Shop key?
+  // should we try to query keychain / credentials for a valid Anthropic key?
   const apiKey = getBikeShopApiKey()
   if (!apiKey) {
     return {

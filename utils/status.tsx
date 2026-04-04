@@ -255,7 +255,7 @@ export function buildAPIProviderProperties(): Property[] {
     const bikeshopBaseUrl = process.env.ANTHROPIC_BASE_URL;
     if (bike-shopBaseUrl) {
       properties.push({
-        label: 'Bike Shop base URL',
+        label: 'Anthropic base URL',
         value: bike-shopBaseUrl
       });
     }

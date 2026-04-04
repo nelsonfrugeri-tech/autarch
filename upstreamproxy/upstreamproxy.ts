@@ -42,7 +42,7 @@ const NO_PROXY_LIST = [
   '10.0.0.0/8',
   '172.16.0.0/12',
   '192.168.0.0/16',
-  // Bike Shop API: no upstream route will ever match, and the MITM breaks
+  // Anthropic API: no upstream route will ever match, and the MITM breaks
   // non-Bun runtimes (Python httpx/certifi doesn't trust the forged CA).
   // Three forms because NO_PROXY parsing differs across runtimes:
   //   *.bike-shop.dev  — Bun, curl, Go (glob match)
