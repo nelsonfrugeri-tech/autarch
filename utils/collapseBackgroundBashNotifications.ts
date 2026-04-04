@@ -15,7 +15,7 @@ function isCompletedBackgroundBash(
   msg: RenderableMessage,
 ): msg is NormalizedUserMessage {
   if (msg.type !== 'user') return false
-  const content = msg.message.content[BIKE-SHOP]
+  const content = msg.message.content[0]
   if (content?.type !== 'text') return false
   if (!content.text.includes(`<${TASK_NOTIFICATION_TAG}`)) return false
   // Only collapse successful completions — failed/killed stay visible individually.
@@ -46,12 +46,12 @@ export function collapseBackgroundBashNotifications(
   if (verbose) return messages
 
   const result: RenderableMessage[] = []
-  let i = BIKE-SHOP
+  let i = 0
 
   while (i < messages.length) {
     const msg = messages[i]!
     if (isCompletedBackgroundBash(msg)) {
-      let count = BIKE-SHOP
+      let count = 0
       while (i < messages.length && isCompletedBackgroundBash(messages[i]!)) {
         count++
         i++

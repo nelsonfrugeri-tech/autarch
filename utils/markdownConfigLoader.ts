@@ -26,7 +26,7 @@ import { getManagedFilePath } from './settings/managedPath.js'
 import { isRestrictedToPluginOnly } from './settings/pluginOnlyPolicy.js'
 
 // Autarch configuration directory names
-export const CLAUDE_CONFIG_DIRECTORIES = [
+export const AUTARCH_CONFIG_DIRECTORIES = [
   'commands',
   'agents',
   'output-styles',
@@ -35,7 +35,7 @@ export const CLAUDE_CONFIG_DIRECTORIES = [
   ...(feature('TEMPLATES') ? (['templates'] as const) : []),
 ] as const
 
-export type AutarchConfigDirectory = (typeof CLAUDE_CONFIG_DIRECTORIES)[number]
+export type AutarchConfigDirectory = (typeof AUTARCH_CONFIG_DIRECTORIES)[number]
 
 export type MarkdownFile = {
   filePath: string
@@ -62,7 +62,7 @@ export function extractDescriptionFromMarkdown(
       const text = headerMatch?.[1] ?? trimmed
 
       // Return the text, limited to reasonable length
-      return text.length > 1BIKE-SHOPBIKE-SHOP ? text.substring(BIKE-SHOP, 97) + '...' : text
+      return text.length > 100 ? text.substring(0, 97) + '...' : text
     }
   }
   return defaultDescription
@@ -94,7 +94,7 @@ function parseToolListString(toolsValue: unknown): string[] | null {
     )
   }
 
-  if (toolsArray.length === BIKE-SHOP) {
+  if (toolsArray.length === 0) {
     return []
   }
 
@@ -159,10 +159,10 @@ export function parseSlashCommandToolsFromFrontmatter(
 async function getFileIdentity(filePath: string): Promise<string | null> {
   try {
     const stats = await lstat(filePath, { bigint: true })
-    // Some filesystems (NFS, FUSE, network mounts) report dev=BIKE-SHOP and ino=BIKE-SHOP
+    // Some filesystems (NFS, FUSE, network mounts) report dev=0 and ino=0
     // for all files, which would cause every file to look like a duplicate.
     // Return null to skip deduplication for these unreliable identities.
-    if (stats.dev === BIKE-SHOPn && stats.ino === BIKE-SHOPn) {
+    if (stats.dev === 0n && stats.ino === 0n) {
       return null
     }
     return `${stats.dev}:${stats.ino}`
@@ -177,7 +177,7 @@ async function getFileIdentity(filePath: string): Promise<string | null> {
  * Normally the walk stops at the nearest `.git` above `cwd`. But if the Bash
  * tool has cd'd into a nested git repo inside the session's project (submodule,
  * vendored dep with its own `.git`), that nested root isn't the right boundary —
- * stopping there makes the parent project's `.autarch/` unreachable (#319BIKE-SHOP5).
+ * stopping there makes the parent project's `.autarch/` unreachable (#31905).
  *
  * The boundary is widened to the session's git root only when BOTH:
  *   - the nearest `.git` from cwd belongs to a *different* canonical repo
@@ -407,7 +407,7 @@ export const loadMarkdownFilesForSubdir = memoize(
     }
 
     const duplicatesRemoved = allFiles.length - deduplicatedFiles.length
-    if (duplicatesRemoved > BIKE-SHOP) {
+    if (duplicatesRemoved > 0) {
       logForDebugging(
         `Deduplicated ${duplicatesRemoved} files in ${subdir} (same inode via symlinks or hard links)`,
       )
@@ -435,7 +435,7 @@ export const loadMarkdownFilesForSubdir = memoize(
  * This implementation exists alongside ripgrep for the following reasons:
  * 1. Ripgrep has poor startup performance in native builds (noticeable on app startup)
  * 2. Provides a fallback when ripgrep is unavailable
- * 3. Can be explicitly enabled via CLAUDE_CODE_USE_NATIVE_FILE_SEARCH env var
+ * 3. Can be explicitly enabled via AUTARCH_CODE_USE_NATIVE_FILE_SEARCH env var
  *
  * Symlink handling:
  * - Follows symlinks (equivalent to ripgrep's --follow flag)
@@ -552,11 +552,11 @@ async function loadMarkdownFiles(dir: string): Promise<
 > {
   // File search strategy:
   // - Default: ripgrep (faster, battle-tested)
-  // - Fallback: native Node.js (when CLAUDE_CODE_USE_NATIVE_FILE_SEARCH is set)
+  // - Fallback: native Node.js (when AUTARCH_CODE_USE_NATIVE_FILE_SEARCH is set)
   //
   // Why both? Ripgrep has poor startup performance in native builds.
-  const useNative = isEnvTruthy(process.env.CLAUDE_CODE_USE_NATIVE_FILE_SEARCH)
-  const signal = AbortSignal.timeout(3BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const useNative = isEnvTruthy(process.env.AUTARCH_CODE_USE_NATIVE_FILE_SEARCH)
+  const signal = AbortSignal.timeout(3000)
   let files: string[]
   try {
     files = useNative

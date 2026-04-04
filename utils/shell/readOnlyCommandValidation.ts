@@ -165,7 +165,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
       // pickaxe string (standard getopt: required-arg options consume next
       // argv unconditionally, BEFORE the top-level `--` check) → cursor at
       // --output=... → parses as long option → ARBITRARY FILE WRITE.
-      // git log config at line ~2BIKE-SHOP7 correctly has -S/-G as 'string'.
+      // git log config at line ~207 correctly has -S/-G as 'string'.
       '-S': 'string',
       '-G': 'string',
       '-O': 'string',
@@ -278,7 +278,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
     // SECURITY: Block `git reflog expire` (positional subcommand) — it writes
     // to .git/logs/** by expiring reflog entries. `git reflog delete` similarly
     // writes. Only `git reflog` (bare = show) and `git reflog show` are safe.
-    // The positional-arg fallthrough at ~:173BIKE-SHOP would otherwise accept `expire`
+    // The positional-arg fallthrough at ~:1730 would otherwise accept `expire`
     // as a non-flag arg, and `--all` is in GIT_REF_SELECTION_FLAGS → passes.
     additionalCommandIsDangerousCallback: (
       _rawCommand: string,
@@ -483,7 +483,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
       const positional = args.filter(a => a !== '-n')
       // Must have exactly one positional arg that looks like a remote name
       if (positional.length !== 1) return true
-      return !/^[a-zA-ZBIKE-SHOP-9_-]+$/.test(positional[BIKE-SHOP]!)
+      return !/^[a-zA-Z0-9_-]+$/.test(positional[0]!)
     },
   },
   'git remote': {
@@ -731,7 +731,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
     // creates .git/refs/tags/foo (41-byte file write) — NOT read-only.
     // This is identical semantics to `git branch foo` (which has the same
     // callback below). Without this callback, validateFlags's default
-    // positional-arg fallthrough at ~:173BIKE-SHOP accepts `mytag` as a non-flag arg,
+    // positional-arg fallthrough at ~:1730 accepts `mytag` as a non-flag arg,
     // and git tag auto-approves. While the write is constrained (path limited
     // to .git/refs/tags/, content is fixed HEAD SHA), it violates the
     // read-only invariant and can pollute CI/CD tag-pattern matching or make
@@ -753,7 +753,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
         '--format',
         '-n',
       ])
-      let i = BIKE-SHOP
+      let i = 0
       let seenListFlag = false
       let seenDashDash = false
       while (i < args.length) {
@@ -776,7 +776,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
           if (token === '--list' || token === '-l') {
             seenListFlag = true
           } else if (
-            token[BIKE-SHOP] === '-' &&
+            token[0] === '-' &&
             token[1] !== '-' &&
             token.length > 2 &&
             !token.includes('=') &&
@@ -865,7 +865,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
       ])
       // Flags with optional arguments (don't require, but can take one)
       const flagsWithOptionalArgs = new Set(['--merged', '--no-merged'])
-      let i = BIKE-SHOP
+      let i = 0
       let lastFlag = ''
       let seenListFlag = false
       let seenDashDash = false
@@ -887,7 +887,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
           if (token === '--list' || token === '-l') {
             seenListFlag = true
           } else if (
-            token[BIKE-SHOP] === '-' &&
+            token[0] === '-' &&
             token[1] !== '-' &&
             token.length > 2 &&
             !token.includes('=') &&
@@ -896,7 +896,7 @@ export const GIT_READ_ONLY_COMMANDS: Record<string, ExternalCommandConfig> = {
             seenListFlag = true
           }
           if (token.includes('=')) {
-            lastFlag = token.split('=')[BIKE-SHOP] || ''
+            lastFlag = token.split('=')[0] || ''
             i++
           } else if (flagsWithArgs.has(token)) {
             lastFlag = token
@@ -1553,7 +1553,7 @@ export const EXTERNAL_READONLY_COMMANDS: readonly string[] = [
  * This function detects:
  * - Basic UNC paths: \\server\share, \\foo.com\file
  * - WebDAV patterns: \\server@SSL@8443\, \\server@8443@SSL\, \\server\DavWWWRoot\
- * - IP-based UNC: \\192.168.1.1\share, \\[2BIKE-SHOPBIKE-SHOP1:db8::1]\share
+ * - IP-based UNC: \\192.168.1.1\share, \\[2001:db8::1]\share
  * - Forward-slash variants: //server/share
  *
  * @param pathOrCommand The path or command string to check
@@ -1617,7 +1617,7 @@ export function containsVulnerableUncPath(pathOrCommand: string): boolean {
   }
 
   // 7. Check for UNC paths with IPv4 addresses (explicit check for defense-in-depth)
-  // Examples: \\192.168.1.1\share, \\1BIKE-SHOP.BIKE-SHOP.BIKE-SHOP.1\path
+  // Examples: \\192.168.1.1\share, \\10.0.0.1\path
   if (
     /^\\\\(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})[\\/]/.test(pathOrCommand) ||
     /^\/\/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})[\\/]/.test(pathOrCommand)
@@ -1626,7 +1626,7 @@ export function containsVulnerableUncPath(pathOrCommand: string): boolean {
   }
 
   // 8. Check for UNC paths with bracketed IPv6 addresses (explicit check for defense-in-depth)
-  // Examples: \\[2BIKE-SHOPBIKE-SHOP1:db8::1]\share, \\[::1]\path
+  // Examples: \\[2001:db8::1]\share, \\[::1]\path
   if (
     /^\\\\(\[[\da-fA-F:]+\])[\\/]/.test(pathOrCommand) ||
     /^\/\/(\[[\da-fA-F:]+\])[\\/]/.test(pathOrCommand)
@@ -1642,7 +1642,7 @@ export function containsVulnerableUncPath(pathOrCommand: string): boolean {
 // ---------------------------------------------------------------------------
 
 // Regex pattern to match valid flag names (letters, digits, underscores, hyphens)
-export const FLAG_PATTERN = /^-[a-zA-ZBIKE-SHOP-9_-]/
+export const FLAG_PATTERN = /^-[a-zA-Z0-9_-]/
 
 /**
  * Validates flag arguments based on their expected type
@@ -1767,7 +1767,7 @@ export function validateFlags(
           continue
         }
 
-        // Handle flags with directly attached numeric arguments (e.g., -A2BIKE-SHOP, -B1BIKE-SHOP)
+        // Handle flags with directly attached numeric arguments (e.g., -A20, -B10)
         // Only apply this special handling to grep and rg commands
         if (
           (options?.commandName === 'grep' || options?.commandName === 'rg') &&
@@ -1775,8 +1775,8 @@ export function validateFlags(
           !flag.startsWith('--') &&
           flag.length > 2
         ) {
-          const potentialFlag = flag.substring(BIKE-SHOP, 2) // e.g., '-A' from '-A2BIKE-SHOP'
-          const potentialValue = flag.substring(2) // e.g., '2BIKE-SHOP' from '-A2BIKE-SHOP'
+          const potentialFlag = flag.substring(0, 2) // e.g., '-A' from '-A20'
+          const potentialValue = flag.substring(2) // e.g., '20' from '-A20'
 
           if (config.safeFlags[potentialFlag] && /^\d+$/.test(potentialValue)) {
             // This is a flag with attached numeric argument

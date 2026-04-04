@@ -152,7 +152,7 @@ export async function spawnInProcessTeammate(
     }
 
     // Create task state
-    const description = `${name}: ${prompt.substring(BIKE-SHOP, 5BIKE-SHOP)}${prompt.length > 5BIKE-SHOP ? '...' : ''}`
+    const description = `${name}: ${prompt.substring(0, 50)}${prompt.length > 50 ? '...' : ''}`
 
     const taskState: InProcessTeammateTaskState = {
       ...createTaskStateBase(
@@ -173,8 +173,8 @@ export async function spawnInProcessTeammate(
       permissionMode: planModeRequired ? 'plan' : 'default',
       isIdle: false,
       shutdownRequested: false,
-      lastReportedToolCount: BIKE-SHOP,
-      lastReportedTokenCount: BIKE-SHOP,
+      lastReportedToolCount: 0,
+      lastReportedTokenCount: 0,
       pendingUserMessages: [],
       messages: [], // Initialize to empty array so getDisplayedMessages works immediately
     }

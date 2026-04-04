@@ -58,7 +58,7 @@ export const plainTextStorage = {
         encoding: 'utf8',
         flush: false,
       })
-      chmodSync(storagePath, BIKE-SHOPo6BIKE-SHOPBIKE-SHOP)
+      chmodSync(storagePath, 0o600)
       return {
         success: true,
         warning: 'Warning: Storing credentials in plaintext.',

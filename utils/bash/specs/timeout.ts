@@ -6,7 +6,7 @@ const timeout: CommandSpec = {
   args: [
     {
       name: 'duration',
-      description: 'Duration to wait before timing out (e.g., 1BIKE-SHOP, 5s, 2m)',
+      description: 'Duration to wait before timing out (e.g., 10, 5s, 2m)',
       isOptional: false,
     },
     {

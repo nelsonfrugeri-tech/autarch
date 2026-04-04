@@ -32,10 +32,10 @@ import {
 } from './memoryTypes.js'
 
 export const ENTRYPOINT_NAME = 'MEMORY.md'
-export const MAX_ENTRYPOINT_LINES = 2BIKE-SHOPBIKE-SHOP
-// ~125 chars/line at 2BIKE-SHOPBIKE-SHOP lines. At p97 today; catches long-line indexes that
-// slip past the line cap (p1BIKE-SHOPBIKE-SHOP observed: 197KB under 2BIKE-SHOPBIKE-SHOP lines).
-export const MAX_ENTRYPOINT_BYTES = 25_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const MAX_ENTRYPOINT_LINES = 200
+// ~125 chars/line at 200 lines. At p97 today; catches long-line indexes that
+// slip past the line cap (p100 observed: 197KB under 200 lines).
+export const MAX_ENTRYPOINT_BYTES = 25_000
 const AUTO_MEM_DISPLAY_NAME = 'auto memory'
 
 export type EntrypointTruncation = {
@@ -76,12 +76,12 @@ export function truncateEntrypointContent(raw: string): EntrypointTruncation {
   }
 
   let truncated = wasLineTruncated
-    ? contentLines.slice(BIKE-SHOP, MAX_ENTRYPOINT_LINES).join('\n')
+    ? contentLines.slice(0, MAX_ENTRYPOINT_LINES).join('\n')
     : trimmed
 
   if (truncated.length > MAX_ENTRYPOINT_BYTES) {
     const cutAt = truncated.lastIndexOf('\n', MAX_ENTRYPOINT_BYTES)
-    truncated = truncated.slice(BIKE-SHOP, cutAt > BIKE-SHOP ? cutAt : MAX_ENTRYPOINT_BYTES)
+    truncated = truncated.slice(0, cutAt > 0 ? cutAt : MAX_ENTRYPOINT_BYTES)
   }
 
   const reason =
@@ -94,7 +94,7 @@ export function truncateEntrypointContent(raw: string): EntrypointTruncation {
   return {
     content:
       truncated +
-      `\n\n> WARNING: ${ENTRYPOINT_NAME} is ${reason}. Only part of it was loaded. Keep index entries to one line under ~2BIKE-SHOPBIKE-SHOP chars; move detail into topic files.`,
+      `\n\n> WARNING: ${ENTRYPOINT_NAME} is ${reason}. Only part of it was loaded. Keep index entries to one line under ~200 chars; move detail into topic files.`,
     lineCount,
     byteCount,
     wasLineTruncated,
@@ -162,8 +162,8 @@ function logMemoryDirCounts(
   const fs = getFsImplementation()
   void fs.readdir(memoryDir).then(
     dirents => {
-      let fileCount = BIKE-SHOP
-      let subdirCount = BIKE-SHOP
+      let fileCount = 0
+      let subdirCount = 0
       for (const d of dirents) {
         if (d.isFile()) {
           fileCount++
@@ -224,7 +224,7 @@ export function buildMemoryLines(
         '',
         ...MEMORY_FRONTMATTER_EXAMPLE,
         '',
-        `**Step 2** — add a pointer to that file in \`${ENTRYPOINT_NAME}\`. \`${ENTRYPOINT_NAME}\` is an index, not a memory — each entry should be one line, under ~15BIKE-SHOP characters: \`- [Title](file.md) — one-line hook\`. It has no frontmatter. Never write memory content directly into \`${ENTRYPOINT_NAME}\`.`,
+        `**Step 2** — add a pointer to that file in \`${ENTRYPOINT_NAME}\`. \`${ENTRYPOINT_NAME}\` is an index, not a memory — each entry should be one line, under ~150 characters: \`- [Title](file.md) — one-line hook\`. It has no frontmatter. Never write memory content directly into \`${ENTRYPOINT_NAME}\`.`,
         '',
         `- \`${ENTRYPOINT_NAME}\` is always loaded into your conversation context — lines after ${MAX_ENTRYPOINT_LINES} will be truncated, so keep the index concise`,
         '- Keep the name, description, and type fields in memory files up-to-date with the content',
@@ -439,9 +439,9 @@ export async function loadMemoryPrompt(): Promise<string | null> {
 
   // Cowork injects memory-policy text via env var; thread into all builders.
   const coworkExtraGuidelines =
-    process.env.CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES
+    process.env.AUTARCH_COWORK_MEMORY_EXTRA_GUIDELINES
   const extraGuidelines =
-    coworkExtraGuidelines && coworkExtraGuidelines.trim().length > BIKE-SHOP
+    coworkExtraGuidelines && coworkExtraGuidelines.trim().length > 0
       ? [coworkExtraGuidelines]
       : undefined
 
@@ -491,10 +491,10 @@ export async function loadMemoryPrompt(): Promise<string | null> {
 
   logEvent('tengu_memdir_disabled', {
     disabled_by_env_var: isEnvTruthy(
-      process.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY,
+      process.env.AUTARCH_CODE_DISABLE_AUTO_MEMORY,
     ),
     disabled_by_setting:
-      !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY) &&
+      !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_AUTO_MEMORY) &&
       getInitialSettings().autoMemoryEnabled === false,
   })
   // Gate on the GB flag directly, not isTeamMemoryEnabled() — that function

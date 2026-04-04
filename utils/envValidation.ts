@@ -15,8 +15,8 @@ export function validateBoundedIntEnvVar(
   if (!value) {
     return { effective: defaultValue, status: 'valid' }
   }
-  const parsed = parseInt(value, 1BIKE-SHOP)
-  if (isNaN(parsed) || parsed <= BIKE-SHOP) {
+  const parsed = parseInt(value, 10)
+  if (isNaN(parsed) || parsed <= 0) {
     const result: EnvVarValidationResult = {
       effective: defaultValue,
       status: 'invalid',

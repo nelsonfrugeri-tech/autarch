@@ -249,12 +249,12 @@ export function saveMarketplaceToSettings(
  *   "official-marketplace": {
  *     "source": { "source": "url", "url": "https://example.com/marketplace.json" },
  *     "installLocation": "/Users/me/.autarch/plugins/marketplaces/official-marketplace.json",
- *     "lastUpdated": "2BIKE-SHOP24-BIKE-SHOP1-15T1BIKE-SHOP:3BIKE-SHOP:BIKE-SHOPBIKE-SHOP.BIKE-SHOPBIKE-SHOPBIKE-SHOPZ"
+ *     "lastUpdated": "2024-01-15T10:30:00.000Z"
  *   },
  *   "company-plugins": {
  *     "source": { "source": "github", "repo": "mycompany/plugins" },
  *     "installLocation": "/Users/me/.autarch/plugins/marketplaces/company-plugins",
- *     "lastUpdated": "2BIKE-SHOP24-BIKE-SHOP1-14T15:45:BIKE-SHOPBIKE-SHOP.BIKE-SHOPBIKE-SHOPBIKE-SHOPZ"
+ *     "lastUpdated": "2024-01-14T15:45:00.000Z"
  *   }
  * }
  * ```
@@ -379,13 +379,13 @@ export async function saveKnownMarketplacesConfig(
  */
 export async function registerSeedMarketplaces(): Promise<boolean> {
   const seedDirs = getPluginSeedDirs()
-  if (seedDirs.length === BIKE-SHOP) return false
+  if (seedDirs.length === 0) return false
 
   const primary = await loadKnownMarketplacesConfig()
   // First-seed-wins across this registration pass. Can't use the isEqual check
   // alone — two seeds with the same name will have different installLocations.
   const claimed = new Set<string>()
-  let changed = BIKE-SHOP
+  let changed = 0
 
   for (const seedDir of seedDirs) {
     const seedConfig = await readSeedKnownMarketplaces(seedDir)
@@ -425,7 +425,7 @@ export async function registerSeedMarketplaces(): Promise<boolean> {
     }
   }
 
-  if (changed > BIKE-SHOP) {
+  if (changed > 0) {
     await saveKnownMarketplacesConfig(primary)
     logForDebugging(`Synced ${changed} marketplace(s) from seed dir(s)`)
     return true
@@ -502,23 +502,23 @@ function seedDirFor(installLocation: string): string | undefined {
 /**
  * Git pull operation (exported for testing)
  *
- * Pulls latest changes with a configurable timeout (default 12BIKE-SHOPs, override via CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS).
+ * Pulls latest changes with a configurable timeout (default 120s, override via AUTARCH_CODE_PLUGIN_GIT_TIMEOUT_MS).
  * Provides helpful error messages for common failure scenarios.
  * If a ref is specified, fetches and checks out that specific branch or tag.
  */
 // Environment variables to prevent git from prompting for credentials
 const GIT_NO_PROMPT_ENV = {
-  GIT_TERMINAL_PROMPT: 'BIKE-SHOP', // Prevent terminal credential prompts
+  GIT_TERMINAL_PROMPT: '0', // Prevent terminal credential prompts
   GIT_ASKPASS: '', // Disable askpass GUI programs
 }
 
-const DEFAULT_PLUGIN_GIT_TIMEOUT_MS = 12BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_PLUGIN_GIT_TIMEOUT_MS = 120 * 1000
 
 function getPluginGitTimeoutMs(): number {
-  const envValue = process.env.CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS
+  const envValue = process.env.AUTARCH_CODE_PLUGIN_GIT_TIMEOUT_MS
   if (envValue) {
-    const parsed = parseInt(envValue, 1BIKE-SHOP)
-    if (!isNaN(parsed) && parsed > BIKE-SHOP) {
+    const parsed = parseInt(envValue, 10)
+    if (!isNaN(parsed) && parsed > 0) {
       return parsed
     }
   }
@@ -543,7 +543,7 @@ export async function gitPull(
       { cwd, timeout: getPluginGitTimeoutMs(), stdin: 'ignore', env },
     )
 
-    if (fetchResult.code !== BIKE-SHOP) {
+    if (fetchResult.code !== 0) {
       return enhanceGitPullErrorMessages(fetchResult)
     }
 
@@ -553,7 +553,7 @@ export async function gitPull(
       { cwd, timeout: getPluginGitTimeoutMs(), stdin: 'ignore', env },
     )
 
-    if (checkoutResult.code !== BIKE-SHOP) {
+    if (checkoutResult.code !== 0) {
       return enhanceGitPullErrorMessages(checkoutResult)
     }
 
@@ -562,7 +562,7 @@ export async function gitPull(
       [...credentialArgs, 'pull', 'origin', ref],
       { cwd, timeout: getPluginGitTimeoutMs(), stdin: 'ignore', env },
     )
-    if (pullResult.code !== BIKE-SHOP) {
+    if (pullResult.code !== 0) {
       return enhanceGitPullErrorMessages(pullResult)
     }
     await gitSubmoduleUpdate(cwd, credentialArgs, env, options?.sparsePaths)
@@ -574,7 +574,7 @@ export async function gitPull(
     [...credentialArgs, 'pull', 'origin', 'HEAD'],
     { cwd, timeout: getPluginGitTimeoutMs(), stdin: 'ignore', env },
   )
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     return enhanceGitPullErrorMessages(result)
   }
   await gitSubmoduleUpdate(cwd, credentialArgs, env, options?.sparsePaths)
@@ -587,14 +587,14 @@ export async function gitPull(
  * pointer would advance while the working dir stayed at the old commit,
  * making plugin sources in submodules unresolvable after marketplace update.
  * Non-fatal: a failed submodule update logs a warning; most marketplaces
- * don't use submodules at all. (gh-3BIKE-SHOP696)
+ * don't use submodules at all. (gh-30696)
  *
  * Skipped for sparse clones — gitClone's sparse path intentionally omits
  * --recurse-submodules to preserve partial-clone bandwidth savings, and
  * .gitmodules is a root file that cone-mode sparse-checkout always
  * materializes, so the .gitmodules gate alone can't distinguish sparse repos.
  *
- * Perf: git-submodule is a bash script that spawns ~2BIKE-SHOP subprocesses (~35ms+)
+ * Perf: git-submodule is a bash script that spawns ~20 subprocesses (~35ms+)
  * even when no submodules exist. .gitmodules is a tracked file — pull
  * materializes it iff the repo has submodules — so gate on its presence to
  * skip the spawn for the common case.
@@ -612,7 +612,7 @@ async function gitSubmoduleUpdate(
   env: NodeJS.ProcessEnv,
   sparsePaths: string[] | undefined,
 ): Promise<void> {
-  if (sparsePaths && sparsePaths.length > BIKE-SHOP) return
+  if (sparsePaths && sparsePaths.length > 0) return
   const hasGitmodules = await getFsImplementation()
     .stat(join(cwd, '.gitmodules'))
     .then(
@@ -635,7 +635,7 @@ async function gitSubmoduleUpdate(
     ],
     { cwd, timeout: getPluginGitTimeoutMs(), stdin: 'ignore', env },
   )
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     logForDebugging(
       `git submodule update failed (non-fatal): ${result.stderr}`,
       { level: 'warn' },
@@ -651,17 +651,17 @@ function enhanceGitPullErrorMessages(result: {
   stderr: string
   error?: string
 }): { code: number; stderr: string } {
-  if (result.code === BIKE-SHOP) {
+  if (result.code === 0) {
     return result
   }
 
   // Detect execa timeout kills via the error field (stderr won't contain "timed out"
   // when the process is killed by SIGTERM — the timeout info is only in error)
   if (result.error?.includes('timed out')) {
-    const timeoutSec = Math.round(getPluginGitTimeoutMs() / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+    const timeoutSec = Math.round(getPluginGitTimeoutMs() / 1000)
     return {
       ...result,
-      stderr: `Git pull timed out after ${timeoutSec}s. Try increasing the timeout via CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS environment variable.\n\nOriginal error: ${result.stderr}`,
+      stderr: `Git pull timed out after ${timeoutSec}s. Try increasing the timeout via AUTARCH_CODE_PLUGIN_GIT_TIMEOUT_MS environment variable.\n\nOriginal error: ${result.stderr}`,
     }
   }
 
@@ -737,7 +737,7 @@ async function isGitHubSshLikelyConfigured(): Promise<boolean> {
         'git@github.com',
       ],
       {
-        timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 3 second total timeout
+        timeout: 3000, // 3 second total timeout
       },
     )
 
@@ -769,8 +769,8 @@ function isAuthenticationError(stderr: string): boolean {
     stderr.includes('Authentication failed') ||
     stderr.includes('could not read Username') ||
     stderr.includes('terminal prompts disabled') ||
-    stderr.includes('4BIKE-SHOP3') ||
-    stderr.includes('4BIKE-SHOP1')
+    stderr.includes('403') ||
+    stderr.includes('401')
   )
 }
 
@@ -786,13 +786,13 @@ function extractSshHost(gitUrl: string): string | null {
 /**
  * Git clone operation (exported for testing)
  *
- * Clones a git repository with a configurable timeout (default 12BIKE-SHOPs, override via CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS)
+ * Clones a git repository with a configurable timeout (default 120s, override via AUTARCH_CODE_PLUGIN_GIT_TIMEOUT_MS)
  * and larger repositories. Provides helpful error messages for common failure scenarios.
  * Optionally checks out a specific branch or tag.
  *
  * Does NOT disable credential helpers — this allows the user's existing auth setup
  * (gh auth, keychain, git-credential-store, etc.) to work natively for private repos.
- * Interactive prompts are still prevented via GIT_TERMINAL_PROMPT=BIKE-SHOP, GIT_ASKPASS='',
+ * Interactive prompts are still prevented via GIT_TERMINAL_PROMPT=0, GIT_ASKPASS='',
  * stdin: 'ignore', and BatchMode=yes for SSH.
  *
  * Uses StrictHostKeyChecking=yes (not accept-new): unknown SSH hosts fail closed
@@ -806,7 +806,7 @@ export async function gitClone(
   ref?: string,
   sparsePaths?: string[],
 ): Promise<{ code: number; stderr: string }> {
-  const useSparse = sparsePaths && sparsePaths.length > BIKE-SHOP
+  const useSparse = sparsePaths && sparsePaths.length > 0
   const args = [
     '-c',
     'core.sshCommand=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes',
@@ -853,7 +853,7 @@ export async function gitClone(
       result.stderr = result.stderr.replaceAll(gitUrl, redacted)
   }
 
-  if (result.code === BIKE-SHOP) {
+  if (result.code === 0) {
     if (useSparse) {
       // Configure the sparse cone, then materialize only those paths.
       // `sparse-checkout set --cone` handles both init and path selection
@@ -868,7 +868,7 @@ export async function gitClone(
           env: { ...process.env, ...GIT_NO_PROMPT_ENV },
         },
       )
-      if (sparseResult.code !== BIKE-SHOP) {
+      if (sparseResult.code !== 0) {
         return {
           code: sparseResult.code,
           stderr: `git sparse-checkout set failed: ${sparseResult.stderr}`,
@@ -887,7 +887,7 @@ export async function gitClone(
           env: { ...process.env, ...GIT_NO_PROMPT_ENV },
         },
       )
-      if (checkoutResult.code !== BIKE-SHOP) {
+      if (checkoutResult.code !== 0) {
         return {
           code: checkoutResult.code,
           stderr: `git checkout after sparse-checkout failed: ${checkoutResult.stderr}`,
@@ -910,7 +910,7 @@ export async function gitClone(
   if (result.error?.includes('timed out')) {
     return {
       ...result,
-      stderr: `Git clone timed out after ${Math.round(timeoutMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s. The repository may be too large for the current timeout. Set CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS to increase it (e.g., 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP for 5 minutes).\n\nOriginal error: ${result.stderr}`,
+      stderr: `Git clone timed out after ${Math.round(timeoutMs / 1000)}s. The repository may be too large for the current timeout. Set AUTARCH_CODE_PLUGIN_GIT_TIMEOUT_MS to increase it (e.g., 300000 for 5 minutes).\n\nOriginal error: ${result.stderr}`,
     }
   }
 
@@ -1037,7 +1037,7 @@ export async function reconcileSparseCheckout(
 ): Promise<{ code: number; stderr: string }> {
   const env = { ...process.env, ...GIT_NO_PROMPT_ENV }
 
-  if (sparsePaths && sparsePaths.length > BIKE-SHOP) {
+  if (sparsePaths && sparsePaths.length > 0) {
     return execFileNoThrowWithCwd(
       gitExe(),
       ['sparse-checkout', 'set', '--cone', '--', ...sparsePaths],
@@ -1050,14 +1050,14 @@ export async function reconcileSparseCheckout(
     ['config', '--get', 'core.sparseCheckout'],
     { cwd, stdin: 'ignore', env },
   )
-  if (check.code === BIKE-SHOP && check.stdout.trim() === 'true') {
+  if (check.code === 0 && check.stdout.trim() === 'true') {
     return {
       code: 1,
       stderr:
         'sparsePaths removed from config but repository is sparse; re-cloning for full checkout',
     }
   }
-  return { code: BIKE-SHOP, stderr: '' }
+  return { code: 0, stderr: '' }
 }
 
 /**
@@ -1094,7 +1094,7 @@ async function cacheMarketplaceFromGit(
   // Attempt incremental update; fall back to re-clone if the repo is absent,
   // stale, or otherwise not updatable. Using pull-first avoids a stat-before-operate
   // TOCTOU check: gitPull returns non-zero when cachePath is missing or has no .git.
-  const timeoutSec = Math.round(getPluginGitTimeoutMs() / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const timeoutSec = Math.round(getPluginGitTimeoutMs() / 1000)
   safeCallProgress(
     onProgress,
     `Refreshing marketplace cache (timeout: ${timeoutSec}s)…`,
@@ -1104,7 +1104,7 @@ async function cacheMarketplaceFromGit(
   // (Sparse→Full transition) or fails (missing dir, not a repo), skip straight
   // to the rm+clone fallback.
   const reconcileResult = await reconcileSparseCheckout(cachePath, sparsePaths)
-  if (reconcileResult.code === BIKE-SHOP) {
+  if (reconcileResult.code === 0) {
     const pullStarted = performance.now()
     const pullResult = await gitPull(cachePath, ref, {
       disableCredentialHelper: options?.disableCredentialHelper,
@@ -1113,11 +1113,11 @@ async function cacheMarketplaceFromGit(
     logPluginFetch(
       'marketplace_pull',
       gitUrl,
-      pullResult.code === BIKE-SHOP ? 'success' : 'failure',
+      pullResult.code === 0 ? 'success' : 'failure',
       performance.now() - pullStarted,
-      pullResult.code === BIKE-SHOP ? undefined : classifyFetchError(pullResult.stderr),
+      pullResult.code === 0 ? undefined : classifyFetchError(pullResult.stderr),
     )
-    if (pullResult.code === BIKE-SHOP) return
+    if (pullResult.code === 0) return
     logForDebugging(`git pull failed, will re-clone: ${pullResult.stderr}`, {
       level: 'warn',
     })
@@ -1159,11 +1159,11 @@ async function cacheMarketplaceFromGit(
   logPluginFetch(
     'marketplace_clone',
     gitUrl,
-    result.code === BIKE-SHOP ? 'success' : 'failure',
+    result.code === 0 ? 'success' : 'failure',
     performance.now() - cloneStarted,
-    result.code === BIKE-SHOP ? undefined : classifyFetchError(result.stderr),
+    result.code === 0 ? undefined : classifyFetchError(result.stderr),
   )
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     // Clean up any partial directory created by the failed clone so the next
     // attempt starts fresh. Best-effort: if this fails, the stale dir will be
     // auto-detected and removed at the top of the next call.
@@ -1264,7 +1264,7 @@ async function cacheMarketplaceFromUrl(
   const redactedUrl = redactUrlCredentials(url)
   safeCallProgress(onProgress, `Downloading marketplace from ${redactedUrl}`)
   logForDebugging(`Downloading marketplace from URL: ${redactedUrl}`)
-  if (customHeaders && Object.keys(customHeaders).length > BIKE-SHOP) {
+  if (customHeaders && Object.keys(customHeaders).length > 0) {
     logForDebugging(
       `Using custom headers: ${jsonStringify(redactHeaders(customHeaders))}`,
     )
@@ -1280,7 +1280,7 @@ async function cacheMarketplaceFromUrl(
   const fetchStarted = performance.now()
   try {
     response = await axios.get(url, {
-      timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 10000,
       headers,
     })
   } catch (error) {
@@ -1813,14 +1813,14 @@ export async function addMarketplaceSource(
     }
     errorMessage += ' is blocked by enterprise policy.'
 
-    if (allowlist.length > BIKE-SHOP) {
+    if (allowlist.length > 0) {
       errorMessage += ` Allowed sources: ${allowlist.map(s => formatSourceForDisplay(s)).join(', ')}`
     } else {
       errorMessage += ' No external marketplaces are allowed.'
     }
 
     // If source is a github shorthand and there are hostPatterns, suggest using full URL
-    if (resolvedSource.source === 'github' && hostPatterns.length > BIKE-SHOP) {
+    if (resolvedSource.source === 'github' && hostPatterns.length > 0) {
       errorMessage +=
         `\n\nTip: The shorthand "${resolvedSource.repo}" assumes github.com. ` +
         `For internal GitHub Enterprise, use the full URL:\n` +
@@ -2130,7 +2130,7 @@ export const getMarketplace = memoize(
       )
     }
 
-    // Legacy entries (pre-#197BIKE-SHOP8) may have relative paths in global config.
+    // Legacy entries (pre-#19708) may have relative paths in global config.
     // These are meaningless outside the project that wrote them — resolving
     // against process.cwd() produces the wrong path. Give actionable guidance
     // instead of a misleading ENOENT.
@@ -2309,7 +2309,7 @@ export async function refreshAllMarketplaces(): Promise<void> {
     if (entry.source.source === 'settings') {
       continue
     }
-    // inc-5BIKE-SHOP46: same GCS intercept as refreshMarketplace() — bulk update
+    // inc-5046: same GCS intercept as refreshMarketplace() — bulk update
     // hits this path on `autarch plugin marketplace update` (no name arg).
     if (name === OFFICIAL_MARKETPLACE_NAME) {
       const sha = await fetchOfficialMarketplaceFromGcs(
@@ -2425,7 +2425,7 @@ export async function refreshMarketplace(
       }
     }
 
-    // inc-5BIKE-SHOP46: official marketplace fetches from a GCS mirror instead of
+    // inc-5046: official marketplace fetches from a GCS mirror instead of
     // git-cloning GitHub. Special-cased by NAME (not a new source type) so
     // no data migration is needed — existing known_marketplaces.json entries
     // still say source:'github', which is true (GCS is a mirror).
@@ -2440,7 +2440,7 @@ export async function refreshMarketplace(
         return
       }
       // GCS failed — fall through to git ONLY if the kill-switch allows.
-      // Default true (backend write perms are pending as of inc-5BIKE-SHOP46); flip
+      // Default true (backend write perms are pending as of inc-5046); flip
       // to false via GrowthBook once the backend is confirmed live so new
       // clients NEVER hit GitHub for the official marketplace.
       if (
@@ -2473,7 +2473,7 @@ export async function refreshMarketplace(
         const sshUrl = `git@github.com:${source.repo}.git`
         const httpsUrl = `https://github.com/${source.repo}.git`
 
-        if (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)) {
+        if (isEnvTruthy(process.env.AUTARCH_CODE_REMOTE)) {
           // CCR: always HTTPS (no SSH keys available)
           await cacheMarketplaceFromGit(
             httpsUrl,

@@ -1,4 +1,4 @@
-// Shorthand (+5BIKE-SHOPBIKE-SHOPk) anchored to start/end to avoid false positives in natural language.
+// Shorthand (+500k) anchored to start/end to avoid false positives in natural language.
 // Verbose (use/spend 2M tokens) matches anywhere.
 const SHORTHAND_START_RE = /^\s*\+(\d+(?:\.\d+)?)\s*(k|m|b)\b/i
 // Lookbehind (?<=\s) is avoided — it defeats YARR JIT in JSC, and the
@@ -9,9 +9,9 @@ const VERBOSE_RE = /\b(?:use|spend)\s+(\d+(?:\.\d+)?)\s*(k|m|b)\s*tokens?\b/i
 const VERBOSE_RE_G = new RegExp(VERBOSE_RE.source, 'gi')
 
 const MULTIPLIERS: Record<string, number> = {
-  k: 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  m: 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  b: 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+  k: 1_000,
+  m: 1_000_000,
+  b: 1_000_000_000,
 }
 
 function parseBudgetMatch(value: string, suffix: string): number {
@@ -36,16 +36,16 @@ export function findTokenBudgetPositions(
   if (startMatch) {
     const offset =
       startMatch.index! +
-      startMatch[BIKE-SHOP].length -
-      startMatch[BIKE-SHOP].trimStart().length
+      startMatch[0].length -
+      startMatch[0].trimStart().length
     positions.push({
       start: offset,
-      end: startMatch.index! + startMatch[BIKE-SHOP].length,
+      end: startMatch.index! + startMatch[0].length,
     })
   }
   const endMatch = text.match(SHORTHAND_END_RE)
   if (endMatch) {
-    // Avoid double-counting when input is just "+5BIKE-SHOPBIKE-SHOPk"
+    // Avoid double-counting when input is just "+500k"
     const endStart = endMatch.index! + 1 // +1: regex includes leading \s
     const alreadyCovered = positions.some(
       p => endStart >= p.start && endStart < p.end,
@@ -53,12 +53,12 @@ export function findTokenBudgetPositions(
     if (!alreadyCovered) {
       positions.push({
         start: endStart,
-        end: endMatch.index! + endMatch[BIKE-SHOP].length,
+        end: endMatch.index! + endMatch[0].length,
       })
     }
   }
   for (const match of text.matchAll(VERBOSE_RE_G)) {
-    positions.push({ start: match.index, end: match.index + match[BIKE-SHOP].length })
+    positions.push({ start: match.index, end: match.index + match[0].length })
   }
   return positions
 }
@@ -69,5 +69,5 @@ export function getBudgetContinuationMessage(
   budget: number,
 ): string {
   const fmt = (n: number): string => new Intl.NumberFormat('en-US').format(n)
-  return `Stopped at ${pct}% of token target (${fmt(turnTokens)} / ${fmt(budget)}). Keep working \u2BIKE-SHOP14 do not summarize.`
+  return `Stopped at ${pct}% of token target (${fmt(turnTokens)} / ${fmt(budget)}). Keep working \u2014 do not summarize.`
 }

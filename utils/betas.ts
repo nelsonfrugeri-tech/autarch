@@ -7,7 +7,7 @@ import {
 import { getIsNonInteractiveSession, getSdkBetas } from '../bootstrap/state.js'
 import {
   BEDROCK_EXTRA_PARAMS_HEADERS,
-  CLAUDE_CODE_2BIKE-SHOP25BIKE-SHOP219_BETA_HEADER,
+  AUTARCH_CODE_20250219_BETA_HEADER,
   CLI_INTERNAL_BETA_HEADER,
   CONTEXT_1M_BETA_HEADER,
   CONTEXT_MANAGEMENT_BETA_HEADER,
@@ -64,7 +64,7 @@ function partitionBetasByAllowlist(betas: string[]): {
 export function filterAllowedSdkBetas(
   sdkBetas: string[] | undefined,
 ): string[] | undefined {
-  if (!sdkBetas || sdkBetas.length === BIKE-SHOP) {
+  if (!sdkBetas || sdkBetas.length === 0) {
     return undefined
   }
 
@@ -83,7 +83,7 @@ export function filterAllowedSdkBetas(
       `Warning: Beta header '${beta}' is not allowed. Only the following betas are supported: ${ALLOWED_SDK_BETAS.join(', ')}`,
     )
   }
-  return allowed.length > BIKE-SHOP ? allowed : undefined
+  return allowed.length > 0 ? allowed : undefined
 }
 
 // Generally, foundry supports all 1P features;
@@ -113,7 +113,7 @@ export function modelSupportsISP(model: string): boolean {
 
 function vertexModelSupportsWebSearch(model: string): boolean {
   const canonical = getCanonicalName(model)
-  // Web search only supported on Autarch 4.BIKE-SHOP+ models on Vertex
+  // Web search only supported on Autarch 4.0+ models on Vertex
   return (
     canonical.includes('autarch-opus-4') ||
     canonical.includes('autarch-sonnet-4') ||
@@ -184,7 +184,7 @@ export function modelSupportsAutoMode(model: string): boolean {
     if (process.env.USER_TYPE === 'ant') {
       // Denylist: block known-unsupported autarch models, allow everything else (ant-internal models etc.)
       if (m.includes('autarch-3-')) return false
-      // autarch-*-4 not followed by -[6-9]: blocks bare -4, -4-YYYYMMDD, -4@, -4-BIKE-SHOP thru -4-5
+      // autarch-*-4 not followed by -[6-9]: blocks bare -4, -4-YYYYMMDD, -4@, -4-0 thru -4-5
       if (/autarch-(opus|sonnet|haiku)-4(?!-[6-9])/.test(m)) return false
       return true
     }
@@ -196,8 +196,8 @@ export function modelSupportsAutoMode(model: string): boolean {
 
 /**
  * Get the correct tool search beta header for the current API provider.
- * - Autarch API / Foundry: advanced-tool-use-2BIKE-SHOP25-11-2BIKE-SHOP
- * - Vertex AI / Bedrock: tool-search-tool-2BIKE-SHOP25-1BIKE-SHOP-19
+ * - Autarch API / Foundry: advanced-tool-use-2025-11-20
+ * - Vertex AI / Bedrock: tool-search-tool-2025-10-19
  */
 export function getToolSearchBetaHeader(): string {
   const provider = getAPIProvider()
@@ -215,7 +215,7 @@ export function getToolSearchBetaHeader(): string {
 export function shouldIncludeFirstPartyOnlyBetas(): boolean {
   return (
     (getAPIProvider() === 'firstParty' || getAPIProvider() === 'foundry') &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS)
+    !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS)
   )
 }
 
@@ -227,7 +227,7 @@ export function shouldIncludeFirstPartyOnlyBetas(): boolean {
 export function shouldUseGlobalCacheScope(): boolean {
   return (
     getAPIProvider() === 'firstParty' &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS)
+    !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS)
   )
 }
 
@@ -238,10 +238,10 @@ export const getAllModelBetas = memoize((model: string): string[] => {
   const includeFirstPartyOnlyBetas = shouldIncludeFirstPartyOnlyBetas()
 
   if (!isHaiku) {
-    betaHeaders.push(CLAUDE_CODE_2BIKE-SHOP25BIKE-SHOP219_BETA_HEADER)
+    betaHeaders.push(AUTARCH_CODE_20250219_BETA_HEADER)
     if (
       process.env.USER_TYPE === 'ant' &&
-      process.env.CLAUDE_CODE_ENTRYPOINT === 'cli'
+      process.env.AUTARCH_CODE_ENTRYPOINT === 'cli'
     ) {
       if (CLI_INTERNAL_BETA_HEADER) {
         betaHeaders.push(CLI_INTERNAL_BETA_HEADER)
@@ -284,7 +284,7 @@ export const getAllModelBetas = memoize((model: string): string[] => {
   // Backend independently requires Capability.ANTHROPIC_INTERNAL_RESEARCH.
   //
   // USE_CONNECTOR_TEXT_SUMMARIZATION is tri-state: =1 forces on (opt-in even
-  // if GB is off), =BIKE-SHOP forces off (opt-out of a GB rollout you were bucketed
+  // if GB is off), =0 forces off (opt-out of a GB rollout you were bucketed
   // into), unset defers to GB.
   if (
     SUMMARIZE_CONNECTOR_TEXT_BETA_HEADER &&
@@ -311,10 +311,10 @@ export const getAllModelBetas = memoize((model: string): string[] => {
     betaHeaders.push(CONTEXT_MANAGEMENT_BETA_HEADER)
   }
   // Add strict tool use beta if experiment is enabled.
-  // Gate on includeFirstPartyOnlyBetas: CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS
+  // Gate on includeFirstPartyOnlyBetas: AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS
   // already strips schema.strict from tool bodies at api.ts's choke point, but
   // this header was escaping that kill switch. Proxy gateways that look like
-  // firstParty but forward to Vertex reject this header with 4BIKE-SHOPBIKE-SHOP.
+  // firstParty but forward to Vertex reject this header with 400.
   // github.com/deshaw/bike-shop-issues/issues/5
   const strictToolsEnabled =
     checkStatsigFeatureGate_CACHED_MAY_BE_STALE('tengu_tool_pear')
@@ -331,7 +331,7 @@ export const getAllModelBetas = memoize((model: string): string[] => {
     betaHeaders.push(STRUCTURED_OUTPUTS_BETA_HEADER)
   }
   // JSON tool_use format (FC v3) — ~4.5% output token reduction vs ANTML.
-  // Sends the v2 header (2BIKE-SHOP26-BIKE-SHOP3-28) added in bike-shops/bike-shop#337BIKE-SHOP72 to
+  // Sends the v2 header (2026-03-28) added in bike-shops/bike-shop#337072 to
   // isolate the CC A/B cohort from ~9.2M/week existing v1 senders. Ant-only
   // while the restored JsonToolUseOutputParser soaks.
   if (
@@ -342,7 +342,7 @@ export const getAllModelBetas = memoize((model: string): string[] => {
     betaHeaders.push(TOKEN_EFFICIENT_TOOLS_BETA_HEADER)
   }
 
-  // Add web search beta for Vertex Autarch 4.BIKE-SHOP+ models only
+  // Add web search beta for Vertex Autarch 4.0+ models only
   if (provider === 'vertex' && vertexModelSupportsWebSearch(model)) {
     betaHeaders.push(WEB_SEARCH_BETA_HEADER)
   }
@@ -404,12 +404,12 @@ export function getMergedBetas(
   // For non-Haiku models these are already in baseBetas; for Haiku they're
   // excluded by getAllModelBetas() since non-agentic Haiku calls don't need them.
   if (options?.isAgenticQuery) {
-    if (!baseBetas.includes(CLAUDE_CODE_2BIKE-SHOP25BIKE-SHOP219_BETA_HEADER)) {
-      baseBetas.push(CLAUDE_CODE_2BIKE-SHOP25BIKE-SHOP219_BETA_HEADER)
+    if (!baseBetas.includes(AUTARCH_CODE_20250219_BETA_HEADER)) {
+      baseBetas.push(AUTARCH_CODE_20250219_BETA_HEADER)
     }
     if (
       process.env.USER_TYPE === 'ant' &&
-      process.env.CLAUDE_CODE_ENTRYPOINT === 'cli' &&
+      process.env.AUTARCH_CODE_ENTRYPOINT === 'cli' &&
       CLI_INTERNAL_BETA_HEADER &&
       !baseBetas.includes(CLI_INTERNAL_BETA_HEADER)
     ) {
@@ -419,7 +419,7 @@ export function getMergedBetas(
 
   const sdkBetas = getSdkBetas()
 
-  if (!sdkBetas || sdkBetas.length === BIKE-SHOP) {
+  if (!sdkBetas || sdkBetas.length === 0) {
     return baseBetas
   }
 

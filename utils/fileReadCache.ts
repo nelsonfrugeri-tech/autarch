@@ -13,7 +13,7 @@ type CachedFileData = {
  */
 class FileReadCache {
   private cache = new Map<string, CachedFileData>()
-  private readonly maxCacheSize = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  private readonly maxCacheSize = 1000
 
   /**
    * Reads a file with caching. Returns both content and encoding.

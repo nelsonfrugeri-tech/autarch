@@ -32,11 +32,11 @@ export type GitDiffResult = {
   hunks: Map<string, StructuredPatchHunk[]>
 }
 
-const GIT_TIMEOUT_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const MAX_FILES = 5BIKE-SHOP
-const MAX_DIFF_SIZE_BYTES = 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP // 1 MB - skip files larger than this
-const MAX_LINES_PER_FILE = 4BIKE-SHOPBIKE-SHOP // GitHub's auto-load limit
-const MAX_FILES_FOR_DETAILS = 5BIKE-SHOPBIKE-SHOP // Skip per-file details if more files than this
+const GIT_TIMEOUT_MS = 5000
+const MAX_FILES = 50
+const MAX_DIFF_SIZE_BYTES = 1_000_000 // 1 MB - skip files larger than this
+const MAX_LINES_PER_FILE = 400 // GitHub's auto-load limit
+const MAX_FILES_FOR_DETAILS = 500 // Skip per-file details if more files than this
 
 /**
  * Fetch git diff stats and hunks comparing working tree to HEAD.
@@ -65,7 +65,7 @@ export async function fetchGitDiff(): Promise<GitDiffResult | null> {
     { timeout: GIT_TIMEOUT_MS, preserveOutputOnError: false },
   )
 
-  if (shortstatCode === BIKE-SHOP) {
+  if (shortstatCode === 0) {
     const quickStats = parseShortstat(shortstatOut)
     if (quickStats && quickStats.filesCount > MAX_FILES_FOR_DETAILS) {
       // Too many files - return accurate totals but skip per-file details
@@ -85,14 +85,14 @@ export async function fetchGitDiff(): Promise<GitDiffResult | null> {
     { timeout: GIT_TIMEOUT_MS, preserveOutputOnError: false },
   )
 
-  if (numstatCode !== BIKE-SHOP) return null
+  if (numstatCode !== 0) return null
 
   const { stats, perFileStats } = parseGitNumstat(numstatOut)
 
   // Include untracked files (new files not yet staged)
   // Just filenames - no content reading for performance
   const remainingSlots = MAX_FILES - perFileStats.size
-  if (remainingSlots > BIKE-SHOP) {
+  if (remainingSlots > 0) {
     const untrackedStats = await fetchUntrackedFiles(remainingSlots)
     if (untrackedStats) {
       stats.filesCount += untrackedStats.size
@@ -127,7 +127,7 @@ export async function fetchGitDiffHunks(): Promise<
     { timeout: GIT_TIMEOUT_MS, preserveOutputOnError: false },
   )
 
-  if (diffCode !== BIKE-SHOP) {
+  if (diffCode !== 0) {
     return new Map()
   }
 
@@ -147,9 +147,9 @@ export type NumstatResult = {
  */
 export function parseGitNumstat(stdout: string): NumstatResult {
   const lines = stdout.trim().split('\n').filter(Boolean)
-  let added = BIKE-SHOP
-  let removed = BIKE-SHOP
-  let validFileCount = BIKE-SHOP
+  let added = 0
+  let removed = 0
+  let validFileCount = 0
   const perFileStats = new Map<string, PerFileStats>()
 
   for (const line of lines) {
@@ -158,12 +158,12 @@ export function parseGitNumstat(stdout: string): NumstatResult {
     if (parts.length < 3) continue
 
     validFileCount++
-    const addStr = parts[BIKE-SHOP]
+    const addStr = parts[0]
     const remStr = parts[1]
     const filePath = parts.slice(2).join('\t') // filename may contain tabs
     const isBinary = addStr === '-' || remStr === '-'
-    const fileAdded = isBinary ? BIKE-SHOP : parseInt(addStr ?? 'BIKE-SHOP', 1BIKE-SHOP) || BIKE-SHOP
-    const fileRemoved = isBinary ? BIKE-SHOP : parseInt(remStr ?? 'BIKE-SHOP', 1BIKE-SHOP) || BIKE-SHOP
+    const fileAdded = isBinary ? 0 : parseInt(addStr ?? '0', 10) || 0
+    const fileRemoved = isBinary ? 0 : parseInt(remStr ?? '0', 10) || 0
 
     added += fileAdded
     removed += fileRemoved
@@ -218,14 +218,14 @@ export function parseGitDiff(
     const lines = fileDiff.split('\n')
 
     // Extract filename from first line: "a/path/to/file b/path/to/file"
-    const headerMatch = lines[BIKE-SHOP]?.match(/^a\/(.+?) b\/(.+)$/)
+    const headerMatch = lines[0]?.match(/^a\/(.+?) b\/(.+)$/)
     if (!headerMatch) continue
     const filePath = headerMatch[2] ?? headerMatch[1] ?? ''
 
     // Find and parse hunks
     const fileHunks: StructuredPatchHunk[] = []
     let currentHunk: StructuredPatchHunk | null = null
-    let lineCount = BIKE-SHOP
+    let lineCount = 0
 
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i] ?? ''
@@ -239,10 +239,10 @@ export function parseGitDiff(
           fileHunks.push(currentHunk)
         }
         currentHunk = {
-          oldStart: parseInt(hunkMatch[1] ?? 'BIKE-SHOP', 1BIKE-SHOP),
-          oldLines: parseInt(hunkMatch[2] ?? '1', 1BIKE-SHOP),
-          newStart: parseInt(hunkMatch[3] ?? 'BIKE-SHOP', 1BIKE-SHOP),
-          newLines: parseInt(hunkMatch[4] ?? '1', 1BIKE-SHOP),
+          oldStart: parseInt(hunkMatch[1] ?? '0', 10),
+          oldLines: parseInt(hunkMatch[2] ?? '1', 10),
+          newStart: parseInt(hunkMatch[3] ?? '0', 10),
+          newLines: parseInt(hunkMatch[4] ?? '1', 10),
           lines: [],
         }
         continue
@@ -278,7 +278,7 @@ export function parseGitDiff(
         // When split() creates lines, V8 creates "sliced strings" that reference
         // the parent. This keeps the entire parent string (~MBs) alive as long as
         // any line is retained. Using '' + line forces a new flat string allocation,
-        // unlike slice(BIKE-SHOP) which V8 may optimize to return the same reference.
+        // unlike slice(0) which V8 may optimize to return the same reference.
         currentHunk.lines.push('' + line)
         lineCount++
       }
@@ -289,7 +289,7 @@ export function parseGitDiff(
       fileHunks.push(currentHunk)
     }
 
-    if (fileHunks.length > BIKE-SHOP) {
+    if (fileHunks.length > 0) {
       result.set(filePath, fileHunks)
     }
   }
@@ -341,18 +341,18 @@ async function fetchUntrackedFiles(
     { timeout: GIT_TIMEOUT_MS, preserveOutputOnError: false },
   )
 
-  if (code !== BIKE-SHOP || !stdout.trim()) return null
+  if (code !== 0 || !stdout.trim()) return null
 
   const untrackedPaths = stdout.trim().split('\n').filter(Boolean)
-  if (untrackedPaths.length === BIKE-SHOP) return null
+  if (untrackedPaths.length === 0) return null
 
   const perFileStats = new Map<string, PerFileStats>()
 
   // Just record filenames, no content reading
-  for (const filePath of untrackedPaths.slice(BIKE-SHOP, maxFiles)) {
+  for (const filePath of untrackedPaths.slice(0, maxFiles)) {
     perFileStats.set(filePath, {
-      added: BIKE-SHOP,
-      removed: BIKE-SHOP,
+      added: 0,
+      removed: 0,
       isBinary: false,
       isUntracked: true,
     })
@@ -375,13 +375,13 @@ export function parseShortstat(stdout: string): GitDiffStats | null {
   )
   if (!match) return null
   return {
-    filesCount: parseInt(match[1] ?? 'BIKE-SHOP', 1BIKE-SHOP),
-    linesAdded: parseInt(match[2] ?? 'BIKE-SHOP', 1BIKE-SHOP),
-    linesRemoved: parseInt(match[3] ?? 'BIKE-SHOP', 1BIKE-SHOP),
+    filesCount: parseInt(match[1] ?? '0', 10),
+    linesAdded: parseInt(match[2] ?? '0', 10),
+    linesRemoved: parseInt(match[3] ?? '0', 10),
   }
 }
 
-const SINGLE_FILE_DIFF_TIMEOUT_MS = 3BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const SINGLE_FILE_DIFF_TIMEOUT_MS = 3000
 
 export type ToolUseDiff = {
   filename: string
@@ -418,7 +418,7 @@ export async function fetchSingleFileGitDiff(
     { cwd: gitRoot, timeout: SINGLE_FILE_DIFF_TIMEOUT_MS },
   )
 
-  if (lsFilesCode === BIKE-SHOP) {
+  if (lsFilesCode === 0) {
     // File is tracked - diff against merge base for PR-like view
     const diffRef = await getDiffRef(gitRoot)
     const { stdout, code } = await execFileNoThrowWithCwd(
@@ -426,7 +426,7 @@ export async function fetchSingleFileGitDiff(
       ['--no-optional-locks', 'diff', diffRef, '--', gitPath],
       { cwd: gitRoot, timeout: SINGLE_FILE_DIFF_TIMEOUT_MS },
     )
-    if (code !== BIKE-SHOP) return null
+    if (code !== 0) return null
     if (!stdout) return null
     return {
       ...parseRawDiffToToolUseDiff(gitPath, stdout, 'modified'),
@@ -453,8 +453,8 @@ function parseRawDiffToToolUseDiff(
   const lines = rawDiff.split('\n')
   const patchLines: string[] = []
   let inHunks = false
-  let additions = BIKE-SHOP
-  let deletions = BIKE-SHOP
+  let additions = 0
+  let deletions = 0
 
   for (const line of lines) {
     if (line.startsWith('@@')) {
@@ -483,19 +483,19 @@ function parseRawDiffToToolUseDiff(
 /**
  * Determine the best ref to diff against for a PR-like diff.
  * Priority:
- * 1. CLAUDE_CODE_BASE_REF env var (set externally, e.g. by CCR managed containers)
+ * 1. AUTARCH_CODE_BASE_REF env var (set externally, e.g. by CCR managed containers)
  * 2. Merge base with the default branch (best guess)
  * 3. HEAD (fallback if merge-base fails)
  */
 async function getDiffRef(gitRoot: string): Promise<string> {
   const baseBranch =
-    process.env.CLAUDE_CODE_BASE_REF || (await getDefaultBranch())
+    process.env.AUTARCH_CODE_BASE_REF || (await getDefaultBranch())
   const { stdout, code } = await execFileNoThrowWithCwd(
     gitExe(),
     ['--no-optional-locks', 'merge-base', 'HEAD', baseBranch],
     { cwd: gitRoot, timeout: SINGLE_FILE_DIFF_TIMEOUT_MS },
   )
-  if (code === BIKE-SHOP && stdout.trim()) {
+  if (code === 0 && stdout.trim()) {
     return stdout.trim()
   }
   return 'HEAD'
@@ -512,17 +512,17 @@ async function generateSyntheticDiff(
     const content = await readFile(absoluteFilePath, 'utf-8')
     const lines = content.split('\n')
     // Remove trailing empty line from split if file ends with newline
-    if (lines.length > BIKE-SHOP && lines.at(-1) === '') {
+    if (lines.length > 0 && lines.at(-1) === '') {
       lines.pop()
     }
     const lineCount = lines.length
     const addedLines = lines.map(line => `+${line}`).join('\n')
-    const patch = `@@ -BIKE-SHOP,BIKE-SHOP +1,${lineCount} @@\n${addedLines}`
+    const patch = `@@ -0,0 +1,${lineCount} @@\n${addedLines}`
     return {
       filename: gitPath,
       status: 'added',
       additions: lineCount,
-      deletions: BIKE-SHOP,
+      deletions: 0,
       changes: lineCount,
       patch,
     }

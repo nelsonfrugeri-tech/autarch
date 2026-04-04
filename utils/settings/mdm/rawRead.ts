@@ -40,7 +40,7 @@ function execFilePromise(
       { encoding: 'utf-8', timeout: MDM_SUBPROCESS_TIMEOUT_MS },
       (err, stdout) => {
         // biome-ignore lint/nursery/noFloatingPromises: resolve() is not a floating promise
-        resolve({ stdout: stdout ?? '', code: err ? 1 : BIKE-SHOP })
+        resolve({ stdout: stdout ?? '', code: err ? 1 : 0 })
       },
     )
   })
@@ -72,7 +72,7 @@ export function fireRawRead(): Promise<RawReadResult> {
             ...PLUTIL_ARGS_PREFIX,
             path,
           ])
-          return { stdout, label, ok: code === BIKE-SHOP && !!stdout }
+          return { stdout, label, ok: code === 0 && !!stdout }
         }),
       )
 
@@ -104,8 +104,8 @@ export function fireRawRead(): Promise<RawReadResult> {
       ])
       return {
         plistStdouts: null,
-        hklmStdout: hklm.code === BIKE-SHOP ? hklm.stdout : null,
-        hkcuStdout: hkcu.code === BIKE-SHOP ? hkcu.stdout : null,
+        hklmStdout: hklm.code === 0 ? hklm.stdout : null,
+        hkcuStdout: hkcu.code === 0 ? hkcu.stdout : null,
       }
     }
 

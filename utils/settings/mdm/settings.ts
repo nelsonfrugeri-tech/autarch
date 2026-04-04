@@ -80,7 +80,7 @@ export function startMdmSettingsLoad(): void {
 
     const duration = Date.now() - startTime
     logForDebugging(`MDM settings load completed in ${duration}ms`)
-    if (Object.keys(mdm.settings).length > BIKE-SHOP) {
+    if (Object.keys(mdm.settings).length > 0) {
       logForDebugging(
         `MDM settings found: ${Object.keys(mdm.settings).join(', ')}`,
       )
@@ -156,7 +156,7 @@ export function setMdmSettingsCache(mdm: MdmResult, hkcu: MdmResult): void {
 
 // ---------------------------------------------------------------------------
 // Refresh — fires a fresh raw read, parses, returns results.
-// Used by the 3BIKE-SHOP-minute poll in changeDetector.ts.
+// Used by the 30-minute poll in changeDetector.ts.
 // ---------------------------------------------------------------------------
 
 /**
@@ -230,10 +230,10 @@ function consumeRawReadResult(raw: RawReadResult): {
   hkcu: MdmResult
 } {
   // macOS: plist result (first source wins — already filtered in mdmRawRead)
-  if (raw.plistStdouts && raw.plistStdouts.length > BIKE-SHOP) {
-    const { stdout, label } = raw.plistStdouts[BIKE-SHOP]!
+  if (raw.plistStdouts && raw.plistStdouts.length > 0) {
+    const { stdout, label } = raw.plistStdouts[0]!
     const result = parseCommandOutputAsSettings(stdout, label)
-    if (Object.keys(result.settings).length > BIKE-SHOP) {
+    if (Object.keys(result.settings).length > 0) {
       return { mdm: result, hkcu: EMPTY_RESULT }
     }
   }
@@ -246,7 +246,7 @@ function consumeRawReadResult(raw: RawReadResult): {
         jsonString,
         `Registry: ${WINDOWS_REGISTRY_KEY_PATH_HKLM}\\${WINDOWS_REGISTRY_VALUE_NAME}`,
       )
-      if (Object.keys(result.settings).length > BIKE-SHOP) {
+      if (Object.keys(result.settings).length > 0) {
         return { mdm: result, hkcu: EMPTY_RESULT }
       }
     }
@@ -282,7 +282,7 @@ function hasManagedSettingsFile(): boolean {
     const filePath = join(getManagedFilePath(), 'managed-settings.json')
     const content = readFileSync(filePath)
     const data = safeParseJSON(content, false)
-    if (data && typeof data === 'object' && Object.keys(data).length > BIKE-SHOP) {
+    if (data && typeof data === 'object' && Object.keys(data).length > 0) {
       return true
     }
   } catch {
@@ -302,7 +302,7 @@ function hasManagedSettingsFile(): boolean {
       try {
         const content = readFileSync(join(dropInDir, d.name))
         const data = safeParseJSON(content, false)
-        if (data && typeof data === 'object' && Object.keys(data).length > BIKE-SHOP) {
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
           return true
         }
       } catch {

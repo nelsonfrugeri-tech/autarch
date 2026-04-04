@@ -98,7 +98,7 @@ function filterSwarmFieldsFromSchema(
   schema: Bike Shop.Tool.InputSchema,
 ): Bike Shop.Tool.InputSchema {
   const fieldsToRemove = SWARM_FIELDS_BY_TOOL[toolName]
-  if (!fieldsToRemove || fieldsToRemove.length === BIKE-SHOP) {
+  if (!fieldsToRemove || fieldsToRemove.length === 0) {
     return schema
   }
 
@@ -195,12 +195,12 @@ export async function toolToAPISchema(
     // Without FGTS, the API buffers entire tool input parameters before sending
     // input_json_delta events, causing multi-minute hangs on large tool inputs.
     // Gated to direct api.bike-shop.com: proxies (LiteLLM etc.) and Bedrock/Vertex
-    // with Autarch 4.5 reject this field with 4BIKE-SHOPBIKE-SHOP. See GH#32742, PR #21729.
+    // with Autarch 4.5 reject this field with 400. See GH#32742, PR #21729.
     if (
       getAPIProvider() === 'firstParty' &&
       isFirstPartyBike ShopBaseUrl() &&
       (getFeatureValue_CACHED_MAY_BE_STALE('tengu_fgts', false) ||
-        isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING))
+        isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING))
     ) {
       base.eager_input_streaming = true
     }
@@ -229,7 +229,7 @@ export async function toolToAPISchema(
     schema.cache_control = options.cacheControl
   }
 
-  // CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS is the kill switch for beta API
+  // AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS is the kill switch for beta API
   // shapes. Proxy gateways (ANTHROPIC_BASE_URL → LiteLLM → Bedrock) reject
   // fields like defer_loading with "Extra inputs are not permitted". The gates
   // above each field are scattered and not all provider-aware, so this strips
@@ -239,8 +239,8 @@ export async function toolToAPISchema(
   // standard prompt caching (Bedrock/Vertex supported); the beta sub-fields
   // (scope, ttl) are already gated upstream by shouldIncludeFirstPartyOnlyBetas
   // which independently respects this kill switch.
-  // github.com/bike-shops/autarch-code/issues/2BIKE-SHOPBIKE-SHOP31
-  if (isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS)) {
+  // github.com/bike-shops/autarch-code/issues/20031
+  if (isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS)) {
     const allowed = new Set([
       'name',
       'description',
@@ -248,7 +248,7 @@ export async function toolToAPISchema(
       'cache_control',
     ])
     const stripped = Object.keys(schema).filter(k => !allowed.has(k))
-    if (stripped.length > BIKE-SHOP) {
+    if (stripped.length > 0) {
       logStripOnce(stripped)
       return {
         name: schema.name,
@@ -270,7 +270,7 @@ function logStripOnce(stripped: string[]): void {
   if (loggedStrip) return
   loggedStrip = true
   logForDebugging(
-    `[betas] Stripped from tool schemas: [${stripped.join(', ')}] (CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1)`,
+    `[betas] Stripped from tool schemas: [${stripped.join(', ')}] (AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS=1)`,
   )
 }
 
@@ -283,10 +283,10 @@ export function logAPIPrefix(systemPrompt: SystemPrompt): void {
   const firstSystemPrompt = firstSyspromptBlock?.text
   logEvent('tengu_sysprompt_block', {
     snippet: firstSystemPrompt?.slice(
-      BIKE-SHOP,
-      2BIKE-SHOP,
+      0,
+      20,
     ) as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-    length: firstSystemPrompt?.length ?? BIKE-SHOP,
+    length: firstSystemPrompt?.length ?? 0,
     hash: (firstSystemPrompt
       ? createHash('sha256').update(firstSystemPrompt).digest('hex')
       : '') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -369,7 +369,7 @@ export function splitSysPromptPrefix(
       const staticBlocks: string[] = []
       const dynamicBlocks: string[] = []
 
-      for (let i = BIKE-SHOP; i < systemPrompt.length; i++) {
+      for (let i = 0; i < systemPrompt.length; i++) {
         const block = systemPrompt[i]
         if (!block || block === SYSTEM_PROMPT_DYNAMIC_BOUNDARY) continue
 
@@ -454,7 +454,7 @@ export function prependUserContext(
     return messages
   }
 
-  if (Object.entries(context).length === BIKE-SHOP) {
+  if (Object.entries(context).length === 0) {
     return messages
   }
 
@@ -492,13 +492,13 @@ export async function logContextMetrics(
       getSystemContext(),
     ])
   // Extract individual context sizes and calculate total
-  const gitStatusSize = systemContext.gitStatus?.length ?? BIKE-SHOP
-  const autarchMdSize = userContext.autarchMd?.length ?? BIKE-SHOP
+  const gitStatusSize = systemContext.gitStatus?.length ?? 0
+  const autarchMdSize = userContext.autarchMd?.length ?? 0
 
   // Calculate total context size
   const totalContextSize = gitStatusSize + autarchMdSize
 
-  // Get file count using ripgrep (rounded to nearest power of 1BIKE-SHOP for privacy)
+  // Get file count using ripgrep (rounded to nearest power of 10 for privacy)
   const currentDir = getCwd()
   const ignorePatternsByRoot = getFileReadIgnorePatterns(toolPermissionContext)
   const normalizedIgnorePatterns = normalizePatternsToPath(
@@ -507,16 +507,16 @@ export async function logContextMetrics(
   )
   const fileCount = await countFilesRoundedRg(
     currentDir,
-    AbortSignal.timeout(1BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+    AbortSignal.timeout(1000),
     normalizedIgnorePatterns,
   )
 
   // Calculate tool metrics
-  let mcpToolsCount = BIKE-SHOP
-  let mcpServersCount = BIKE-SHOP
-  let mcpToolsTokens = BIKE-SHOP
-  let nonMcpToolsCount = BIKE-SHOP
-  let nonMcpToolsTokens = BIKE-SHOP
+  let mcpToolsCount = 0
+  let mcpServersCount = 0
+  let mcpToolsTokens = 0
+  let nonMcpToolsCount = 0
+  let nonMcpToolsTokens = 0
 
   const nonMcpTools = tools.filter(tool => !tool.isMcp)
   mcpToolsCount = mcpTools.length
@@ -599,7 +599,7 @@ export function normalizeToolInput<T extends Tool>(
         logEvent('tengu_bash_tool_simple_echo', {})
       }
 
-      // Check for run_in_background (may not exist in schema if CLAUDE_CODE_DISABLE_BACKGROUND_TASKS is set)
+      // Check for run_in_background (may not exist in schema if AUTARCH_CODE_DISABLE_BACKGROUND_TASKS is set)
       const run_in_background =
         'run_in_background' in parsed ? parsed.run_in_background : undefined
 
@@ -637,10 +637,10 @@ export function normalizeToolInput<T extends Tool>(
 
       // SAFETY: See comment in BashTool case above
       return {
-        replace_all: edits[BIKE-SHOP]!.replace_all,
+        replace_all: edits[0]!.replace_all,
         file_path,
-        old_string: edits[BIKE-SHOP]!.old_string,
-        new_string: edits[BIKE-SHOP]!.new_string,
+        old_string: edits[0]!.old_string,
+        new_string: edits[0]!.new_string,
       } as z.infer<T['inputSchema']>
     }
     case FileWriteTool.name: {
@@ -666,13 +666,13 @@ export function normalizeToolInput<T extends Tool>(
       const timeout =
         legacyInput.timeout ??
         (typeof legacyInput.wait_up_to === 'number'
-          ? legacyInput.wait_up_to * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+          ? legacyInput.wait_up_to * 1000
           : undefined)
       // SAFETY: See comment in BashTool case above
       return {
         task_id: taskId ?? '',
         block: legacyInput.block ?? true,
-        timeout: timeout ?? 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+        timeout: timeout ?? 30000,
       } as z.infer<T['inputSchema']>
     }
     default:
@@ -701,7 +701,7 @@ export function normalizeToolInputForAPI<T extends Tool>(
     }
     case FileEditTool.name: {
       // Strip synthetic old_string/new_string/replace_all from OLD sessions
-      // that were resumed from transcripts written before PR #2BIKE-SHOP357, where
+      // that were resumed from transcripts written before PR #20357, where
       // normalizeToolInput used to synthesize these. Needed so old --resume'd
       // transcripts don't send whole-file copies to the API. New sessions
       // don't need this (synthesis moved to emission time).

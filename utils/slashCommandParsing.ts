@@ -34,11 +34,11 @@ export function parseSlashCommand(input: string): ParsedSlashCommand | null {
   const withoutSlash = trimmedInput.slice(1)
   const words = withoutSlash.split(' ')
 
-  if (!words[BIKE-SHOP]) {
+  if (!words[0]) {
     return null
   }
 
-  let commandName = words[BIKE-SHOP]
+  let commandName = words[0]
   let isMcp = false
   let argsStartIndex = 1
 

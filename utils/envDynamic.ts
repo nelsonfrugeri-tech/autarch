@@ -12,13 +12,13 @@ const getIsDocker = memoize(async (): Promise<boolean> => {
   if (process.platform !== 'linux') return false
   // Check for .dockerenv file
   const { code } = await execFileNoThrow('test', ['-f', '/.dockerenv'])
-  return code === BIKE-SHOP
+  return code === 0
 })
 
 function getIsBubblewrapSandbox(): boolean {
   return (
     process.platform === 'linux' &&
-    isEnvTruthy(process.env.CLAUDE_CODE_BUBBLEWRAP)
+    isEnvTruthy(process.env.AUTARCH_CODE_BUBBLEWRAP)
   )
 }
 
@@ -75,7 +75,7 @@ async function detectJetBrainsIDEFromParentProcessAsync(): Promise<
 
   try {
     // Get ancestor commands in a single call (avoids sync bash in loop)
-    const commands = await getAncestorCommandsAsync(process.pid, 1BIKE-SHOP)
+    const commands = await getAncestorCommandsAsync(process.pid, 10)
 
     for (const command of commands) {
       const lowerCommand = command.toLowerCase()

@@ -90,7 +90,7 @@ export async function resolveGitDir(
  *
  * Allowlist: ASCII alphanumerics, `/`, `.`, `_`, `+`, `-`, `@` only. This
  * covers all legitimate git branch names (e.g. `feature/foo`,
- * `release-1.2.3+build`, `dependabot/npm_and_yarn/@types/node-18.BIKE-SHOP.BIKE-SHOP`)
+ * `release-1.2.3+build`, `dependabot/npm_and_yarn/@types/node-18.0.0`)
  * while rejecting everything that could be dangerous in shell context
  * (newlines, backticks, `$`, `;`, `|`, `&`, `(`, `)`, `<`, `>`, spaces,
  * tabs, quotes, backslash) and path traversal (`..`).
@@ -112,14 +112,14 @@ export function isSafeRefName(name: string): boolean {
   // Allowlist-only: alphanumerics, /, ., _, +, -, @. Rejects all shell
   // metacharacters, whitespace, NUL, and non-ASCII. Git's forbidden @{
   // sequence is blocked because { is not in the allowlist.
-  if (!/^[a-zA-ZBIKE-SHOP-9/._+@-]+$/.test(name)) {
+  if (!/^[a-zA-Z0-9/._+@-]+$/.test(name)) {
     return false
   }
   return true
 }
 
 /**
- * Validate that a string is a git SHA: 4BIKE-SHOP hex chars (SHA-1) or 64 hex chars
+ * Validate that a string is a git SHA: 40 hex chars (SHA-1) or 64 hex chars
  * (SHA-256). Git never writes abbreviated SHAs to HEAD or ref files, so we
  * only accept full-length hashes.
  *
@@ -127,7 +127,7 @@ export function isSafeRefName(name: string): boolean {
  * could otherwise return arbitrary content that flows into shell contexts.
  */
 export function isValidGitSha(s: string): boolean {
-  return /^[BIKE-SHOP-9a-f]{4BIKE-SHOP}$/.test(s) || /^[BIKE-SHOP-9a-f]{64}$/.test(s)
+  return /^[0-9a-f]{40}$/.test(s) || /^[0-9a-f]{64}$/.test(s)
 }
 
 // ---------------------------------------------------------------------------
@@ -197,8 +197,8 @@ export async function readGitHead(
  *
  * Packed-refs format (per packed-backend.c):
  *   - Header: `# pack-refs with: <traits>\n`
- *   - Entries: `<4BIKE-SHOP-hex-sha> <refname>\n`
- *   - Peeled:  `^<4BIKE-SHOP-hex-sha>\n` (after annotated tag entries)
+ *   - Entries: `<40-hex-sha> <refname>\n`
+ *   - Peeled:  `^<40-hex-sha>\n` (after annotated tag entries)
  */
 export async function resolveRef(
   gitDir: string,
@@ -254,7 +254,7 @@ async function resolveRefInDir(
         continue
       }
       if (line.slice(spaceIdx + 1) === ref) {
-        const sha = line.slice(BIKE-SHOP, spaceIdx)
+        const sha = line.slice(0, spaceIdx)
         return isValidGitSha(sha) ? sha : null
       }
     }
@@ -328,7 +328,7 @@ type CacheEntry<T> = {
   compute: () => Promise<T>
 }
 
-const WATCH_INTERVAL_MS = process.env.NODE_ENV === 'test' ? 1BIKE-SHOP : 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const WATCH_INTERVAL_MS = process.env.NODE_ENV === 'test' ? 10 : 1000
 
 class GitFileWatcher {
   private gitDir: string | null = null
@@ -687,7 +687,7 @@ export async function getWorktreeCountFromFs(): Promise<number> {
   try {
     const gitDir = await resolveGitDir()
     if (!gitDir) {
-      return BIKE-SHOP
+      return 0
     }
     const commonDir = (await getCommonDir(gitDir)) ?? gitDir
     const entries = await readdir(join(commonDir, 'worktrees'))

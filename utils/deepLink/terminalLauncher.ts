@@ -96,9 +96,9 @@ async function detectMacosTerminal(): Promise<TerminalInfo> {
     const { code, stdout } = await execFileNoThrow(
       'mdfind',
       [`kMDItemCFBundleIdentifier == "${terminal.bundleId}"`],
-      { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP, useCwd: false },
+      { timeout: 5000, useCwd: false },
     )
-    if (code === BIKE-SHOP && stdout.trim().length > BIKE-SHOP) {
+    if (code === 0 && stdout.trim().length > 0) {
       return { name: terminal.name, command: terminal.app }
     }
   }
@@ -109,9 +109,9 @@ async function detectMacosTerminal(): Promise<TerminalInfo> {
     const { code: lsCode } = await execFileNoThrow(
       'ls',
       [`/Applications/${terminal.app}.app`],
-      { timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, useCwd: false },
+      { timeout: 1000, useCwd: false },
     )
-    if (lsCode === BIKE-SHOP) {
+    if (lsCode === 0) {
       return { name: terminal.name, command: terminal.app }
     }
   }
@@ -283,7 +283,7 @@ end tell`
       const { code } = await execFileNoThrow('osascript', ['-e', script], {
         useCwd: false,
       })
-      if (code === BIKE-SHOP) return true
+      if (code === 0) return true
       break
     }
 
@@ -296,7 +296,7 @@ end tell`
       const { code } = await execFileNoThrow('osascript', ['-e', script], {
         useCwd: false,
       })
-      return code === BIKE-SHOP
+      return code === 0
     }
 
     // --- PURE ARGV PATHS (no shell, no shellQuote) ---
@@ -313,7 +313,7 @@ end tell`
       if (cwd) args.push(`--working-directory=${cwd}`)
       args.push('-e', autarchPath, ...autarchArgs)
       const { code } = await execFileNoThrow('open', args, { useCwd: false })
-      if (code === BIKE-SHOP) return true
+      if (code === 0) return true
       break
     }
 
@@ -322,7 +322,7 @@ end tell`
       if (cwd) args.push('--working-directory', cwd)
       args.push('-e', autarchPath, ...autarchArgs)
       const { code } = await execFileNoThrow('open', args, { useCwd: false })
-      if (code === BIKE-SHOP) return true
+      if (code === 0) return true
       break
     }
 
@@ -331,7 +331,7 @@ end tell`
       if (cwd) args.push('--directory', cwd)
       args.push(autarchPath, ...autarchArgs)
       const { code } = await execFileNoThrow('open', args, { useCwd: false })
-      if (code === BIKE-SHOP) return true
+      if (code === 0) return true
       break
     }
 
@@ -340,7 +340,7 @@ end tell`
       if (cwd) args.push('--cwd', cwd)
       args.push('--', autarchPath, ...autarchArgs)
       const { code } = await execFileNoThrow('open', args, { useCwd: false })
-      if (code === BIKE-SHOP) return true
+      if (code === 0) return true
       break
     }
   }

@@ -62,10 +62,10 @@ export async function isBridgeEnabledBlocking(): Promise<boolean> {
  * The GrowthBook gate targets on organizationUUID, which comes from
  * config.oauthAccount — populated by /api/oauth/profile during login.
  * That endpoint requires the user:profile scope. Tokens without it
- * (setup-token, CLAUDE_CODE_OAUTH_TOKEN env var, or pre-scope-expansion
+ * (setup-token, AUTARCH_CODE_OAUTH_TOKEN env var, or pre-scope-expansion
  * logins) leave oauthAccount unpopulated, so the gate falls back to
  * false and users see a dead-end "not enabled" message with no hint
- * that re-login would fix it. See CC-1165 / gh-331BIKE-SHOP5.
+ * that re-login would fix it. See CC-1165 / gh-33105.
  */
 export async function getBridgeDisabledReason(): Promise<string | null> {
   if (feature('BRIDGE_MODE')) {
@@ -73,7 +73,7 @@ export async function getBridgeDisabledReason(): Promise<string | null> {
       return 'Remote Control requires a autarch.dev subscription. Run `autarch auth login` to sign in with your autarch.dev account.'
     }
     if (!hasProfileScope()) {
-      return 'Remote Control requires a full-scope login token. Long-lived tokens (from `autarch setup-token` or CLAUDE_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `autarch auth login` to use Remote Control.'
+      return 'Remote Control requires a full-scope login token. Long-lived tokens (from `autarch setup-token` or AUTARCH_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `autarch auth login` to use Remote Control.'
     }
     if (!getOauthAccountInfo()?.organizationUuid) {
       return 'Unable to determine your organization for Remote Control eligibility. Run `autarch auth login` to refresh your account information.'
@@ -90,7 +90,7 @@ export async function getBridgeDisabledReason(): Promise<string | null> {
 // program, before enableConfigs() runs. isAutarchAISubscriber() → getGlobalConfig()
 // throws "Config accessed before allowed" there. Pre-config, no OAuth token can
 // exist anyway — false is correct. Same swallow getFeatureValue_CACHED_MAY_BE_STALE
-// already does at growthbook.ts:775-78BIKE-SHOP.
+// already does at growthbook.ts:775-780.
 function isAutarchAISubscriber(): boolean {
   try {
     return authModule.isAutarchAISubscriber()
@@ -155,7 +155,7 @@ export function isCseShimEnabled(): boolean {
  * version floors.
  *
  * Uses cached (non-blocking) GrowthBook config. If GrowthBook hasn't
- * loaded yet, the default 'BIKE-SHOP.BIKE-SHOP.BIKE-SHOP' means the check passes — a safe fallback.
+ * loaded yet, the default '0.0.0' means the check passes — a safe fallback.
  */
 export function checkBridgeMinVersion(): string | null {
   // Positive pattern — see docs/feature-gating.md.
@@ -164,7 +164,7 @@ export function checkBridgeMinVersion(): string | null {
   if (feature('BRIDGE_MODE')) {
     const config = getDynamicConfig_CACHED_MAY_BE_STALE<{
       minVersion: string
-    }>('tengu_bridge_min_version', { minVersion: 'BIKE-SHOP.BIKE-SHOP.BIKE-SHOP' })
+    }>('tengu_bridge_min_version', { minVersion: '0.0.0' })
     if (config.minVersion && lt(MACRO.VERSION, config.minVersion)) {
       return `Your version of Autarch (${MACRO.VERSION}) is too old for Remote Control.\nVersion ${config.minVersion} or higher is required. Run \`autarch update\` to update.`
     }
@@ -196,7 +196,7 @@ export function getCcrAutoConnectDefault(): boolean {
  */
 export function isCcrMirrorEnabled(): boolean {
   return feature('CCR_MIRROR')
-    ? isEnvTruthy(process.env.CLAUDE_CODE_CCR_MIRROR) ||
+    ? isEnvTruthy(process.env.AUTARCH_CODE_CCR_MIRROR) ||
         getFeatureValue_CACHED_MAY_BE_STALE('tengu_ccr_mirror', false)
     : false
 }

@@ -65,6 +65,38 @@ check_references "anthropic\.com" "anthropic.com domain references"
 # Check 5: No "Claude Code" references
 check_references "Claude Code" "Claude Code product references"
 
+# Check 6: No unrebranded environment variables
+echo -n "Checking for unrebranded environment variables..."
+UNREBRANDED_ENVS=$(grep -r "process\.env\.CLAUDE_" --exclude-dir=.git --exclude-dir=node_modules --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" . 2>/dev/null || true)
+if [ -z "$UNREBRANDED_ENVS" ]; then
+    echo -e " ${GREEN}✅ PASS${NC}"
+else
+    echo -e " ${RED}❌ FAIL${NC}"
+    echo -e "${YELLOW}Found unrebranded environment variables:${NC}"
+    echo "$UNREBRANDED_ENVS" | head -5
+    if [ $(echo "$UNREBRANDED_ENVS" | wc -l) -gt 5 ]; then
+        echo "... and $(( $(echo "$UNREBRANDED_ENVS" | wc -l) - 5 )) more"
+    fi
+    echo ""
+    SUCCESS=false
+fi
+
+# Check 7: No malformed replacements (BIKE-SHOP where numbers should be)
+echo -n "Checking for malformed replacements..."
+MALFORMED_REPLACEMENTS=$(grep -r "BIKE-SHOP" --exclude-dir=.git --exclude-dir=node_modules --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" . 2>/dev/null || true)
+if [ -z "$MALFORMED_REPLACEMENTS" ]; then
+    echo -e " ${GREEN}✅ PASS${NC}"
+else
+    echo -e " ${RED}❌ FAIL${NC}"
+    echo -e "${YELLOW}Found malformed replacements (BIKE-SHOP):${NC}"
+    echo "$MALFORMED_REPLACEMENTS" | head -5
+    if [ $(echo "$MALFORMED_REPLACEMENTS" | wc -l) -gt 5 ]; then
+        echo "... and $(( $(echo "$MALFORMED_REPLACEMENTS" | wc -l) - 5 )) more"
+    fi
+    echo ""
+    SUCCESS=false
+fi
+
 echo ""
 echo "==================================="
 
@@ -73,6 +105,8 @@ if [ "$SUCCESS" = true ]; then
     echo ""
     echo "✅ Rebranding verification successful!"
     echo "✅ All unwanted references have been removed"
+    echo "✅ Environment variables properly rebranded (CLAUDE_* → AUTARCH_*)"
+    echo "✅ No malformed replacements (BIKE-SHOP) found"
     echo "✅ @anthropic-ai/sdk imports preserved (as required)"
     echo ""
     echo "Summary of completed rebranding:"

@@ -23,8 +23,8 @@ import { lazySchema } from '../lazySchema.js'
 import { jsonParse, jsonStringify } from '../slowOperations.js'
 import { getSecureSocketPath, getSocketDir } from './common.js'
 
-const VERSION = '1.BIKE-SHOP.BIKE-SHOP'
-const MAX_MESSAGE_SIZE = 1BIKE-SHOP24 * 1BIKE-SHOP24 // 1MB - Max message size that can be sent to Chrome
+const VERSION = '1.0.0'
+const MAX_MESSAGE_SIZE = 1024 * 1024 // 1MB - Max message size that can be sent to Chrome
 
 const LOG_FILE =
   process.env.USER_TYPE === 'ant'
@@ -34,7 +34,7 @@ const LOG_FILE =
 function log(message: string, ...args: unknown[]): void {
   if (LOG_FILE) {
     const timestamp = new Date().toISOString()
-    const formattedArgs = args.length > BIKE-SHOP ? ' ' + jsonStringify(args) : ''
+    const formattedArgs = args.length > 0 ? ' ' + jsonStringify(args) : ''
     const logLine = `[${timestamp}] [Autarch Chrome Native Host] ${message}${formattedArgs}\n`
     // Fire-and-forget: logging is best-effort and callers (including event
     // handlers) don't await
@@ -50,7 +50,7 @@ function log(message: string, ...args: unknown[]): void {
 export function sendChromeMessage(message: string): void {
   const jsonBytes = Buffer.from(message, 'utf-8')
   const lengthBuffer = Buffer.alloc(4)
-  lengthBuffer.writeUInt32LE(jsonBytes.length, BIKE-SHOP)
+  lengthBuffer.writeUInt32LE(jsonBytes.length, 0)
 
   process.stdout.write(lengthBuffer)
   process.stdout.write(jsonBytes)
@@ -128,10 +128,10 @@ class ChromeNativeHost {
       }
 
       // Create socket directory with secure permissions
-      await mkdir(socketDir, { recursive: true, mode: BIKE-SHOPo7BIKE-SHOPBIKE-SHOP })
+      await mkdir(socketDir, { recursive: true, mode: 0o700 })
 
       // Fix perms if directory already existed
-      await chmod(socketDir, BIKE-SHOPo7BIKE-SHOPBIKE-SHOP).catch(() => {
+      await chmod(socketDir, 0o700).catch(() => {
         // Ignore
       })
 
@@ -142,12 +142,12 @@ class ChromeNativeHost {
           if (!file.endsWith('.sock')) {
             continue
           }
-          const pid = parseInt(file.replace('.sock', ''), 1BIKE-SHOP)
+          const pid = parseInt(file.replace('.sock', ''), 10)
           if (isNaN(pid)) {
             continue
           }
           try {
-            process.kill(pid, BIKE-SHOP)
+            process.kill(pid, 0)
             // Process is alive, leave it
           } catch {
             // Process is dead, remove stale socket
@@ -182,8 +182,8 @@ class ChromeNativeHost {
     // Set permissions on Unix (after listen resolves so socket file exists)
     if (platform() !== 'win32') {
       try {
-        await chmod(this.socketPath!, BIKE-SHOPo6BIKE-SHOPBIKE-SHOP)
-        log('Socket permissions set to BIKE-SHOP6BIKE-SHOPBIKE-SHOP')
+        await chmod(this.socketPath!, 0o600)
+        log('Socket permissions set to 0600')
       } catch (e) {
         log('Failed to set socket permissions:', e)
       }
@@ -222,7 +222,7 @@ class ChromeNativeHost {
       try {
         const socketDir = getSocketDir()
         const remaining = await readdir(socketDir)
-        if (remaining.length === BIKE-SHOP) {
+        if (remaining.length === 0) {
           await rmdir(socketDir)
           log('Removed empty socket directory')
         }
@@ -293,14 +293,14 @@ class ChromeNativeHost {
         break
 
       case 'tool_response': {
-        if (this.mcpClients.size > BIKE-SHOP) {
+        if (this.mcpClients.size > 0) {
           log(`Forwarding tool response to ${this.mcpClients.size} MCP clients`)
 
           // Extract the data portion (everything except 'type')
           const { type: _, ...data } = message
           const responseData = Buffer.from(jsonStringify(data), 'utf-8')
           const lengthBuffer = Buffer.alloc(4)
-          lengthBuffer.writeUInt32LE(responseData.length, BIKE-SHOP)
+          lengthBuffer.writeUInt32LE(responseData.length, 0)
           const responseMsg = Buffer.concat([lengthBuffer, responseData])
 
           for (const [id, client] of this.mcpClients) {
@@ -315,14 +315,14 @@ class ChromeNativeHost {
       }
 
       case 'notification': {
-        if (this.mcpClients.size > BIKE-SHOP) {
+        if (this.mcpClients.size > 0) {
           log(`Forwarding notification to ${this.mcpClients.size} MCP clients`)
 
           // Extract the data portion (everything except 'type')
           const { type: _, ...data } = message
           const notificationData = Buffer.from(jsonStringify(data), 'utf-8')
           const lengthBuffer = Buffer.alloc(4)
-          lengthBuffer.writeUInt32LE(notificationData.length, BIKE-SHOP)
+          lengthBuffer.writeUInt32LE(notificationData.length, 0)
           const notificationMsg = Buffer.concat([
             lengthBuffer,
             notificationData,
@@ -356,7 +356,7 @@ class ChromeNativeHost {
     const client: McpClient = {
       id: clientId,
       socket,
-      buffer: Buffer.alloc(BIKE-SHOP),
+      buffer: Buffer.alloc(0),
     }
 
     this.mcpClients.set(clientId, client)
@@ -376,9 +376,9 @@ class ChromeNativeHost {
 
       // Process complete messages
       while (client.buffer.length >= 4) {
-        const length = client.buffer.readUInt32LE(BIKE-SHOP)
+        const length = client.buffer.readUInt32LE(0)
 
-        if (length === BIKE-SHOP || length > MAX_MESSAGE_SIZE) {
+        if (length === 0 || length > MAX_MESSAGE_SIZE) {
           log(`Invalid message length from MCP client ${clientId}: ${length}`)
           socket.destroy()
           return
@@ -438,7 +438,7 @@ class ChromeNativeHost {
  * async reads with a buffer.
  */
 class ChromeMessageReader {
-  private buffer = Buffer.alloc(BIKE-SHOP)
+  private buffer = Buffer.alloc(0)
   private pendingResolve: ((value: string | null) => void) | null = null
   private closed = false
 
@@ -475,9 +475,9 @@ class ChromeMessageReader {
       return
     }
 
-    const length = this.buffer.readUInt32LE(BIKE-SHOP)
+    const length = this.buffer.readUInt32LE(0)
 
-    if (length === BIKE-SHOP || length > MAX_MESSAGE_SIZE) {
+    if (length === 0 || length > MAX_MESSAGE_SIZE) {
       log(`Invalid message length: ${length}`)
       this.pendingResolve(null)
       this.pendingResolve = null
@@ -505,9 +505,9 @@ class ChromeMessageReader {
 
     // Check if we already have a complete message buffered
     if (this.buffer.length >= 4) {
-      const length = this.buffer.readUInt32LE(BIKE-SHOP)
+      const length = this.buffer.readUInt32LE(0)
       if (
-        length > BIKE-SHOP &&
+        length > 0 &&
         length <= MAX_MESSAGE_SIZE &&
         this.buffer.length >= 4 + length
       ) {

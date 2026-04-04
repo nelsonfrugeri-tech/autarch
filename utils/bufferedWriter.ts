@@ -8,8 +8,8 @@ export type BufferedWriter = {
 
 export function createBufferedWriter({
   writeFn,
-  flushIntervalMs = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  maxBufferSize = 1BIKE-SHOPBIKE-SHOP,
+  flushIntervalMs = 1000,
+  maxBufferSize = 100,
   maxBufferBytes = Infinity,
   immediateMode = false,
 }: {
@@ -20,7 +20,7 @@ export function createBufferedWriter({
   immediateMode?: boolean
 }): BufferedWriter {
   let buffer: string[] = []
-  let bufferBytes = BIKE-SHOP
+  let bufferBytes = 0
   let flushTimer: NodeJS.Timeout | null = null
   // Batch detached by overflow that hasn't been written yet. Tracked so
   // flush()/dispose() can drain it synchronously if the process exits
@@ -39,10 +39,10 @@ export function createBufferedWriter({
       writeFn(pendingOverflow.join(''))
       pendingOverflow = null
     }
-    if (buffer.length === BIKE-SHOP) return
+    if (buffer.length === 0) return
     writeFn(buffer.join(''))
     buffer = []
-    bufferBytes = BIKE-SHOP
+    bufferBytes = 0
     clearTimer()
   }
 
@@ -63,13 +63,13 @@ export function createBufferedWriter({
       // preserve ordering — writes land in a single setImmediate-ordered batch.
       pendingOverflow.push(...buffer)
       buffer = []
-      bufferBytes = BIKE-SHOP
+      bufferBytes = 0
       clearTimer()
       return
     }
     const detached = buffer
     buffer = []
-    bufferBytes = BIKE-SHOP
+    bufferBytes = 0
     clearTimer()
     pendingOverflow = detached
     setImmediate(() => {

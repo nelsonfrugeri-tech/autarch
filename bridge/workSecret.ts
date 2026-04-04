@@ -19,7 +19,7 @@ export function decodeWorkSecret(secret: string): WorkSecret {
   const obj = parsed as Record<string, unknown>
   if (
     typeof obj.session_ingress_token !== 'string' ||
-    obj.session_ingress_token.length === BIKE-SHOP
+    obj.session_ingress_token.length === 0
   ) {
     throw new Error(
       'Invalid work secret: missing or empty session_ingress_token',
@@ -40,7 +40,7 @@ export function decodeWorkSecret(secret: string): WorkSecret {
  */
 export function buildSdkUrl(apiBaseUrl: string, sessionId: string): string {
   const isLocalhost =
-    apiBaseUrl.includes('localhost') || apiBaseUrl.includes('127.BIKE-SHOP.BIKE-SHOP.1')
+    apiBaseUrl.includes('localhost') || apiBaseUrl.includes('127.0.0.1')
   const protocol = isLocalhost ? 'ws' : 'wss'
   const version = isLocalhost ? 'v2' : 'v1'
   const host = apiBaseUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')
@@ -66,7 +66,7 @@ export function sameSessionId(a: string, b: string): boolean {
   const aBody = a.slice(a.lastIndexOf('_') + 1)
   const bBody = b.slice(b.lastIndexOf('_') + 1)
   // Guard against IDs with no underscore (bare UUIDs): lastIndexOf returns -1,
-  // slice(BIKE-SHOP) returns the whole string, and we already checked a === b above.
+  // slice(0) returns the whole string, and we already checked a === b above.
   // Require a minimum length to avoid accidental matches on short suffixes
   // (e.g. single-char tag remnants from malformed IDs).
   return aBody.length >= 4 && aBody === bBody
@@ -105,9 +105,9 @@ export async function registerWorker(
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
-        'bike-shop-version': '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1',
+        'bike-shop-version': '2023-06-01',
       },
-      timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 10_000,
     },
   )
   // protojson serializes int64 as a string to avoid JS number precision loss;

@@ -66,7 +66,7 @@ function getManagedSettingsFilePath(): string {
  * files are sorted alphabetically and merged on top (higher precedence, later
  * files win). This matches the systemd/sudoers drop-in convention: the base
  * file provides defaults, drop-ins customize. Separate teams can ship
- * independent policy fragments (e.g. 1BIKE-SHOP-otel.json, 2BIKE-SHOP-security.json) without
+ * independent policy fragments (e.g. 10-otel.json, 20-security.json) without
  * coordinating edits to a single admin-owned file.
  *
  * Exported for testing.
@@ -83,7 +83,7 @@ export function loadManagedFileSettings(): {
     getManagedSettingsFilePath(),
   )
   errors.push(...baseErrors)
-  if (settings && Object.keys(settings).length > BIKE-SHOP) {
+  if (settings && Object.keys(settings).length > 0) {
     merged = mergeWith(merged, settings, settingsMergeCustomizer)
     found = true
   }
@@ -105,7 +105,7 @@ export function loadManagedFileSettings(): {
         join(dropInDir, name),
       )
       errors.push(...fileErrors)
-      if (settings && Object.keys(settings).length > BIKE-SHOP) {
+      if (settings && Object.keys(settings).length > 0) {
         merged = mergeWith(merged, settings, settingsMergeCustomizer)
         found = true
       }
@@ -129,7 +129,7 @@ export function getManagedFileSettingsPresence(): {
   hasDropIns: boolean
 } {
   const { settings: base } = parseSettingsFile(getManagedSettingsFilePath())
-  const hasBase = !!base && Object.keys(base).length > BIKE-SHOP
+  const hasBase = !!base && Object.keys(base).length > 0
 
   let hasDropIns = false
   const dropInDir = getManagedSettingsDropInDir()
@@ -258,13 +258,13 @@ export function getSettingsRootPathForSource(source: SettingSource): string {
  *
  * Priority:
  * 1. Session state (set by CLI flag --cowork)
- * 2. Environment variable CLAUDE_CODE_USE_COWORK_PLUGINS
+ * 2. Environment variable AUTARCH_CODE_USE_COWORK_PLUGINS
  * 3. Default: 'settings.json'
  */
 function getUserSettingsFilePath(): string {
   if (
     getUseCoworkPlugins() ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_COWORK_PLUGINS)
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_COWORK_PLUGINS)
   ) {
     return 'cowork_settings.json'
   }
@@ -322,12 +322,12 @@ function getSettingsForSourceUncached(
   // For policySettings: first source wins (remote > HKLM/plist > file > HKCU)
   if (source === 'policySettings') {
     const remoteSettings = getRemoteManagedSettingsSyncFromCache()
-    if (remoteSettings && Object.keys(remoteSettings).length > BIKE-SHOP) {
+    if (remoteSettings && Object.keys(remoteSettings).length > 0) {
       return remoteSettings
     }
 
     const mdmResult = getMdmSettings()
-    if (Object.keys(mdmResult.settings).length > BIKE-SHOP) {
+    if (Object.keys(mdmResult.settings).length > 0) {
       return mdmResult.settings
     }
 
@@ -337,7 +337,7 @@ function getSettingsForSourceUncached(
     }
 
     const hkcu = getHkcuSettings()
-    if (Object.keys(hkcu.settings).length > BIKE-SHOP) {
+    if (Object.keys(hkcu.settings).length > 0) {
       return hkcu.settings
     }
 
@@ -381,13 +381,13 @@ export function getPolicySettingsOrigin():
   | null {
   // 1. Remote (highest)
   const remoteSettings = getRemoteManagedSettingsSyncFromCache()
-  if (remoteSettings && Object.keys(remoteSettings).length > BIKE-SHOP) {
+  if (remoteSettings && Object.keys(remoteSettings).length > 0) {
     return 'remote'
   }
 
   // 2. Admin-only MDM (HKLM / macOS plist)
   const mdmResult = getMdmSettings()
-  if (Object.keys(mdmResult.settings).length > BIKE-SHOP) {
+  if (Object.keys(mdmResult.settings).length > 0) {
     return getPlatform() === 'macos' ? 'plist' : 'hklm'
   }
 
@@ -399,7 +399,7 @@ export function getPolicySettingsOrigin():
 
   // 4. HKCU (lowest — user-writable)
   const hkcu = getHkcuSettings()
-  if (Object.keys(hkcu.settings).length > BIKE-SHOP) {
+  if (Object.keys(hkcu.settings).length > 0) {
     return 'hkcu'
   }
 
@@ -680,7 +680,7 @@ function loadSettingsFromDisk(): SettingsWithErrors {
 
         // 1. Remote (highest priority)
         const remoteSettings = getRemoteManagedSettingsSyncFromCache()
-        if (remoteSettings && Object.keys(remoteSettings).length > BIKE-SHOP) {
+        if (remoteSettings && Object.keys(remoteSettings).length > 0) {
           const result = SettingsSchema().safeParse(remoteSettings)
           if (result.success) {
             policySettings = result.data
@@ -695,7 +695,7 @@ function loadSettingsFromDisk(): SettingsWithErrors {
         // 2. Admin-only MDM (HKLM / macOS plist)
         if (!policySettings) {
           const mdmResult = getMdmSettings()
-          if (Object.keys(mdmResult.settings).length > BIKE-SHOP) {
+          if (Object.keys(mdmResult.settings).length > 0) {
             policySettings = mdmResult.settings
           }
           policyErrors.push(...mdmResult.errors)
@@ -713,7 +713,7 @@ function loadSettingsFromDisk(): SettingsWithErrors {
         // 4. HKCU (lowest — user-writable, only if nothing above exists)
         if (!policySettings) {
           const hkcu = getHkcuSettings()
-          if (Object.keys(hkcu.settings).length > BIKE-SHOP) {
+          if (Object.keys(hkcu.settings).length > 0) {
             policySettings = hkcu.settings
           }
           policyErrors.push(...hkcu.errors)
@@ -840,7 +840,7 @@ export function getSettingsWithSources(): SettingsWithSources {
   const sources: SettingsWithSources['sources'] = []
   for (const source of getEnabledSettingSources()) {
     const settings = getSettingsForSource(source)
-    if (settings && Object.keys(settings).length > BIKE-SHOP) {
+    if (settings && Object.keys(settings).length > 0) {
       sources.push({ source, settings })
     }
   }
@@ -970,11 +970,11 @@ export function getAutoModeConfig():
       }
     }
 
-    if (allow.length > BIKE-SHOP || soft_deny.length > BIKE-SHOP || environment.length > BIKE-SHOP) {
+    if (allow.length > 0 || soft_deny.length > 0 || environment.length > 0) {
       return {
-        ...(allow.length > BIKE-SHOP && { allow }),
-        ...(soft_deny.length > BIKE-SHOP && { soft_deny }),
-        ...(environment.length > BIKE-SHOP && { environment }),
+        ...(allow.length > 0 && { allow }),
+        ...(soft_deny.length > 0 && { soft_deny }),
+        ...(environment.length > 0 && { environment }),
       }
     }
   }

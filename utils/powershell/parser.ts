@@ -198,18 +198,18 @@ export type ParsedPowerShellCommand = {
 
 // ---------------------------------------------------------------------------
 
-// Default 5s is fine for interactive use (warm pwsh spawn is ~45BIKE-SHOPms). Windows
+// Default 5s is fine for interactive use (warm pwsh spawn is ~450ms). Windows
 // CI under Defender/AMSI load can exceed 5s on consecutive spawns even after
-// CAN_SPAWN_PARSE_SCRIPT() warms the JIT (run 235747BIKE-SHOP1241 windows-shard-5:
+// CAN_SPAWN_PARSE_SCRIPT() warms the JIT (run 23574701241 windows-shard-5:
 // attackVectors F1 hit 2×5s timeout → valid:false → 'ask' instead of 'deny').
 // Override via env for tests. Read inside parsePowerShellCommandImpl, not
 // top-level, per CLAUDE.md (globalSettings.env ordering).
-const DEFAULT_PARSE_TIMEOUT_MS = 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_PARSE_TIMEOUT_MS = 5_000
 function getParseTimeoutMs(): number {
-  const env = process.env.CLAUDE_CODE_PWSH_PARSE_TIMEOUT_MS
+  const env = process.env.AUTARCH_CODE_PWSH_PARSE_TIMEOUT_MS
   if (env) {
-    const parsed = parseInt(env, 1BIKE-SHOP)
-    if (!isNaN(parsed) && parsed > BIKE-SHOP) return parsed
+    const parsed = parseInt(env, 10)
+    if (!isNaN(parsed) && parsed > 0) return parsed
   }
   return DEFAULT_PARSE_TIMEOUT_MS
 }
@@ -315,7 +315,7 @@ type RawParsedOutput = {
 export const PARSE_SCRIPT_BODY = `
 if (-not $EncodedCommand) {
     Write-Output '{"valid":false,"errors":[{"message":"No command provided","errorId":"NoInput"}],"statements":[],"variables":[],"hasStopParsing":false,"originalCommand":""}'
-    exit BIKE-SHOP
+    exit 0
 }
 
 $Command = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($EncodedCommand))
@@ -380,7 +380,7 @@ function Get-SecurityPatterns($A) {
         'ExpandableStringExpressionAst' { $p.hasExpandableStrings = $true }
         'ScriptBlockExpressionAst' { $p.hasScriptBlocks = $true }
     }}
-    if ($p.Count -gt BIKE-SHOP) { return $p }
+    if ($p.Count -gt 0) { return $p }
     return $null
 }
 
@@ -402,7 +402,7 @@ $hasStopParsing = $false
 $tk = [System.Management.Automation.Language.TokenKind]
 foreach ($tok in $tokens) {
     if ($tok.Kind -eq $tk::MinusMinus) { $hasStopParsing = $true; break }
-    if ($tok.Kind -eq $tk::Generic -and ($tok.Text -replace '[\u2BIKE-SHOP13\u2BIKE-SHOP14\u2BIKE-SHOP15]','-') -eq '--%') {
+    if ($tok.Kind -eq $tk::Generic -and ($tok.Text -replace '[\u2013\u2014\u2015]','-') -eq '--%') {
         $hasStopParsing = $true; break
     }
 }
@@ -454,11 +454,11 @@ function Process-BlockStatements {
                 }
                 [void]$nestedCmds.Add($nested)
             }
-            if ($nestedCmds.Count -gt BIKE-SHOP) {
+            if ($nestedCmds.Count -gt 0) {
                 $statement.nestedCommands = @($nestedCmds)
             }
             $r = $stmt.FindAll({param($n) $n -is [System.Management.Automation.Language.FileRedirectionAst]}, $true)
-            if ($r.Count -gt BIKE-SHOP) {
+            if ($r.Count -gt 0) {
                 $rr = @(Get-RawRedirections -Redirections $r)
                 $statement.redirections = if ($statement.redirections) { @($statement.redirections) + $rr } else { $rr }
             }
@@ -476,11 +476,11 @@ function Process-BlockStatements {
                     redirections = @(Get-RawRedirections -Redirections $cmd.Redirections)
                 })
             }
-            if ($nested.Count -gt BIKE-SHOP) {
+            if ($nested.Count -gt 0) {
                 $statement.nestedCommands = @($nested)
             }
             $r = $stmt.FindAll({param($n) $n -is [System.Management.Automation.Language.FileRedirectionAst]}, $true)
-            if ($r.Count -gt BIKE-SHOP) { $statement.redirections = @(Get-RawRedirections -Redirections $r) }
+            if ($r.Count -gt 0) { $statement.redirections = @(Get-RawRedirections -Redirections $r) }
         }
 
         $sp = Get-SecurityPatterns $stmt
@@ -509,11 +509,11 @@ function Process-BlockStatements {
                 }
                 [void]$nestedCmds.Add($nested)
             }
-            if ($nestedCmds.Count -gt BIKE-SHOP) {
+            if ($nestedCmds.Count -gt 0) {
                 $statement.nestedCommands = @($nestedCmds)
             }
             $r = $trap.FindAll({param($n) $n -is [System.Management.Automation.Language.FileRedirectionAst]}, $true)
-            if ($r.Count -gt BIKE-SHOP) { $statement.redirections = @(Get-RawRedirections -Redirections $r) }
+            if ($r.Count -gt 0) { $statement.redirections = @(Get-RawRedirections -Redirections $r) }
             $sp = Get-SecurityPatterns $trap
             if ($sp) { $statement.securityPatterns = $sp }
             [void]$statements.Add($statement)
@@ -535,20 +535,20 @@ if ($ast.ParamBlock) {
   }
   $pr = $pb.FindAll({param($n) $n -is [System.Management.Automation.Language.FileRedirectionAst]}, $true)
   $ps = Get-SecurityPatterns $pb
-  if ($pn.Count -gt BIKE-SHOP -or $pr.Count -gt BIKE-SHOP -or $ps) {
+  if ($pn.Count -gt 0 -or $pr.Count -gt 0 -or $ps) {
     $st = @{type='ParamBlockAst';text=$pb.Extent.Text}
-    if ($pn.Count -gt BIKE-SHOP) { $st.nestedCommands = @($pn) }
-    if ($pr.Count -gt BIKE-SHOP) { $st.redirections = @(Get-RawRedirections -Redirections $pr) }
+    if ($pn.Count -gt 0) { $st.nestedCommands = @($pn) }
+    if ($pr.Count -gt 0) { $st.redirections = @(Get-RawRedirections -Redirections $pr) }
     if ($ps) { $st.securityPatterns = $ps }
     [void]$statements.Add($st)
   }
 }
 
-$hasUsingStatements = $ast.UsingStatements -and $ast.UsingStatements.Count -gt BIKE-SHOP
+$hasUsingStatements = $ast.UsingStatements -and $ast.UsingStatements.Count -gt 0
 $hasScriptRequirements = $ast.ScriptRequirements -ne $null
 
 $output = @{
-    valid = ($parseErrors.Count -eq BIKE-SHOP)
+    valid = ($parseErrors.Count -eq 0)
     errors = @($parseErrors | ForEach-Object {
         @{
             message = $_.Message
@@ -564,7 +564,7 @@ $output = @{
     hasScriptRequirements = [bool]$hasScriptRequirements
 }
 
-$output | ConvertTo-Json -Depth 1BIKE-SHOP -Compress
+$output | ConvertTo-Json -Depth 10 -Compress
 `
 
 // ---------------------------------------------------------------------------
@@ -582,23 +582,23 @@ $output | ConvertTo-Json -Depth 1BIKE-SHOP -Compress
 //
 // SECURITY: N is a UTF-8 BYTE budget, not a UTF-16 code-unit budget. The
 // length gate MUST measure Buffer.byteLength(command, 'utf8'), not
-// command.length. A BMP character in U+BIKE-SHOP8BIKE-SHOPBIKE-SHOP–U+FFFF (CJK ideographs, most
+// command.length. A BMP character in U+0800–U+FFFF (CJK ideographs, most
 // non-Latin scripts) is 1 UTF-16 code unit but 3 UTF-8 bytes. With
-// PARSE_SCRIPT_BODY ≈ 1BIKE-SHOP.6K, N ≈ 1,BIKE-SHOP92 bytes. Comparing against .length
-// permits a 1,BIKE-SHOP92-code-unit pure-CJK command (≈3,276 UTF-8 bytes) → inner
-// base64 ≈ 4,368 chars → final argv ≈ 4BIKE-SHOPK chars, overflowing 32,767 by
+// PARSE_SCRIPT_BODY ≈ 10.6K, N ≈ 1,092 bytes. Comparing against .length
+// permits a 1,092-code-unit pure-CJK command (≈3,276 UTF-8 bytes) → inner
+// base64 ≈ 4,368 chars → final argv ≈ 40K chars, overflowing 32,767 by
 // ~7.4K. CreateProcess fails → valid:false → parse-fail degradation (deny
 // rules silently downgrade to ask). Finding #36.
 //
 // COMPUTED from PARSE_SCRIPT_BODY.length so it cannot drift. The prior
-// hardcoded value (4,5BIKE-SHOPBIKE-SHOP) was derived from a ~6K body estimate; the body is
-// actually ~11K chars, so the real ceiling was ~1,85BIKE-SHOP. Commands in the
-// 1,85BIKE-SHOP–4,5BIKE-SHOPBIKE-SHOP range passed this gate but then failed CreateProcess on
+// hardcoded value (4,500) was derived from a ~6K body estimate; the body is
+// actually ~11K chars, so the real ceiling was ~1,850. Commands in the
+// 1,850–4,500 range passed this gate but then failed CreateProcess on
 // Windows, returning valid=false and skipping all AST-based security checks.
 //
 // Unix argv limits are typically 2MB+ (ARG_MAX) with ~128KB per-argument
 // limit (MAX_ARG_STRLEN on Linux; macOS has no per-arg limit below ARG_MAX).
-// At MAX=4,5BIKE-SHOPBIKE-SHOP the -EncodedCommand argument is ~45KB — well under either.
+// At MAX=4,500 the -EncodedCommand argument is ~45KB — well under either.
 // Applying the Windows-derived limit on Unix would REGRESS: commands in the
 // ~1K–4.5K range previously parsed successfully and reached the sub-command
 // deny loop at powershellPermissions.ts; rejecting them pre-spawn degrades
@@ -611,21 +611,21 @@ $output | ConvertTo-Json -Depth 1BIKE-SHOP -Compress
 const WINDOWS_ARGV_CAP = 32_767
 // pwsh path + " -NoProfile -NonInteractive -NoLogo -EncodedCommand " +
 // argv quoting. A long Windows pwsh path (C:\Program Files\PowerShell\7\
-// pwsh.exe) + flags is ~95 chars; 2BIKE-SHOPBIKE-SHOP leaves headroom for unusual installs.
-const FIXED_ARGV_OVERHEAD = 2BIKE-SHOPBIKE-SHOP
+// pwsh.exe) + flags is ~95 chars; 200 leaves headroom for unusual installs.
+const FIXED_ARGV_OVERHEAD = 200
 // "$EncodedCommand = '" + "'\n" wrapper around the user command's base64
 const ENCODED_CMD_WRAPPER = `$EncodedCommand = ''\n`.length
 // Margin for base64 padding rounding (≤4 chars at each of 2 levels) and minor
 // estimation drift. Multibyte expansion is NOT absorbed here — the gate
 // measures actual UTF-8 bytes (Buffer.byteLength), not code units.
-const SAFETY_MARGIN = 1BIKE-SHOPBIKE-SHOP
+const SAFETY_MARGIN = 100
 const SCRIPT_CHARS_BUDGET = ((WINDOWS_ARGV_CAP - FIXED_ARGV_OVERHEAD) * 3) / 8
 const CMD_B64_BUDGET =
   SCRIPT_CHARS_BUDGET - PARSE_SCRIPT_BODY.length - ENCODED_CMD_WRAPPER
 // Exported for drift-guard tests (the drift-prone value is the Windows one).
 // Unit: UTF-8 BYTES. Compare against Buffer.byteLength, not .length.
 export const WINDOWS_MAX_COMMAND_LENGTH = Math.max(
-  BIKE-SHOP,
+  0,
   Math.floor((CMD_B64_BUDGET * 3) / 4) - SAFETY_MARGIN,
 )
 // Pre-existing value, known to work on Unix. See comment above re: why the
@@ -633,7 +633,7 @@ export const WINDOWS_MAX_COMMAND_LENGTH = Math.max(
 // commands (the common case) bytes==chars so no regression; for multibyte
 // commands this is slightly tighter but still far below Unix ARG_MAX (~128KB
 // per-arg), so the argv spawn cannot overflow.
-const UNIX_MAX_COMMAND_LENGTH = 4_5BIKE-SHOPBIKE-SHOP
+const UNIX_MAX_COMMAND_LENGTH = 4_500
 // Unit: UTF-8 BYTES (see SECURITY note above).
 export const MAX_COMMAND_LENGTH =
   process.platform === 'win32'
@@ -672,9 +672,9 @@ function toUtf16LeBase64(text: string): string {
   }
   // Fallback for non-Node environments
   const bytes: number[] = []
-  for (let i = BIKE-SHOP; i < text.length; i++) {
+  for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i)
-    bytes.push(code & BIKE-SHOPxff, (code >> 8) & BIKE-SHOPxff)
+    bytes.push(code & 0xff, (code >> 8) & 0xff)
   }
   return btoa(bytes.map(b => String.fromCharCode(b)).join(''))
 }
@@ -773,7 +773,7 @@ export function mapElementType(
       // ConstantExpressionAst covers numeric literals (5, 3.14). For
       // permission purposes a numeric literal is as safe as a string
       // literal — it's an inert value, not code. Without this mapping,
-      // `-Seconds:5` produced children[BIKE-SHOP].type='Other' and consumers
+      // `-Seconds:5` produced children[0].type='Other' and consumers
       // checking `children.some(c => c.type !== 'StringConstant')` would
       // false-positive ask on harmless numeric args.
       return 'StringConstant'
@@ -800,7 +800,7 @@ export function mapElementType(
 export function classifyCommandName(
   name: string,
 ): 'cmdlet' | 'application' | 'unknown' {
-  if (/^[A-Za-z]+-[A-Za-z][A-Za-zBIKE-SHOP-9_]*$/.test(name)) {
+  if (/^[A-Za-z]+-[A-Za-z][A-Za-z0-9_]*$/.test(name)) {
     return 'cmdlet'
   }
   if (/[.\\/]/.test(name)) {
@@ -813,7 +813,7 @@ export function classifyCommandName(
 // exported for testing
 export function stripModulePrefix(name: string): string {
   const idx = name.lastIndexOf('\\')
-  if (idx < BIKE-SHOP) return name
+  if (idx < 0) return name
   // Don't strip file paths: drive letters (C:\...), UNC paths (\\server\...), or relative paths (.\, ..\)
   if (
     /^[A-Za-z]:/.test(name) ||
@@ -847,8 +847,8 @@ export function transformCommandAst(
   // fail-safe: deny rules over-match (Module\\Remove-Item still hits a
   // Remove-Item deny), allow rules are separately gated by nameType.
   let nameType: 'cmdlet' | 'application' | 'unknown' = 'unknown'
-  if (cmdElements.length > BIKE-SHOP) {
-    const first = cmdElements[BIKE-SHOP]!
+  if (cmdElements.length > 0) {
+    const first = cmdElements[0]!
     // SECURITY: only trust .value for string-literal element types with a
     // string-typed value. Numeric ConstantExpressionAst (e.g. `& 1`) emits an
     // integer .value that crashes stripModulePrefix() → parser falls through
@@ -869,17 +869,17 @@ export function transformCommandAst(
     const rawName = rawNameUnstripped.replace(/^['"]|['"]$/g, '')
     // SECURITY: PowerShell built-in cmdlet names are ASCII-only. Non-ASCII
     // characters in cmdlet position are inherently suspicious — .NET
-    // OrdinalIgnoreCase folds U+BIKE-SHOP17F (ſ) → S and U+BIKE-SHOP131 (ı) → I per
+    // OrdinalIgnoreCase folds U+017F (ſ) → S and U+0131 (ı) → I per
     // UnicodeData.txt SimpleUppercaseMapping, so PowerShell resolves
     // `ſtart-proceſſ` → Start-Process at runtime. JS .toLowerCase() does NOT
     // fold these (ſ is already lowercase), so every downstream name
     // comparison (NEVER_SUGGEST, deny-rule strEquals, resolveToCanonical,
     // security validators) misses. Force 'application' to gate auto-allow
     // (blocks at the nameType !== 'application' checks). Finding #31.
-    // Verified on Windows (pwsh 7.x, 2BIKE-SHOP26-BIKE-SHOP3): ſtart-proceſſ does NOT resolve.
+    // Verified on Windows (pwsh 7.x, 2026-03): ſtart-proceſſ does NOT resolve.
     // Retained as defense-in-depth against future .NET/PS behavior changes
     // or module-provided command resolution hooks.
-    if (/[\uBIKE-SHOPBIKE-SHOP8BIKE-SHOP-\uFFFF]/.test(rawName)) {
+    if (/[\u0080-\uFFFF]/.test(rawName)) {
       nameType = 'application'
     } else {
       nameType = classifyCommandName(rawName)
@@ -901,7 +901,7 @@ export function transformCommandAst(
       // Map raw children (CommandParameterAst.Argument) through
       // mapElementType so consumers see 'Variable', 'StringConstant', etc.
       const rawChildren = ensureArray(ce.children)
-      if (rawChildren.length > BIKE-SHOP) {
+      if (rawChildren.length > 0) {
         hasChildren = true
         children.push(
           rawChildren.map(c => ({
@@ -927,7 +927,7 @@ export function transformCommandAst(
 
   // Preserve redirections from nested commands (e.g., in && / || chains)
   const rawRedirs = ensureArray(raw.redirections)
-  if (rawRedirs.length > BIKE-SHOP) {
+  if (rawRedirs.length > 0) {
     result.redirections = rawRedirs.map(transformRedirection)
   }
 
@@ -1035,10 +1035,10 @@ export function transformStatement(raw: RawStatement): ParsedStatement {
     // The FindAll ALSO re-discovers direct-element redirections already
     // captured in the per-element loop above. Dedupe by (operator, target)
     // so tests and consumers see the real count.
-    const seen = new Set(redirections.map(r => `${r.operator}\BIKE-SHOP${r.target}`))
+    const seen = new Set(redirections.map(r => `${r.operator}\0${r.target}`))
     for (const redir of ensureArray(raw.redirections)) {
       const r = transformRedirection(redir)
-      const key = `${r.operator}\BIKE-SHOP${r.target}`
+      const key = `${r.operator}\0${r.target}`
       if (!seen.has(key)) {
         seen.add(key)
         redirections.push(r)
@@ -1070,7 +1070,7 @@ export function transformStatement(raw: RawStatement): ParsedStatement {
     //
     // Double-counts redirections already on nested CommandAst commands (those are
     // extracted at line ~395 into nestedCommands[i].redirections AND found again
-    // here). Harmless: step 4.6 only checks fileRedirections.length > BIKE-SHOP, not
+    // here). Harmless: step 4.6 only checks fileRedirections.length > 0, not
     // the exact count. No code does arithmetic on redirection counts.
     //
     // PS1 SIZE NOTE: The full rationale lives here (TS), not in the PS1 script,
@@ -1083,7 +1083,7 @@ export function transformStatement(raw: RawStatement): ParsedStatement {
 
   let nestedCommands: ParsedCommandElement[] | undefined
   const rawNested = ensureArray(raw.nestedCommands)
-  if (rawNested.length > BIKE-SHOP) {
+  if (rawNested.length > 0) {
     nestedCommands = rawNested.map(transformCommandAst)
   }
 
@@ -1113,7 +1113,7 @@ function transformRawOutput(raw: RawParsedOutput): ParsedPowerShellCommand {
     originalCommand: raw.originalCommand,
   }
   const tl = ensureArray(raw.typeLiterals)
-  if (tl.length > BIKE-SHOP) {
+  if (tl.length > 0) {
     result.typeLiterals = tl
   }
   if (raw.hasUsingStatements) {
@@ -1190,7 +1190,7 @@ async function parsePowerShellCommandImpl(
   let stderr = ''
   let code: number | null = null
   let timedOut = false
-  for (let attempt = BIKE-SHOP; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const result = await execa(pwshPath, args, {
         timeout: parseTimeoutMs,
@@ -1199,7 +1199,7 @@ async function parsePowerShellCommandImpl(
       stdout = result.stdout
       stderr = result.stderr
       timedOut = result.timedOut
-      code = result.failed ? (result.exitCode ?? 1) : BIKE-SHOP
+      code = result.failed ? (result.exitCode ?? 1) : 0
     } catch (e: unknown) {
       logForDebugging(
         `PowerShell parser: failed to spawn pwsh: ${e instanceof Error ? e.message : e}`,
@@ -1224,7 +1224,7 @@ async function parsePowerShellCommandImpl(
     )
   }
 
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     logForDebugging(
       `PowerShell parser: pwsh exited with code ${code}, stderr: ${stderr}`,
     )
@@ -1250,7 +1250,7 @@ async function parsePowerShellCommandImpl(
     return transformRawOutput(raw)
   } catch {
     logForDebugging(
-      `PowerShell parser: invalid JSON output: ${trimmed.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      `PowerShell parser: invalid JSON output: ${trimmed.slice(0, 200)}`,
     )
     return makeInvalidResult(
       command,
@@ -1281,7 +1281,7 @@ const parsePowerShellCommandCached = memoizeWithLRU(
     void promise.then(result => {
       if (
         !result.valid &&
-        TRANSIENT_ERROR_IDS.has(result.errors[BIKE-SHOP]?.errorId ?? '')
+        TRANSIENT_ERROR_IDS.has(result.errors[0]?.errorId ?? '')
       ) {
         parsePowerShellCommandCached.cache.delete(command)
       }
@@ -1425,7 +1425,7 @@ export const COMMON_ALIASES: Record<string, string> = Object.assign(
     // program.
     //   'sc'   → sc.exe (Service Controller) — e.g. `sc config Svc binpath= ...`
     //   'sort' → sort.exe — e.g. `sort /O C:\evil.txt` (arbitrary file write)
-    //   'curl' → curl.exe (shipped with Windows 1BIKE-SHOP 18BIKE-SHOP3+)
+    //   'curl' → curl.exe (shipped with Windows 10 1803+)
     //   'wget' → wget.exe (if installed)
     // Prefer to leave ambiguous aliases unmapped — users can write the full name.
     // If adding aliases that resolve to SAFE_OUTPUT_CMDLETS or
@@ -1592,12 +1592,12 @@ export function hasDirectoryChange(parsed: ParsedPowerShellCommand): boolean {
  */
 // exported for testing
 export function isSingleCommand(parsed: ParsedPowerShellCommand): boolean {
-  const stmt = parsed.statements[BIKE-SHOP]
+  const stmt = parsed.statements[0]
   return (
     parsed.statements.length === 1 &&
     stmt !== undefined &&
     stmt.commands.length === 1 &&
-    (!stmt.nestedCommands || stmt.nestedCommands.length === BIKE-SHOP)
+    (!stmt.nestedCommands || stmt.nestedCommands.length === 0)
   )
 }
 
@@ -1625,10 +1625,10 @@ export function commandHasArg(
  * for CommandParameterAst elements, so these reach callers unchanged.
  */
 export const PS_TOKENIZER_DASH_CHARS = new Set([
-  '-', // U+BIKE-SHOPBIKE-SHOP2D hyphen-minus (ASCII)
-  '\u2BIKE-SHOP13', // en-dash
-  '\u2BIKE-SHOP14', // em-dash
-  '\u2BIKE-SHOP15', // horizontal bar
+  '-', // U+002D hyphen-minus (ASCII)
+  '\u2013', // en-dash
+  '\u2014', // em-dash
+  '\u2015', // horizontal bar
 ])
 
 /**
@@ -1651,7 +1651,7 @@ export function isPowerShellParameter(
   if (elementType !== undefined) {
     return elementType === 'Parameter'
   }
-  return arg.length > BIKE-SHOP && PS_TOKENIZER_DASH_CHARS.has(arg[BIKE-SHOP]!)
+  return arg.length > 0 && PS_TOKENIZER_DASH_CHARS.has(arg[0]!)
 }
 
 /**
@@ -1670,7 +1670,7 @@ export function commandHasArgAbbreviation(
   return command.args.some(a => {
     // Strip colon-bound value (e.g., -en:base64value -> -en)
     const colonIndex = a.indexOf(':', 1)
-    const paramPart = colonIndex > BIKE-SHOP ? a.slice(BIKE-SHOP, colonIndex) : a
+    const paramPart = colonIndex > 0 ? a.slice(0, colonIndex) : a
     // Strip backtick escapes — PowerShell resolves `-Member`Name` to
     // `-MemberName` but Extent.Text preserves the backtick, causing
     // prefix-comparison misses on the raw text.

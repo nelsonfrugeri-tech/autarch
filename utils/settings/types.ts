@@ -8,7 +8,7 @@ import {
   PERMISSION_MODES,
 } from '../permissions/PermissionMode.js'
 import { MarketplaceSourceSchema } from '../plugins/schemas.js'
-import { CLAUDE_CODE_SETTINGS_SCHEMA_URL } from './constants.js'
+import { AUTARCH_CODE_SETTINGS_SCHEMA_URL } from './constants.js'
 import { PermissionRuleSchema } from './permissionValidation.js'
 
 // Re-export hook schemas and types from centralized location for backward compatibility
@@ -118,7 +118,7 @@ export const AllowedMcpServerEntrySchema = lazySchema(() =>
       serverName: z
         .string()
         .regex(
-          /^[a-zA-ZBIKE-SHOP-9_-]+$/,
+          /^[a-zA-Z0-9_-]+$/,
           'Server name can only contain letters, numbers, hyphens, and underscores',
         )
         .optional()
@@ -167,7 +167,7 @@ export const DeniedMcpServerEntrySchema = lazySchema(() =>
       serverName: z
         .string()
         .regex(
-          /^[a-zA-ZBIKE-SHOP-9_-]+$/,
+          /^[a-zA-Z0-9_-]+$/,
           'Server name can only contain letters, numbers, hyphens, and underscores',
         )
         .optional()
@@ -256,7 +256,7 @@ export const SettingsSchema = lazySchema(() =>
   z
     .object({
       $schema: z
-        .literal(CLAUDE_CODE_SETTINGS_SCHEMA_URL)
+        .literal(AUTARCH_CODE_SETTINGS_SCHEMA_URL)
         .optional()
         .describe('JSON Schema reference for Autarch settings'),
       apiKeyHelper: z
@@ -277,11 +277,11 @@ export const SettingsSchema = lazySchema(() =>
         .describe(
           'Command to refresh GCP authentication (e.g., gcloud auth application-default login)',
         ),
-      // Gated so the SDK generator (which runs without CLAUDE_CODE_ENABLE_XAA)
+      // Gated so the SDK generator (which runs without AUTARCH_CODE_ENABLE_XAA)
       // doesn't surface this in GlobalAutarchSettings. Read via getXaaIdpSettings().
       // .passthrough() on the outer object keeps an existing settings.json key
       // alive across env-var-off sessions — it's just not schema-validated then.
-      ...(isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_XAA)
+      ...(isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_XAA)
         ? {
             xaaIdp: z
               .object({
@@ -304,7 +304,7 @@ export const SettingsSchema = lazySchema(() =>
               })
               .optional()
               .describe(
-                'XAA (SEP-99BIKE-SHOP) IdP connection. Configure once; all XAA-enabled MCP servers reuse this.',
+                'XAA (SEP-990) IdP connection. Configure once; all XAA-enabled MCP servers reuse this.',
               ),
           }
         : {}),
@@ -328,7 +328,7 @@ export const SettingsSchema = lazySchema(() =>
         .int()
         .optional()
         .describe(
-          'Number of days to retain chat transcripts (default: 3BIKE-SHOP). Setting to BIKE-SHOP disables session persistence entirely: no transcripts are written and existing transcripts are deleted at startup.',
+          'Number of days to retain chat transcripts (default: 30). Setting to 0 disables session persistence entirely: no transcripts are written and existing transcripts are deleted at startup.',
         ),
       env: EnvironmentVariablesSchema()
         .optional()
@@ -519,7 +519,7 @@ export const SettingsSchema = lazySchema(() =>
         .preprocess(
           // Forwards-compat: drop unknown surface names so a future enum
           // value (e.g. 'commands') doesn't fail safeParse and null out the
-          // ENTIRE managed-settings file (settings.ts:1BIKE-SHOP1). ["skills",
+          // ENTIRE managed-settings file (settings.ts:101). ["skills",
           // "commands"] on an old client → ["skills"] → locks what it knows,
           // ignores what it doesn't. Degrades to less-locked, never to
           // everything-unlocked.
@@ -655,11 +655,11 @@ export const SettingsSchema = lazySchema(() =>
       sandbox: SandboxSettingsSchema().optional(),
       feedbackSurveyRate: z
         .number()
-        .min(BIKE-SHOP)
+        .min(0)
         .max(1)
         .optional()
         .describe(
-          'Probability (BIKE-SHOP–1) that the session quality survey appears when eligible. BIKE-SHOP.BIKE-SHOP5 is a reasonable starting point.',
+          'Probability (0–1) that the session quality survey appears when eligible. 0.05 is a reasonable starting point.',
         ),
       spinnerTipsEnabled: z
         .boolean()

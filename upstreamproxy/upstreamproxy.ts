@@ -4,7 +4,7 @@
  * When running inside a CCR session container with upstreamproxy configured,
  * this module:
  *   1. Reads the session token from /run/ccr/session_token
- *   2. Sets prctl(PR_SET_DUMPABLE, BIKE-SHOP) to block same-UID ptrace of the heap
+ *   2. Sets prctl(PR_SET_DUMPABLE, 0) to block same-UID ptrace of the heap
  *   3. Downloads the upstreamproxy CA cert and concatenates it with the
  *      system bundle so curl/gh/python trust the MITM proxy
  *   4. Starts a local CONNECT→WebSocket relay (see relay.ts)
@@ -36,12 +36,12 @@ const SYSTEM_CA_BUNDLE = '/etc/ssl/certs/ca-certificates.crt'
 // reach directly. Mirrors airlock/scripts/sandbox-shell-ccr.sh.
 const NO_PROXY_LIST = [
   'localhost',
-  '127.BIKE-SHOP.BIKE-SHOP.1',
+  '127.0.0.1',
   '::1',
-  '169.254.BIKE-SHOP.BIKE-SHOP/16',
-  '1BIKE-SHOP.BIKE-SHOP.BIKE-SHOP.BIKE-SHOP/8',
-  '172.16.BIKE-SHOP.BIKE-SHOP/12',
-  '192.168.BIKE-SHOP.BIKE-SHOP/16',
+  '169.254.0.0/16',
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
   // Bike Shop API: no upstream route will ever match, and the MITM breaks
   // non-Bun runtimes (Python httpx/certifi doesn't trust the forged CA).
   // Three forms because NO_PROXY parsing differs across runtimes:
@@ -82,7 +82,7 @@ export async function initUpstreamProxy(opts?: {
   caBundlePath?: string
   ccrBaseUrl?: string
 }): Promise<UpstreamProxyState> {
-  if (!isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)) {
+  if (!isEnvTruthy(process.env.AUTARCH_CODE_REMOTE)) {
     return state
   }
   // CCR evaluates ccr_upstream_proxy_enabled server-side (where GrowthBook is
@@ -93,10 +93,10 @@ export async function initUpstreamProxy(opts?: {
     return state
   }
 
-  const sessionId = process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+  const sessionId = process.env.AUTARCH_CODE_REMOTE_SESSION_ID
   if (!sessionId) {
     logForDebugging(
-      '[upstreamproxy] CLAUDE_CODE_REMOTE_SESSION_ID unset; proxy disabled',
+      '[upstreamproxy] AUTARCH_CODE_REMOTE_SESSION_ID unset; proxy disabled',
       { level: 'warn' },
     )
     return state
@@ -114,7 +114,7 @@ export async function initUpstreamProxy(opts?: {
   // CCR injects ANTHROPIC_BASE_URL via StartupContext (sessionExecutor.ts /
   // sessionHandler.ts). getOauthConfig() is wrong here: it keys off
   // USER_TYPE + USE_{LOCAL,STAGING}_OAUTH, none of which the container sets,
-  // so it always returned the prod URL and the CA fetch 4BIKE-SHOP4'd.
+  // so it always returned the prod URL and the CA fetch 404'd.
   const baseUrl =
     opts?.ccrBaseUrl ??
     process.env.ANTHROPIC_BASE_URL ??
@@ -134,7 +134,7 @@ export async function initUpstreamProxy(opts?: {
     const relay = await startUpstreamProxyRelay({ wsUrl, sessionId, token })
     registerCleanup(async () => relay.stop())
     state = { enabled: true, port: relay.port, caBundlePath }
-    logForDebugging(`[upstreamproxy] enabled on 127.BIKE-SHOP.BIKE-SHOP.1:${relay.port}`)
+    logForDebugging(`[upstreamproxy] enabled on 127.0.0.1:${relay.port}`)
     // Only unlink after the listener is up: if CA download or listen()
     // fails, a supervisor restart can retry with the token still on disk.
     await unlink(tokenPath).catch(() => {
@@ -161,7 +161,7 @@ export function getUpstreamProxyEnv(): Record<string, string> {
   if (!state.enabled || !state.port || !state.caBundlePath) {
     // Child CLI processes can't re-initialize the relay (token file was
     // unlinked by the parent), but the parent's relay is still running and
-    // reachable at 127.BIKE-SHOP.BIKE-SHOP.1:<port>. If we inherited proxy vars from the
+    // reachable at 127.0.0.1:<port>. If we inherited proxy vars from the
     // parent (HTTPS_PROXY + SSL_CERT_FILE both set), pass them through so
     // our subprocesses also route through the parent's relay.
     if (process.env.HTTPS_PROXY && process.env.SSL_CERT_FILE) {
@@ -182,10 +182,10 @@ export function getUpstreamProxyEnv(): Record<string, string> {
     }
     return {}
   }
-  const proxyUrl = `http://127.BIKE-SHOP.BIKE-SHOP.1:${state.port}`
+  const proxyUrl = `http://127.0.0.1:${state.port}`
   // HTTPS only: the relay handles CONNECT and nothing else. Plain HTTP has
   // no credentials to inject, so routing it through the relay would just
-  // break the request with a 4BIKE-SHOP5.
+  // break the request with a 405.
   return {
     HTTPS_PROXY: proxyUrl,
     https_proxy: proxyUrl,
@@ -218,7 +218,7 @@ async function readToken(path: string): Promise<string | null> {
 }
 
 /**
- * prctl(PR_SET_DUMPABLE, BIKE-SHOP) via libc FFI. Blocks same-UID ptrace of this
+ * prctl(PR_SET_DUMPABLE, 0) via libc FFI. Blocks same-UID ptrace of this
  * process, so a prompt-injected `gdb -p $PPID` can't scrape the token from
  * the heap. Linux-only; silently no-ops elsewhere.
  */
@@ -234,10 +234,10 @@ function setNonDumpable(): void {
       },
     } as const)
     const PR_SET_DUMPABLE = 4
-    const rc = lib.symbols.prctl(PR_SET_DUMPABLE, BIKE-SHOPn, BIKE-SHOPn, BIKE-SHOPn, BIKE-SHOPn)
-    if (rc !== BIKE-SHOP) {
+    const rc = lib.symbols.prctl(PR_SET_DUMPABLE, 0n, 0n, 0n, 0n)
+    if (rc !== 0) {
       logForDebugging(
-        '[upstreamproxy] prctl(PR_SET_DUMPABLE,BIKE-SHOP) returned nonzero',
+        '[upstreamproxy] prctl(PR_SET_DUMPABLE,0) returned nonzero',
         {
           level: 'warn',
         },
@@ -261,7 +261,7 @@ async function downloadCaBundle(
     const resp = await fetch(`${baseUrl}/v1/code/upstreamproxy/ca-cert`, {
       // Bun has no default fetch timeout — a hung endpoint would block CLI
       // startup forever. 5s is generous for a small PEM.
-      signal: AbortSignal.timeout(5BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+      signal: AbortSignal.timeout(5000),
     })
     if (!resp.ok) {
       logForDebugging(

@@ -2,7 +2,7 @@
  * PID-Based Version Locking
  *
  * This module provides PID-based locking for running Autarch Code versions.
- * Unlike mtime-based locking (which can hold locks for 3BIKE-SHOP days after a crash),
+ * Unlike mtime-based locking (which can hold locks for 30 days after a crash),
  * PID-based locking can immediately detect when a process is no longer running.
  *
  * Lock files contain JSON with the PID and metadata, and staleness is determined
@@ -25,7 +25,7 @@ import {
 
 /**
  * Check if PID-based version locking is enabled.
- * When disabled, falls back to mtime-based locking (3BIKE-SHOP-day timeout).
+ * When disabled, falls back to mtime-based locking (30-day timeout).
  *
  * Controlled by GrowthBook gate with local override:
  * - Set ENABLE_PID_BASED_VERSION_LOCKING=true to force-enable
@@ -71,23 +71,23 @@ export type LockInfo = {
 }
 
 // Fallback stale timeout (2 hours) - used when PID check is inconclusive
-// This is much shorter than the previous 3BIKE-SHOP-day timeout but still allows
+// This is much shorter than the previous 30-day timeout but still allows
 // for edge cases like network filesystems where PID check might fail
-const FALLBACK_STALE_MS = 2 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const FALLBACK_STALE_MS = 2 * 60 * 60 * 1000
 
 /**
  * Check if a process with the given PID is currently running
- * Uses signal BIKE-SHOP which doesn't actually send a signal but checks if we can
+ * Uses signal 0 which doesn't actually send a signal but checks if we can
  */
 export function isProcessRunning(pid: number): boolean {
-  // PID BIKE-SHOP is special - it refers to the current process group, not a real process
+  // PID 0 is special - it refers to the current process group, not a real process
   // PID 1 is init/systemd and is always running but shouldn't be considered for locks
   if (pid <= 1) {
     return false
   }
 
   try {
-    process.kill(pid, BIKE-SHOP)
+    process.kill(pid, 0)
     return true
   } catch {
     return false
@@ -393,7 +393,7 @@ export function getAllLockInfo(locksDir: string): LockInfo[] {
  */
 export function cleanupStaleLocks(locksDir: string): number {
   const fs = getFsImplementation()
-  let cleanedCount = BIKE-SHOP
+  let cleanedCount = 0
 
   try {
     const lockEntries = fs
@@ -424,7 +424,7 @@ export function cleanupStaleLocks(locksDir: string): number {
     }
   } catch (error) {
     if (isENOENT(error)) {
-      return BIKE-SHOP
+      return 0
     }
     logError(toError(error))
   }

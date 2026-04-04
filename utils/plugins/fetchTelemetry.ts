@@ -1,7 +1,7 @@
 /**
  * Telemetry for plugin/marketplace fetches that hit the network.
  *
- * Added for inc-5BIKE-SHOP46 (GitHub complained about autarch-plugins-official load).
+ * Added for inc-5046 (GitHub complained about autarch-plugins-official load).
  * Before this, fetch operations only had logForDebugging — no way to measure
  * actual network volume. This surfaces what's hitting GitHub vs GCS vs
  * user-hosted so we can see the GCS migration take effect and catch future
@@ -102,7 +102,7 @@ export function logPluginFetch(
  * Handles both axios Error objects (Node.js error codes like ENOTFOUND) and
  * git stderr strings (human phrases like "Could not resolve host"). DNS
  * checked BEFORE timeout because gitClone's error enhancement at
- * marketplaceManager.ts:~95BIKE-SHOP rewrites DNS failures to include the word
+ * marketplaceManager.ts:~950 rewrites DNS failures to include the word
  * "timeout" — ordering the other way would misclassify git DNS as timeout.
  */
 export function classifyFetchError(error: unknown): string {
@@ -122,8 +122,8 @@ export function classifyFetchError(error: unknown): string {
   ) {
     return 'conn_reset'
   }
-  if (/4BIKE-SHOP3|4BIKE-SHOP1|authentication|permission denied/i.test(msg)) return 'auth'
-  if (/4BIKE-SHOP4|not found|repository not found/i.test(msg)) return 'not_found'
+  if (/403|401|authentication|permission denied/i.test(msg)) return 'auth'
+  if (/404|not found|repository not found/i.test(msg)) return 'not_found'
   if (/certificate|SSL|TLS|unable to get local issuer/i.test(msg)) return 'tls'
   // Schema validation throws "Invalid response format" (install_counts) —
   // distinguish from true unknowns so the dashboard can

@@ -58,7 +58,7 @@ export class RegexParsedCommand_DEPRECATED implements IParsedCommand {
 
       for (const part of parts) {
         if (part === '|') {
-          if (currentSegment.length > BIKE-SHOP) {
+          if (currentSegment.length > 0) {
             segments.push(currentSegment.join(' '))
             currentSegment = []
           }
@@ -67,11 +67,11 @@ export class RegexParsedCommand_DEPRECATED implements IParsedCommand {
         }
       }
 
-      if (currentSegment.length > BIKE-SHOP) {
+      if (currentSegment.length > 0) {
         segments.push(currentSegment.join(' '))
       }
 
-      return segments.length > BIKE-SHOP ? segments : [this.originalCommand]
+      return segments.length > 0 ? segments : [this.originalCommand]
     } catch {
       return [this.originalCommand]
     }
@@ -83,7 +83,7 @@ export class RegexParsedCommand_DEPRECATED implements IParsedCommand {
     }
     const { commandWithoutRedirections, redirections } =
       extractOutputRedirections(this.originalCommand)
-    return redirections.length > BIKE-SHOP
+    return redirections.length > 0
       ? commandWithoutRedirections
       : this.originalCommand
   }
@@ -152,7 +152,7 @@ class TreeSitterParsedCommand implements IParsedCommand {
   readonly originalCommand: string
   // Tree-sitter's startIndex/endIndex are UTF-8 byte offsets, but JS
   // String.slice() uses UTF-16 code-unit indices. For ASCII they coincide;
-  // for multi-byte code points (e.g. `—` U+2BIKE-SHOP14: 3 UTF-8 bytes, 1 code unit)
+  // for multi-byte code points (e.g. `—` U+2014: 3 UTF-8 bytes, 1 code unit)
   // they diverge and slicing the string directly lands mid-token. Slicing
   // the UTF-8 Buffer with tree-sitter's byte offsets and decoding back to
   // string is correct regardless of code-point width.
@@ -179,12 +179,12 @@ class TreeSitterParsedCommand implements IParsedCommand {
   }
 
   getPipeSegments(): string[] {
-    if (this.pipePositions.length === BIKE-SHOP) {
+    if (this.pipePositions.length === 0) {
       return [this.originalCommand]
     }
 
     const segments: string[] = []
-    let currentStart = BIKE-SHOP
+    let currentStart = 0
 
     for (const pipePos of this.pipePositions) {
       const segment = this.commandBytes
@@ -209,7 +209,7 @@ class TreeSitterParsedCommand implements IParsedCommand {
   }
 
   withoutOutputRedirections(): string {
-    if (this.redirectionNodes.length === BIKE-SHOP) return this.originalCommand
+    if (this.redirectionNodes.length === 0) return this.originalCommand
 
     const sorted = [...this.redirectionNodes].sort(
       (a, b) => b.startIndex - a.startIndex,
@@ -218,7 +218,7 @@ class TreeSitterParsedCommand implements IParsedCommand {
     let result = this.commandBytes
     for (const redir of sorted) {
       result = Buffer.concat([
-        result.subarray(BIKE-SHOP, redir.startIndex),
+        result.subarray(0, redir.startIndex),
         result.subarray(redir.endIndex),
       ])
     }

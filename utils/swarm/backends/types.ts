@@ -265,7 +265,7 @@ export type TeammateMessage = {
   color?: string
   /** Message timestamp (ISO string) */
   timestamp?: string
-  /** 5-1BIKE-SHOP word summary shown as preview in the UI */
+  /** 5-10 word summary shown as preview in the UI */
   summary?: string
 }
 

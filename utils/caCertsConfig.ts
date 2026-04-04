@@ -2,11 +2,11 @@
  * Config/settings-backed NODE_EXTRA_CA_CERTS population for `caCerts.ts`.
  *
  * Split from `caCerts.ts` because `config.ts` → `file.ts` →
- * `permissions/filesystem.ts` → `commands.ts` transitively pulls in ~53BIKE-SHOPBIKE-SHOP
+ * `permissions/filesystem.ts` → `commands.ts` transitively pulls in ~5300
  * modules (REPL, React, every slash command). `proxy.ts`/`mtls.ts` (and
  * therefore anything using HTTPS through our proxy agent — WebSocketTransport,
  * CCRClient, telemetry) must NOT depend on that graph, or the Agent SDK
- * bundle (`connectRemoteControl` path) bloats from ~BIKE-SHOP.4 MB to ~1BIKE-SHOP.8 MB.
+ * bundle (`connectRemoteControl` path) bloats from ~0.4 MB to ~10.8 MB.
  *
  * `getCACertificates()` only reads `process.env.NODE_EXTRA_CA_CERTS`. This
  * module is the one place allowed to import `config.ts` to *populate* that

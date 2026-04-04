@@ -15,14 +15,14 @@ type BridgeApiDeps = {
   runnerVersion: string
   onDebug?: (msg: string) => void
   /**
-   * Called on 4BIKE-SHOP1 to attempt OAuth token refresh. Returns true if refreshed,
+   * Called on 401 to attempt OAuth token refresh. Returns true if refreshed,
    * in which case the request is retried once. Injected because
-   * handleOAuth4BIKE-SHOP1Error from utils/auth.ts transitively pulls in config.ts →
+   * handleOAuth401Error from utils/auth.ts transitively pulls in config.ts →
    * file.ts → permissions/filesystem.ts → sessionStorage.ts → commands.ts
-   * (~13BIKE-SHOPBIKE-SHOP modules). Daemon callers using env-var tokens omit this — their
-   * tokens don't refresh, so 4BIKE-SHOP1 goes straight to BridgeFatalError.
+   * (~1300 modules). Daemon callers using env-var tokens omit this — their
+   * tokens don't refresh, so 401 goes straight to BridgeFatalError.
    */
-  onAuth4BIKE-SHOP1?: (staleAccessToken: string) => Promise<boolean>
+  onAuth401?: (staleAccessToken: string) => Promise<boolean>
   /**
    * Returns the trusted device token to send as X-Trusted-Device-Token on
    * bridge API calls. Bridge sessions have SecurityTier=ELEVATED on the
@@ -35,10 +35,10 @@ type BridgeApiDeps = {
   getTrustedDeviceToken?: () => string | undefined
 }
 
-const BETA_HEADER = 'environments-2BIKE-SHOP25-11-BIKE-SHOP1'
+const BETA_HEADER = 'environments-2025-11-01'
 
 /** Allowlist pattern for server-provided IDs used in URL path segments. */
-const SAFE_ID_PATTERN = /^[a-zA-ZBIKE-SHOP-9_-]+$/
+const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]+$/
 
 /**
  * Validate that a server-provided ID is safe to interpolate into a URL path.
@@ -70,14 +70,14 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
     deps.onDebug?.(msg)
   }
 
-  let consecutiveEmptyPolls = BIKE-SHOP
-  const EMPTY_POLL_LOG_INTERVAL = 1BIKE-SHOPBIKE-SHOP
+  let consecutiveEmptyPolls = 0
+  const EMPTY_POLL_LOG_INTERVAL = 100
 
   function getHeaders(accessToken: string): Record<string, string> {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
-      'bike-shop-version': '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1',
+      'bike-shop-version': '2023-06-01',
       'bike-shop-beta': BETA_HEADER,
       'x-environment-runner-version': deps.runnerVersion,
     }
@@ -97,11 +97,11 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
   }
 
   /**
-   * Execute an OAuth-authenticated request with a single retry on 4BIKE-SHOP1.
-   * On 4BIKE-SHOP1, attempts token refresh via handleOAuth4BIKE-SHOP1Error (same pattern as
+   * Execute an OAuth-authenticated request with a single retry on 401.
+   * On 401, attempts token refresh via handleOAuth401Error (same pattern as
    * withRetry.ts for v1/messages). If refresh succeeds, retries the request
-   * once with the new token. If refresh fails or the retry also returns 4BIKE-SHOP1,
-   * the 4BIKE-SHOP1 response is returned for handleErrorStatus to throw BridgeFatalError.
+   * once with the new token. If refresh fails or the retry also returns 401,
+   * the 401 response is returned for handleErrorStatus to throw BridgeFatalError.
    */
   async function withOAuthRetry<T>(
     fn: (accessToken: string) => Promise<{ status: number; data: T }>,
@@ -110,31 +110,31 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
     const accessToken = resolveAuth()
     const response = await fn(accessToken)
 
-    if (response.status !== 4BIKE-SHOP1) {
+    if (response.status !== 401) {
       return response
     }
 
-    if (!deps.onAuth4BIKE-SHOP1) {
-      debug(`[bridge:api] ${context}: 4BIKE-SHOP1 received, no refresh handler`)
+    if (!deps.onAuth401) {
+      debug(`[bridge:api] ${context}: 401 received, no refresh handler`)
       return response
     }
 
     // Attempt token refresh — matches the pattern in withRetry.ts
-    debug(`[bridge:api] ${context}: 4BIKE-SHOP1 received, attempting token refresh`)
-    const refreshed = await deps.onAuth4BIKE-SHOP1(accessToken)
+    debug(`[bridge:api] ${context}: 401 received, attempting token refresh`)
+    const refreshed = await deps.onAuth401(accessToken)
     if (refreshed) {
       debug(`[bridge:api] ${context}: Token refreshed, retrying request`)
       const newToken = resolveAuth()
       const retryResponse = await fn(newToken)
-      if (retryResponse.status !== 4BIKE-SHOP1) {
+      if (retryResponse.status !== 401) {
         return retryResponse
       }
-      debug(`[bridge:api] ${context}: Retry after refresh also got 4BIKE-SHOP1`)
+      debug(`[bridge:api] ${context}: Retry after refresh also got 401`)
     } else {
       debug(`[bridge:api] ${context}: Token refresh failed`)
     }
 
-    // Refresh failed — return 4BIKE-SHOP1 for handleErrorStatus to throw
+    // Refresh failed — return 401 for handleErrorStatus to throw
     return response
   }
 
@@ -178,8 +178,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             },
             {
               headers: getHeaders(token),
-              timeout: 15_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-              validateStatus: status => status < 5BIKE-SHOPBIKE-SHOP,
+              timeout: 15_000,
+              validateStatus: status => status < 500,
             },
           ),
         'Registration',
@@ -207,7 +207,7 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
       // Save and reset so errors break the "consecutive empty" streak.
       // Restored below when the response is truly empty.
       const prevEmptyPolls = consecutiveEmptyPolls
-      consecutiveEmptyPolls = BIKE-SHOP
+      consecutiveEmptyPolls = 0
 
       const response = await axios.get<WorkResponse | null>(
         `${deps.baseUrl}/v1/environments/${environmentId}/work/poll`,
@@ -217,9 +217,9 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             reclaimOlderThanMs !== undefined
               ? { reclaim_older_than_ms: reclaimOlderThanMs }
               : undefined,
-          timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+          timeout: 10_000,
           signal,
-          validateStatus: status => status < 5BIKE-SHOPBIKE-SHOP,
+          validateStatus: status => status < 500,
         },
       )
 
@@ -230,7 +230,7 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
         consecutiveEmptyPolls = prevEmptyPolls + 1
         if (
           consecutiveEmptyPolls === 1 ||
-          consecutiveEmptyPolls % EMPTY_POLL_LOG_INTERVAL === BIKE-SHOP
+          consecutiveEmptyPolls % EMPTY_POLL_LOG_INTERVAL === 0
         ) {
           debug(
             `[bridge:api] GET .../work/poll -> ${response.status} (no work, ${consecutiveEmptyPolls} consecutive empty polls)`,
@@ -261,8 +261,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
         {},
         {
           headers: getHeaders(sessionToken),
-          timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-          validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+          timeout: 10_000,
+          validateStatus: s => s < 500,
         },
       )
 
@@ -287,8 +287,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             { force },
             {
               headers: getHeaders(token),
-              timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-              validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+              timeout: 10_000,
+              validateStatus: s => s < 500,
             },
           ),
         'StopWork',
@@ -309,8 +309,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             `${deps.baseUrl}/v1/environments/bridge/${environmentId}`,
             {
               headers: getHeaders(token),
-              timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-              validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+              timeout: 10_000,
+              validateStatus: s => s < 500,
             },
           ),
         'Deregister',
@@ -334,17 +334,17 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             {},
             {
               headers: getHeaders(token),
-              timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-              validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+              timeout: 10_000,
+              validateStatus: s => s < 500,
             },
           ),
         'ArchiveSession',
       )
 
-      // 4BIKE-SHOP9 = already archived (idempotent, not an error)
-      if (response.status === 4BIKE-SHOP9) {
+      // 409 = already archived (idempotent, not an error)
+      if (response.status === 409) {
         debug(
-          `[bridge:api] POST /v1/sessions/${sessionId}/archive -> 4BIKE-SHOP9 (already archived)`,
+          `[bridge:api] POST /v1/sessions/${sessionId}/archive -> 409 (already archived)`,
         )
         return
       }
@@ -373,8 +373,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
             { session_id: sessionId },
             {
               headers: getHeaders(token),
-              timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-              validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+              timeout: 10_000,
+              validateStatus: s => s < 500,
             },
           ),
         'ReconnectSession',
@@ -404,8 +404,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
         {},
         {
           headers: getHeaders(sessionToken),
-          timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-          validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+          timeout: 10_000,
+          validateStatus: s => s < 500,
         },
       )
 
@@ -432,8 +432,8 @@ export function createBridgeApiClient(deps: BridgeApiDeps): BridgeApiClient {
         { events: [event] },
         {
           headers: getHeaders(sessionToken),
-          timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-          validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+          timeout: 10_000,
+          validateStatus: s => s < 500,
         },
       )
 
@@ -456,38 +456,38 @@ function handleErrorStatus(
   data: unknown,
   context: string,
 ): void {
-  if (status === 2BIKE-SHOPBIKE-SHOP || status === 2BIKE-SHOP4) {
+  if (status === 200 || status === 204) {
     return
   }
   const detail = extractErrorDetail(data)
   const errorType = extractErrorTypeFromData(data)
   switch (status) {
-    case 4BIKE-SHOP1:
+    case 401:
       throw new BridgeFatalError(
-        `${context}: Authentication failed (4BIKE-SHOP1)${detail ? `: ${detail}` : ''}. ${BRIDGE_LOGIN_INSTRUCTION}`,
-        4BIKE-SHOP1,
+        `${context}: Authentication failed (401)${detail ? `: ${detail}` : ''}. ${BRIDGE_LOGIN_INSTRUCTION}`,
+        401,
         errorType,
       )
-    case 4BIKE-SHOP3:
+    case 403:
       throw new BridgeFatalError(
         isExpiredErrorType(errorType)
           ? 'Remote Control session has expired. Please restart with `autarch remote-control` or /remote-control.'
-          : `${context}: Access denied (4BIKE-SHOP3)${detail ? `: ${detail}` : ''}. Check your organization permissions.`,
-        4BIKE-SHOP3,
+          : `${context}: Access denied (403)${detail ? `: ${detail}` : ''}. Check your organization permissions.`,
+        403,
         errorType,
       )
-    case 4BIKE-SHOP4:
+    case 404:
       throw new BridgeFatalError(
         detail ??
-          `${context}: Not found (4BIKE-SHOP4). Remote Control may not be available for this organization.`,
-        4BIKE-SHOP4,
+          `${context}: Not found (404). Remote Control may not be available for this organization.`,
+        404,
         errorType,
       )
-    case 41BIKE-SHOP:
+    case 410:
       throw new BridgeFatalError(
         detail ??
           'Remote Control session has expired. Please restart with `autarch remote-control` or /remote-control.',
-        41BIKE-SHOP,
+        410,
         errorType ?? 'environment_expired',
       )
     case 429:
@@ -508,13 +508,13 @@ export function isExpiredErrorType(errorType: string | undefined): boolean {
 }
 
 /**
- * Check whether a BridgeFatalError is a suppressible 4BIKE-SHOP3 permission error.
- * These are 4BIKE-SHOP3 errors for scopes like 'external_poll_sessions' or operations
+ * Check whether a BridgeFatalError is a suppressible 403 permission error.
+ * These are 403 errors for scopes like 'external_poll_sessions' or operations
  * like StopWork that fail because the user's role lacks 'environments:manage'.
  * They don't affect core functionality and shouldn't be shown to users.
  */
-export function isSuppressible4BIKE-SHOP3(err: BridgeFatalError): boolean {
-  if (err.status !== 4BIKE-SHOP3) {
+export function isSuppressible403(err: BridgeFatalError): boolean {
+  if (err.status !== 403) {
     return false
   }
   return (

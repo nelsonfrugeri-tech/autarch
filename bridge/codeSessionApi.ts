@@ -13,7 +13,7 @@ import { errorMessage } from '../utils/errors.js'
 import { jsonStringify } from '../utils/slowOperations.js'
 import { extractErrorDetail } from './debugUtils.js'
 
-const ANTHROPIC_VERSION = '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1'
+const ANTHROPIC_VERSION = '2023-06-01'
 
 function oauthHeaders(accessToken: string): Record<string, string> {
   return {
@@ -36,13 +36,13 @@ export async function createCodeSession(
     response = await axios.post(
       url,
       // bridge: {} is the positive signal for the oneof runner — omitting it
-      // (or sending environment_id: "") now 4BIKE-SHOPBIKE-SHOPs. BridgeRunner is an empty
+      // (or sending environment_id: "") now 400s. BridgeRunner is an empty
       // message today; it's a placeholder for future bridge-specific options.
       { title, bridge: {}, ...(tags?.length ? { tags } : {}) },
       {
         headers: oauthHeaders(accessToken),
         timeout: timeoutMs,
-        validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+        validateStatus: s => s < 500,
       },
     )
   } catch (err: unknown) {
@@ -52,7 +52,7 @@ export async function createCodeSession(
     return null
   }
 
-  if (response.status !== 2BIKE-SHOPBIKE-SHOP && response.status !== 2BIKE-SHOP1) {
+  if (response.status !== 200 && response.status !== 201) {
     const detail = extractErrorDetail(response.data)
     logForDebugging(
       `[code-session] Session create failed ${response.status}${detail ? `: ${detail}` : ''}`,
@@ -72,7 +72,7 @@ export async function createCodeSession(
     !data.session.id.startsWith('cse_')
   ) {
     logForDebugging(
-      `[code-session] No session.id (cse_*) in response: ${jsonStringify(data).slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      `[code-session] No session.id (cse_*) in response: ${jsonStringify(data).slice(0, 200)}`,
     )
     return null
   }
@@ -110,7 +110,7 @@ export async function fetchRemoteCredentials(
       {
         headers,
         timeout: timeoutMs,
-        validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+        validateStatus: s => s < 500,
       },
     )
   } catch (err: unknown) {
@@ -120,7 +120,7 @@ export async function fetchRemoteCredentials(
     return null
   }
 
-  if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+  if (response.status !== 200) {
     const detail = extractErrorDetail(response.data)
     logForDebugging(
       `[code-session] /bridge failed ${response.status}${detail ? `: ${detail}` : ''}`,
@@ -141,7 +141,7 @@ export async function fetchRemoteCredentials(
     !('worker_epoch' in data)
   ) {
     logForDebugging(
-      `[code-session] /bridge response malformed (need worker_jwt, expires_in, api_base_url, worker_epoch): ${jsonStringify(data).slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      `[code-session] /bridge response malformed (need worker_jwt, expires_in, api_base_url, worker_epoch): ${jsonStringify(data).slice(0, 200)}`,
     )
     return null
   }

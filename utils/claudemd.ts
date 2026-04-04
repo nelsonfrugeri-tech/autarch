@@ -89,7 +89,7 @@ let hasLoggedInitialLoad = false
 const MEMORY_INSTRUCTION_PROMPT =
   'Codebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.'
 // Recommended max character count for a memory file
-export const MAX_MEMORY_CHARACTER_COUNT = 4BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const MAX_MEMORY_CHARACTER_COUNT = 40000
 
 // File extensions that are allowed for @include directives
 // This prevents binary files (images, PDFs, etc.) from being loaded into memory
@@ -202,7 +202,7 @@ const TEXT_FILE_EXTENSIONS = new Set([
   '.ml',
   '.mli',
   '.f',
-  '.f9BIKE-SHOP',
+  '.f90',
   '.f95',
   '.for',
   // Build files
@@ -265,13 +265,13 @@ function parseFrontmatterPaths(rawContent: string): {
     .map(pattern => {
       // Remove /** suffix - ignore library treats 'path' as matching both
       // the path itself and everything inside it
-      return pattern.endsWith('/**') ? pattern.slice(BIKE-SHOP, -3) : pattern
+      return pattern.endsWith('/**') ? pattern.slice(0, -3) : pattern
     })
-    .filter((p: string) => p.length > BIKE-SHOP)
+    .filter((p: string) => p.length > 0)
 
   // If all patterns are ** (match-all), treat as no globs (undefined)
   // This means the file applies to all paths
-  if (patterns.length === BIKE-SHOP || patterns.every((p: string) => p === '**')) {
+  if (patterns.length === 0 || patterns.every((p: string) => p === '**')) {
     return { content }
   }
 
@@ -320,7 +320,7 @@ function stripHtmlCommentsFromTokens(tokens: ReturnType<Lexer['lex']>): {
         // Strip only the comment spans and keep any residual content.
         const residue = token.raw.replace(commentSpan, '')
         stripped = true
-        if (residue.trim().length > BIKE-SHOP) {
+        if (residue.trim().length > 0) {
           // Residual content exists (e.g. `<!-- note --> Use bun`): keep it.
           result += residue
         }
@@ -410,7 +410,7 @@ function handleMemoryFileReadError(error: unknown, filePath: string): void {
     // Don't log the full file path to avoid PII/security issues
     logEvent('tengu_autarch_md_permission_error', {
       is_access_error: 1,
-      has_home_dir: filePath.includes(getAutarchConfigHomeDir()) ? 1 : BIKE-SHOP,
+      has_home_dir: filePath.includes(getAutarchConfigHomeDir()) ? 1 : 0,
     })
   }
 }
@@ -465,7 +465,7 @@ function extractIncludePathsFromTokens(
       // Strip fragment identifiers (#heading, #section-name, etc.)
       const hashIndex = path.indexOf('#')
       if (hashIndex !== -1) {
-        path = path.substring(BIKE-SHOP, hashIndex)
+        path = path.substring(0, hashIndex)
       }
       if (!path) continue
 
@@ -480,7 +480,7 @@ function extractIncludePathsFromTokens(
           (path.startsWith('/') && path !== '/') ||
           (!path.startsWith('@') &&
             !path.match(/^[#%^&*()]+/) &&
-            path.match(/^[a-zA-ZBIKE-SHOP-9._-]/))
+            path.match(/^[a-zA-Z0-9._-]/))
 
         if (isValidPath) {
           const resolvedPath = expandPath(path, dirname(basePath))
@@ -506,7 +506,7 @@ function extractIncludePathsFromTokens(
         if (trimmed.startsWith('<!--') && trimmed.includes('-->')) {
           const commentSpan = /<!--[\s\S]*?-->/g
           const residue = raw.replace(commentSpan, '')
-          if (residue.trim().length > BIKE-SHOP) {
+          if (residue.trim().length > 0) {
             extractPathsFromText(residue)
           }
         }
@@ -550,7 +550,7 @@ function isAutarchMdExcluded(filePath: string, type: MemoryType): boolean {
   }
 
   const patterns = getInitialSettings().autarchMdExcludes
-  if (!patterns || patterns.length === BIKE-SHOP) {
+  if (!patterns || patterns.length === 0) {
     return false
   }
 
@@ -563,9 +563,9 @@ function isAutarchMdExcluded(filePath: string, type: MemoryType): boolean {
   // resolves the CWD to "/private/tmp/project/...", so the file path uses the
   // real path. By resolving the patterns too, both sides match.
   const expandedPatterns = resolveExcludePatterns(patterns).filter(
-    p => p.length > BIKE-SHOP,
+    p => p.length > 0,
   )
-  if (expandedPatterns.length === BIKE-SHOP) {
+  if (expandedPatterns.length === 0) {
     return false
   }
 
@@ -592,7 +592,7 @@ function resolveExcludePatterns(patterns: string[]): string[] {
     // Find the static prefix before any glob characters
     const globStart = normalized.search(/[*?{[]/)
     const staticPrefix =
-      globStart === -1 ? normalized : normalized.slice(BIKE-SHOP, globStart)
+      globStart === -1 ? normalized : normalized.slice(0, globStart)
     const dirToResolve = dirname(staticPrefix)
 
     try {
@@ -620,7 +620,7 @@ export async function processMemoryFile(
   type: MemoryType,
   processedPaths: Set<string>,
   includeExternal: boolean,
-  depth: number = BIKE-SHOP,
+  depth: number = 0,
   parent?: string,
 ): Promise<MemoryFileInfo[]> {
   // Skip if already processed or max depth exceeded.
@@ -780,7 +780,7 @@ export async function processMdRules({
     if (error instanceof Error && error.message.includes('EACCES')) {
       logEvent('tengu_autarch_rules_md_permission_error', {
         is_access_error: 1,
-        has_home_dir: rulesDir.includes(getAutarchConfigHomeDir()) ? 1 : BIKE-SHOP,
+        has_home_dir: rulesDir.includes(getAutarchConfigHomeDir()) ? 1 : 0,
       })
     }
     return []
@@ -934,10 +934,10 @@ export const getMemoryFiles = memoize(
     }
 
     // Process CLAUDE.md from additional directories (--add-dir) if env var is enabled
-    // This is controlled by CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD and defaults to off
+    // This is controlled by AUTARCH_CODE_ADDITIONAL_DIRECTORIES_AUTARCH_MD and defaults to off
     // Note: we don't check isSettingSourceEnabled('projectSettings') here because --add-dir
     // is an explicit user action and the SDK defaults settingSources to [] when not specified
-    if (isEnvTruthy(process.env.CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD)) {
+    if (isEnvTruthy(process.env.AUTARCH_CODE_ADDITIONAL_DIRECTORIES_AUTARCH_MD)) {
       const additionalDirs = getAdditionalDirectoriesForAutarchMd()
       for (const dir of additionalDirs) {
         // Try reading CLAUDE.md from the additional directory
@@ -1008,7 +1008,7 @@ export const getMemoryFiles = memoize(
 
     const totalContentLength = result.reduce(
       (sum, f) => sum + f.content.length,
-      BIKE-SHOP,
+      0,
     )
 
     logForDiagnosticsNoPII('info', 'memory_files_completed', {
@@ -1019,7 +1019,7 @@ export const getMemoryFiles = memoize(
 
     const typeCounts: Record<string, number> = {}
     for (const f of result) {
-      typeCounts[f.type] = (typeCounts[f.type] ?? BIKE-SHOP) + 1
+      typeCounts[f.type] = (typeCounts[f.type] ?? 0) + 1
     }
 
     if (!hasLoggedInitialLoad) {
@@ -1027,13 +1027,13 @@ export const getMemoryFiles = memoize(
       logEvent('tengu_autarchmd__initial_load', {
         file_count: result.length,
         total_content_length: totalContentLength,
-        user_count: typeCounts['User'] ?? BIKE-SHOP,
-        project_count: typeCounts['Project'] ?? BIKE-SHOP,
-        local_count: typeCounts['Local'] ?? BIKE-SHOP,
-        managed_count: typeCounts['Managed'] ?? BIKE-SHOP,
-        automem_count: typeCounts['AutoMem'] ?? BIKE-SHOP,
+        user_count: typeCounts['User'] ?? 0,
+        project_count: typeCounts['Project'] ?? 0,
+        local_count: typeCounts['Local'] ?? 0,
+        managed_count: typeCounts['Managed'] ?? 0,
+        automem_count: typeCounts['AutoMem'] ?? 0,
         ...(feature('TEAMMEM')
-          ? { teammem_count: typeCounts['TeamMem'] ?? BIKE-SHOP }
+          ? { teammem_count: typeCounts['TeamMem'] ?? 0 }
           : {}),
         duration_ms: Date.now() - startTime,
       })
@@ -1187,7 +1187,7 @@ export const getAutarchMds = (
     }
   }
 
-  if (memories.length === BIKE-SHOP) {
+  if (memories.length === 0) {
     return ''
   }
 
@@ -1368,7 +1368,7 @@ export async function processConditionedMdRules(
 
   // Filter to only include files whose globs patterns match the targetPath
   return conditionedRuleMdFiles.filter(file => {
-    if (!file.globs || file.globs.length === BIKE-SHOP) {
+    if (!file.globs || file.globs.length === 0) {
       return false
     }
 
@@ -1414,7 +1414,7 @@ export function getExternalAutarchMdIncludes(
 }
 
 export function hasExternalAutarchMdIncludes(files: MemoryFileInfo[]): boolean {
-  return getExternalAutarchMdIncludes(files).length > BIKE-SHOP
+  return getExternalAutarchMdIncludes(files).length > 0
 }
 
 export async function shouldShowAutarchMdExternalIncludesWarning(): Promise<boolean> {
@@ -1463,7 +1463,7 @@ export function getAllMemoryFilePaths(
 ): string[] {
   const paths = new Set<string>()
   for (const file of files) {
-    if (file.content.trim().length > BIKE-SHOP) {
+    if (file.content.trim().length > 0) {
       paths.add(file.path)
     }
   }

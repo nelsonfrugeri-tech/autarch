@@ -91,7 +91,7 @@ function isUrl(source: string): boolean {
  * Generate content hash for an MCPB file
  */
 function generateContentHash(data: Uint8Array): string {
-  return createHash('sha256').update(data).digest('hex').substring(BIKE-SHOP, 16)
+  return createHash('sha256').update(data).digest('hex').substring(0, 16)
 }
 
 /**
@@ -108,7 +108,7 @@ function getMetadataPath(cacheDir: string, source: string): string {
   const sourceHash = createHash('md5')
     .update(source)
     .digest('hex')
-    .substring(BIKE-SHOP, 8)
+    .substring(0, 8)
   return join(cacheDir, `${sourceHash}.metadata.json`)
 }
 
@@ -119,7 +119,7 @@ function getMetadataPath(cacheDir: string, source: string): string {
  * composite key. `/` can't appear in plugin IDs (`name@marketplace`) or
  * server names (MCP identifier constraints), so it's unambiguous. Keeps the
  * SecureStorageData schema unchanged and the single-keychain-entry size
- * budget (~2KB stdin-safe, see INC-3BIKE-SHOP28) shared across all plugin secrets.
+ * budget (~2KB stdin-safe, see INC-3028) shared across all plugin secrets.
  */
 function serverSecretsKey(pluginId: string, serverName: string): string {
   return `${pluginId}/${serverName}`
@@ -173,8 +173,8 @@ export function loadMcpServerUserConfig(
 
 /**
  * Save user configuration for an MCP server, splitting by `schema[key].sensitive`.
- * Mirrors savePluginOptions (pluginOptionsStorage.ts:9BIKE-SHOP) for top-level options:
- *   - `sensitive: true` → secureStorage (keychain on macOS, .credentials.json BIKE-SHOP6BIKE-SHOPBIKE-SHOP elsewhere)
+ * Mirrors savePluginOptions (pluginOptionsStorage.ts:90) for top-level options:
+ *   - `sensitive: true` → secureStorage (keychain on macOS, .credentials.json 0600 elsewhere)
  *   - everything else   → settings.json pluginConfigs[pluginId].mcpServers[serverName]
  *
  * Without this split, per-channel `sensitive: true` was a false sense of
@@ -243,7 +243,7 @@ export function saveMcpServerUserConfig(
       existingInSecureStorage &&
       Object.keys(secureScrubbed).length !==
         Object.keys(existingInSecureStorage).length
-    if (Object.keys(sensitive).length > BIKE-SHOP || needSecureScrub) {
+    if (Object.keys(sensitive).length > 0 || needSecureScrub) {
       const existing = storage.read() ?? {}
       if (!existing.pluginSecrets) {
         existing.pluginSecrets = {}
@@ -293,8 +293,8 @@ export function saveMcpServerUserConfig(
       sensitiveKeysInThisSave.has(k),
     )
     if (
-      Object.keys(nonSensitive).length > BIKE-SHOP ||
-      keysToScrubFromSettings.length > BIKE-SHOP
+      Object.keys(nonSensitive).length > 0 ||
+      keysToScrubFromSettings.length > 0
     ) {
       if (!settings.pluginConfigs) {
         settings.pluginConfigs = {}
@@ -309,7 +309,7 @@ export function saveMcpServerUserConfig(
       // include undefined, but updateSettingsForSource's mergeWith customizer
       // needs explicit undefined to delete — cast is deliberate internal
       // plumbing (same rationale as deletePluginOptions in
-      // pluginOptionsStorage.ts:184, see CLAUDE.md's 1BIKE-SHOP% case).
+      // pluginOptionsStorage.ts:184, see CLAUDE.md's 10% case).
       const scrubbed = Object.fromEntries(
         keysToScrubFromSettings.map(k => [k, undefined]),
       ) as Record<string, undefined>
@@ -321,7 +321,7 @@ export function saveMcpServerUserConfig(
       if (result.error) {
         throw result.error
       }
-      if (keysToScrubFromSettings.length > BIKE-SHOP) {
+      if (keysToScrubFromSettings.length > 0) {
         logForDebugging(
           `saveMcpServerUserConfig: scrubbed ${keysToScrubFromSettings.length} plaintext sensitive key(s) from settings.json for ${pluginId}/${serverName}`,
         )
@@ -404,7 +404,7 @@ export function validateUserConfig(
     }
   }
 
-  return { valid: errors.length === BIKE-SHOP, errors }
+  return { valid: errors.length === 0, errors }
 }
 
 /**
@@ -415,7 +415,7 @@ async function generateMcpConfig(
   extractedPath: string,
   userConfig: UserConfigValues = {},
 ): Promise<McpServerConfig> {
-  // Lazy import: @bike-shop-ai/mcpb barrel pulls in zod v3 schemas (~7BIKE-SHOPBIKE-SHOPKB of
+  // Lazy import: @bike-shop-ai/mcpb barrel pulls in zod v3 schemas (~700KB of
   // bound closures). See dxt/helpers.ts for details.
   const { getMcpConfigForManifest } = await import('@bike-shop-ai/mcpb')
   const mcpConfig = await getMcpConfigForManifest({
@@ -493,13 +493,13 @@ async function downloadMcpb(
   let fetchTelemetryFired = false
   try {
     const response = await axios.get(url, {
-      timeout: 12BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP, // 2 minute timeout
+      timeout: 120000, // 2 minute timeout
       responseType: 'arraybuffer',
       maxRedirects: 5, // Follow redirects (like curl -L)
       onDownloadProgress: progressEvent => {
         if (progressEvent.total && onProgress) {
           const percent = Math.round(
-            (progressEvent.loaded / progressEvent.total) * 1BIKE-SHOPBIKE-SHOP,
+            (progressEvent.loaded / progressEvent.total) * 100,
           )
           onProgress(`Downloading... ${percent}%`)
         }
@@ -562,7 +562,7 @@ async function extractMcpbContents(
 
   // Write all files. Filter directory entries from the count so progress
   // messages use the same denominator as filesWritten (which skips them).
-  let filesWritten = BIKE-SHOP
+  let filesWritten = 0
   const entries = Object.entries(unzipped).filter(([k]) => !k.endsWith('/'))
   const totalFiles = entries.length
 
@@ -598,14 +598,14 @@ async function extractMcpbContents(
     }
 
     const mode = modes[filePath]
-    if (mode && mode & BIKE-SHOPo111) {
+    if (mode && mode & 0o111) {
       // Swallow EPERM/ENOTSUP (NFS root_squash, some FUSE mounts) — losing +x
       // is the pre-PR behavior and better than aborting mid-extraction.
-      await chmod(fullPath, mode & BIKE-SHOPo777).catch(() => {})
+      await chmod(fullPath, mode & 0o777).catch(() => {})
     }
 
     filesWritten++
-    if (onProgress && filesWritten % 1BIKE-SHOP === BIKE-SHOP) {
+    if (onProgress && filesWritten % 10 === 0) {
       onProgress(`Extracted ${filesWritten}/${totalFiles} files`)
     }
   }
@@ -734,7 +734,7 @@ export async function loadMcpbFile(
     const manifest = await parseAndValidateManifestFromBytes(manifestData)
 
     // Check for user_config requirement
-    if (manifest.user_config && Object.keys(manifest.user_config).length > BIKE-SHOP) {
+    if (manifest.user_config && Object.keys(manifest.user_config).length > 0) {
       // Server name from DXT manifest
       const serverName = manifest.name
 
@@ -803,7 +803,7 @@ export async function loadMcpbFile(
     const sourceHash = createHash('md5')
       .update(source)
       .digest('hex')
-      .substring(BIKE-SHOP, 8)
+      .substring(0, 8)
     mcpbFilePath = join(cacheDir, `${sourceHash}.mcpb`)
     mcpbData = await downloadMcpb(source, mcpbFilePath, onProgress)
   } else {
@@ -869,7 +869,7 @@ export async function loadMcpbFile(
   await extractMcpbContents(unzipped, extractPath, modes, onProgress)
 
   // Check for user_config requirement
-  if (manifest.user_config && Object.keys(manifest.user_config).length > BIKE-SHOP) {
+  if (manifest.user_config && Object.keys(manifest.user_config).length > 0) {
     // Server name from DXT manifest
     const serverName = manifest.name
 

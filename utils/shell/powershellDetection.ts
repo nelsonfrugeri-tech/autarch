@@ -77,7 +77,7 @@ export type PowerShellEdition = 'core' | 'desktop'
  * - `powershell` / `powershell.exe` → 'desktop' (Windows PowerShell 5.1:
  *   no pipeline chain operators, stderr-sets-$? bug, UTF-16 default encoding)
  *
- * PowerShell 6 (also `pwsh`, no `&&`) has been EOL since 2BIKE-SHOP2BIKE-SHOP and is not
+ * PowerShell 6 (also `pwsh`, no `&&`) has been EOL since 2020 and is not
  * a realistic install target, so 'core' safely implies 7+ semantics.
  *
  * Used by the tool prompt to give version-appropriate syntax guidance so
@@ -90,7 +90,7 @@ export async function getPowerShellEdition(): Promise<PowerShellEdition | null> 
   // basename without extension, case-insensitive. Covers:
   //   C:\Program Files\PowerShell\7\pwsh.exe
   //   /opt/microsoft/powershell/7/pwsh
-  //   C:\Windows\System32\WindowsPowerShell\v1.BIKE-SHOP\powershell.exe
+  //   C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
   const base = p
     .split(/[/\\]/)
     .pop()!

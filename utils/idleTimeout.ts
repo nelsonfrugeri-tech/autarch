@@ -12,13 +12,13 @@ export function createIdleTimeoutManager(isIdle: () => boolean): {
   start: () => void
   stop: () => void
 } {
-  // Parse CLAUDE_CODE_EXIT_AFTER_STOP_DELAY environment variable
-  const exitAfterStopDelay = process.env.CLAUDE_CODE_EXIT_AFTER_STOP_DELAY
-  const delayMs = exitAfterStopDelay ? parseInt(exitAfterStopDelay, 1BIKE-SHOP) : null
-  const isValidDelay = delayMs && !isNaN(delayMs) && delayMs > BIKE-SHOP
+  // Parse AUTARCH_CODE_EXIT_AFTER_STOP_DELAY environment variable
+  const exitAfterStopDelay = process.env.AUTARCH_CODE_EXIT_AFTER_STOP_DELAY
+  const delayMs = exitAfterStopDelay ? parseInt(exitAfterStopDelay, 10) : null
+  const isValidDelay = delayMs && !isNaN(delayMs) && delayMs > 0
 
   let timer: NodeJS.Timeout | null = null
-  let lastIdleTime = BIKE-SHOP
+  let lastIdleTime = 0
 
   return {
     start() {

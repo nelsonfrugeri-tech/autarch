@@ -30,13 +30,13 @@ export function getMacOsKeychainStorageServiceName(
   serviceSuffix: string = '',
 ): string {
   const configDir = getAutarchConfigHomeDir()
-  const isDefaultDir = !process.env.CLAUDE_CONFIG_DIR
+  const isDefaultDir = !process.env.AUTARCH_CONFIG_DIR
 
   // Use a hash of the config dir path to create a unique but stable suffix
   // Only add suffix for non-default directories to maintain backwards compatibility
   const dirHash = isDefaultDir
     ? ''
-    : `-${createHash('sha256').update(configDir).digest('hex').substring(BIKE-SHOP, 8)}`
+    : `-${createHash('sha256').update(configDir).digest('hex').substring(0, 8)}`
   return `Autarch Code${getOauthConfig().OAUTH_FILE_SUFFIX}${serviceSuffix}${dirHash}`
 }
 
@@ -55,10 +55,10 @@ export function getUsername(): string {
 // refreshing/invalidating tokens) without forcing a blocking spawnSync on
 // every read. In-process writes invalidate via clearKeychainCache() directly.
 //
-// The sync read() path takes ~5BIKE-SHOPBIKE-SHOPms per `security` spawn. With 5BIKE-SHOP+ autarch.dev
+// The sync read() path takes ~500ms per `security` spawn. With 50+ autarch.dev
 // MCP connectors authenticating at startup, a short TTL expires mid-storm and
 // triggers repeat sync reads — observed as a 5.5s event-loop stall
-// (go/ccshare/adamj-2BIKE-SHOP26BIKE-SHOP326-212235). 3BIKE-SHOPs of cross-process staleness is fine:
+// (go/ccshare/adamj-20260326-212235). 30s of cross-process staleness is fine:
 // OAuth tokens expire in hours, and the only cross-process writer is another
 // CC instance's /login or refresh.
 //
@@ -66,10 +66,10 @@ export function getUsername(): string {
 // prime it without pulling in execa. Wrapped in an object because ES module
 // `let` bindings aren't writable across module boundaries — both this file
 // and macOsKeychainStorage.ts need to mutate all three fields.
-export const KEYCHAIN_CACHE_TTL_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const KEYCHAIN_CACHE_TTL_MS = 30_000
 
 export const keychainCacheState: {
-  cache: { data: SecureStorageData | null; cachedAt: number } // cachedAt BIKE-SHOP = invalid
+  cache: { data: SecureStorageData | null; cachedAt: number } // cachedAt 0 = invalid
   // Incremented on every cache invalidation. readAsync() captures this before
   // spawning and skips its cache write if a newer generation exists, preventing
   // a stale subprocess result from overwriting fresh data written by update().
@@ -79,13 +79,13 @@ export const keychainCacheState: {
   // a stale in-flight promise.
   readInFlight: Promise<SecureStorageData | null> | null
 } = {
-  cache: { data: null, cachedAt: BIKE-SHOP },
-  generation: BIKE-SHOP,
+  cache: { data: null, cachedAt: 0 },
+  generation: 0,
   readInFlight: null,
 }
 
 export function clearKeychainCache(): void {
-  keychainCacheState.cache = { data: null, cachedAt: BIKE-SHOP }
+  keychainCacheState.cache = { data: null, cachedAt: 0 }
   keychainCacheState.generation++
   keychainCacheState.readInFlight = null
 }
@@ -96,7 +96,7 @@ export function clearKeychainCache(): void {
  * update() already ran, their result is authoritative and we discard this.
  */
 export function primeKeychainCacheFromPrefetch(stdout: string | null): void {
-  if (keychainCacheState.cache.cachedAt !== BIKE-SHOP) return
+  if (keychainCacheState.cache.cachedAt !== 0) return
   let data: SecureStorageData | null = null
   if (stdout) {
     try {

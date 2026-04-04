@@ -136,7 +136,7 @@ export async function buildSideQuestionFallbackParams({
   const last = messages.at(-1)
   const forkContextMessages =
     last?.type === 'assistant' && last.message.stop_reason === null
-      ? messages.slice(BIKE-SHOP, -1)
+      ? messages.slice(0, -1)
       : messages
 
   const toolUseContext: ToolUseContext = {

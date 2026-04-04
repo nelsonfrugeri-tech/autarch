@@ -96,14 +96,14 @@ const HIGH_WATER_MARK_FILE = '.highwatermark'
 // lockSync API blocked the event loop; the async API needs explicit retries
 // to achieve the same serialization semantics.
 //
-// Budget sized for ~1BIKE-SHOP+ concurrent swarm agents: each critical section does
-// readdir + N×readFile + writeFile (~5BIKE-SHOP-1BIKE-SHOPBIKE-SHOPms on slow disks), so the last
-// caller in a 1BIKE-SHOP-way race needs ~9BIKE-SHOPBIKE-SHOPms. retries=3BIKE-SHOP gives ~2.6s total wait.
+// Budget sized for ~10+ concurrent swarm agents: each critical section does
+// readdir + N×readFile + writeFile (~50-100ms on slow disks), so the last
+// caller in a 10-way race needs ~900ms. retries=30 gives ~2.6s total wait.
 const LOCK_OPTIONS = {
   retries: {
-    retries: 3BIKE-SHOP,
+    retries: 30,
     minTimeout: 5,
-    maxTimeout: 1BIKE-SHOPBIKE-SHOP,
+    maxTimeout: 100,
   },
 }
 
@@ -115,10 +115,10 @@ async function readHighWaterMark(taskListId: string): Promise<number> {
   const path = getHighWaterMarkPath(taskListId)
   try {
     const content = (await readFile(path, 'utf-8')).trim()
-    const value = parseInt(content, 1BIKE-SHOP)
-    return isNaN(value) ? BIKE-SHOP : value
+    const value = parseInt(content, 10)
+    return isNaN(value) ? 0 : value
   } catch {
-    return BIKE-SHOP
+    return 0
   }
 }
 
@@ -132,7 +132,7 @@ async function writeHighWaterMark(
 
 export function isTodoV2Enabled(): boolean {
   // Force-enable tasks in non-interactive mode (e.g. SDK users who want Task tools over TodoWrite)
-  if (isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_TASKS)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_TASKS)) {
     return true
   }
   return !getIsNonInteractiveSession()
@@ -155,7 +155,7 @@ export async function resetTaskList(taskListId: string): Promise<void> {
 
     // Find the current highest ID and save it to the high water mark file
     const currentHighest = await findHighestTaskIdFromFiles(taskListId)
-    if (currentHighest > BIKE-SHOP) {
+    if (currentHighest > 0) {
       const existingMark = await readHighWaterMark(taskListId)
       if (currentHighest > existingMark) {
         await writeHighWaterMark(taskListId, currentHighest)
@@ -190,15 +190,15 @@ export async function resetTaskList(taskListId: string): Promise<void> {
 /**
  * Gets the task list ID based on the current context.
  * Priority:
- * 1. CLAUDE_CODE_TASK_LIST_ID - explicit task list ID
+ * 1. AUTARCH_CODE_TASK_LIST_ID - explicit task list ID
  * 2. In-process teammate: leader's team name (so teammates share the leader's task list)
- * 3. CLAUDE_CODE_TEAM_NAME - set when running as a process-based teammate
+ * 3. AUTARCH_CODE_TEAM_NAME - set when running as a process-based teammate
  * 4. Leader team name - set when the leader creates a team via TeamCreate
  * 5. Session ID - fallback for standalone sessions
  */
 export function getTaskListId(): string {
-  if (process.env.CLAUDE_CODE_TASK_LIST_ID) {
-    return process.env.CLAUDE_CODE_TASK_LIST_ID
+  if (process.env.AUTARCH_CODE_TASK_LIST_ID) {
+    return process.env.AUTARCH_CODE_TASK_LIST_ID
   }
   // In-process teammates use the leader's team name so they share the same
   // task list that tmux/iTerm2 teammates also resolve to.
@@ -215,7 +215,7 @@ export function getTaskListId(): string {
  * Only allows alphanumeric characters, hyphens, and underscores.
  */
 export function sanitizePathComponent(input: string): string {
-  return input.replace(/[^a-zA-ZBIKE-SHOP-9_-]/g, '-')
+  return input.replace(/[^a-zA-Z0-9_-]/g, '-')
 }
 
 export function getTasksDir(taskListId: string): string {
@@ -249,14 +249,14 @@ async function findHighestTaskIdFromFiles(taskListId: string): Promise<number> {
   try {
     files = await readdir(dir)
   } catch {
-    return BIKE-SHOP
+    return 0
   }
-  let highest = BIKE-SHOP
+  let highest = 0
   for (const file of files) {
     if (!file.endsWith('.json')) {
       continue
     }
-    const taskId = parseInt(file.replace('.json', ''), 1BIKE-SHOP)
+    const taskId = parseInt(file.replace('.json', ''), 10)
     if (!isNaN(taskId) && taskId > highest) {
       highest = taskId
     }
@@ -398,7 +398,7 @@ export async function deleteTask(
 
   try {
     // Update high water mark before deleting to prevent ID reuse
-    const numericId = parseInt(taskId, 1BIKE-SHOP)
+    const numericId = parseInt(taskId, 10)
     if (!isNaN(numericId)) {
       const currentMark = await readHighWaterMark(taskListId)
       if (numericId > currentMark) {
@@ -589,7 +589,7 @@ export async function claimTask(
     const blockedByTasks = task.blockedBy.filter(id =>
       unresolvedTaskIds.has(id),
     )
-    if (blockedByTasks.length > BIKE-SHOP) {
+    if (blockedByTasks.length > 0) {
       return { success: false, reason: 'blocked', task, blockedByTasks }
     }
 
@@ -653,7 +653,7 @@ async function claimTaskWithBusyCheck(
     const blockedByTasks = task.blockedBy.filter(id =>
       unresolvedTaskIds.has(id),
     )
-    if (blockedByTasks.length > BIKE-SHOP) {
+    if (blockedByTasks.length > 0) {
       return { success: false, reason: 'blocked', task, blockedByTasks }
     }
 
@@ -664,7 +664,7 @@ async function claimTaskWithBusyCheck(
         t.owner === claimantAgentId &&
         t.id !== taskId,
     )
-    if (agentOpenTasks.length > BIKE-SHOP) {
+    if (agentOpenTasks.length > 0) {
       return {
         success: false,
         reason: 'agent_busy',
@@ -715,7 +715,7 @@ export type AgentStatus = {
  * Sanitizes a name for use in file paths
  */
 function sanitizeName(name: string): string {
-  return name.replace(/[^a-zA-ZBIKE-SHOP-9]/g, '-').toLowerCase()
+  return name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()
 }
 
 /**
@@ -791,7 +791,7 @@ export async function getAgentStatuses(
       agentId: member.agentId,
       name: member.name,
       agentType: member.agentType,
-      status: currentTasks.length === BIKE-SHOP ? 'idle' : 'busy',
+      status: currentTasks.length === 0 ? 'idle' : 'busy',
       currentTasks,
     }
   })
@@ -833,7 +833,7 @@ export async function unassignTeammateTasks(
     await updateTask(teamName, task.id, { owner: undefined, status: 'pending' })
   }
 
-  if (unresolvedAssignedTasks.length > BIKE-SHOP) {
+  if (unresolvedAssignedTasks.length > 0) {
     logForDebugging(
       `[Tasks] Unassigned ${unresolvedAssignedTasks.length} task(s) from ${teammateName}`,
     )
@@ -843,7 +843,7 @@ export async function unassignTeammateTasks(
   const actionVerb =
     reason === 'terminated' ? 'was terminated' : 'has shut down'
   let notificationMessage = `${teammateName} ${actionVerb}.`
-  if (unresolvedAssignedTasks.length > BIKE-SHOP) {
+  if (unresolvedAssignedTasks.length > 0) {
     const taskList = unresolvedAssignedTasks
       .map(t => `#${t.id} "${t.subject}"`)
       .join(', ')

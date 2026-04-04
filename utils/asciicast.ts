@@ -12,12 +12,12 @@ import { jsonStringify } from './slowOperations.js'
 // Mutable recording state — filePath is updated when session ID changes (e.g., --resume)
 const recordingState: { filePath: string | null; timestamp: number } = {
   filePath: null,
-  timestamp: BIKE-SHOP,
+  timestamp: 0,
 }
 
 /**
  * Get the asciicast recording file path.
- * For ants with CLAUDE_CODE_TERMINAL_RECORDING=1: returns a path.
+ * For ants with AUTARCH_CODE_TERMINAL_RECORDING=1: returns a path.
  * Otherwise: returns null.
  * The path is computed once and cached in recordingState.
  */
@@ -28,7 +28,7 @@ export function getRecordFilePath(): string | null {
   if (process.env.USER_TYPE !== 'ant') {
     return null
   }
-  if (!isEnvTruthy(process.env.CLAUDE_CODE_TERMINAL_RECORDING)) {
+  if (!isEnvTruthy(process.env.AUTARCH_CODE_TERMINAL_RECORDING)) {
     return null
   }
   // Record alongside the transcript.
@@ -45,7 +45,7 @@ export function getRecordFilePath(): string | null {
 
 export function _resetRecordingStateForTesting(): void {
   recordingState.filePath = null
-  recordingState.timestamp = BIKE-SHOP
+  recordingState.timestamp = 0
 }
 
 /**
@@ -60,7 +60,7 @@ export function getSessionRecordingPaths(): string[] {
     // eslint-disable-next-line custom-rules/no-sync-fs -- called during /share before upload, not in hot path
     const entries = getFsImplementation().readdirSync(projectDir)
     const names = (
-      typeof entries[BIKE-SHOP] === 'string'
+      typeof entries[0] === 'string'
         ? entries
         : (entries as { name: string }[]).map(e => e.name)
     ) as string[]
@@ -81,7 +81,7 @@ export function getSessionRecordingPaths(): string[] {
  */
 export async function renameRecordingForSession(): Promise<void> {
   const oldPath = recordingState.filePath
-  if (!oldPath || recordingState.timestamp === BIKE-SHOP) {
+  if (!oldPath || recordingState.timestamp === 0) {
     return
   }
   const projectsDir = join(getAutarchConfigHomeDir(), 'projects')
@@ -118,7 +118,7 @@ let recorder: AsciicastRecorder | null = null
 function getTerminalSize(): { cols: number; rows: number } {
   // Direct access to stdout dimensions — not in a React component
   // eslint-disable-next-line custom-rules/prefer-use-terminal-size
-  const cols = process.stdout.columns || 8BIKE-SHOP
+  const cols = process.stdout.columns || 80
   // eslint-disable-next-line custom-rules/prefer-use-terminal-size
   const rows = process.stdout.rows || 24
   return { cols, rows }
@@ -151,7 +151,7 @@ export function installAsciicastRecorder(): void {
     version: 2,
     width: cols,
     height: rows,
-    timestamp: Math.floor(Date.now() / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+    timestamp: Math.floor(Date.now() / 1000),
     env: {
       SHELL: process.env.SHELL || '',
       TERM: process.env.TERM || '',
@@ -165,7 +165,7 @@ export function installAsciicastRecorder(): void {
     // Directory may already exist
   }
   // eslint-disable-next-line custom-rules/no-sync-fs -- one-time init before Ink mounts
-  getFsImplementation().appendFileSync(filePath, header + '\n', { mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP })
+  getFsImplementation().appendFileSync(filePath, header + '\n', { mode: 0o600 })
 
   let pendingWrite: Promise<void> = Promise.resolve()
 
@@ -182,9 +182,9 @@ export function installAsciicastRecorder(): void {
           // Silently ignore write errors — don't break the session
         })
     },
-    flushIntervalMs: 5BIKE-SHOPBIKE-SHOP,
-    maxBufferSize: 5BIKE-SHOP,
-    maxBufferBytes: 1BIKE-SHOP * 1BIKE-SHOP24 * 1BIKE-SHOP24, // 1BIKE-SHOPMB
+    flushIntervalMs: 500,
+    maxBufferSize: 50,
+    maxBufferBytes: 10 * 1024 * 1024, // 10MB
   })
 
   // Wrap process.stdout.write to capture output
@@ -197,7 +197,7 @@ export function installAsciicastRecorder(): void {
     cb?: (err?: Error) => void,
   ): boolean {
     // Record the output event
-    const elapsed = (performance.now() - startTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const elapsed = (performance.now() - startTime) / 1000
     const text =
       typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf-8')
     writer.write(jsonStringify([elapsed, 'o', text]) + '\n')
@@ -211,7 +211,7 @@ export function installAsciicastRecorder(): void {
 
   // Handle terminal resize events
   function onResize(): void {
-    const elapsed = (performance.now() - startTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const elapsed = (performance.now() - startTime) / 1000
     const { cols: newCols, rows: newRows } = getTerminalSize()
     writer.write(jsonStringify([elapsed, 'r', `${newCols}x${newRows}`]) + '\n')
   }

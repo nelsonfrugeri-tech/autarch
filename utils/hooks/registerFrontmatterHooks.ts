@@ -22,15 +22,15 @@ export function registerFrontmatterHooks(
   sourceName: string,
   isAgent: boolean = false,
 ): void {
-  if (!hooks || Object.keys(hooks).length === BIKE-SHOP) {
+  if (!hooks || Object.keys(hooks).length === 0) {
     return
   }
 
-  let hookCount = BIKE-SHOP
+  let hookCount = 0
 
   for (const event of HOOK_EVENTS) {
     const matchers = hooks[event]
-    if (!matchers || matchers.length === BIKE-SHOP) {
+    if (!matchers || matchers.length === 0) {
       continue
     }
 
@@ -48,7 +48,7 @@ export function registerFrontmatterHooks(
       const matcher = matcherConfig.matcher ?? ''
       const hooksArray = matcherConfig.hooks
 
-      if (!hooksArray || hooksArray.length === BIKE-SHOP) {
+      if (!hooksArray || hooksArray.length === 0) {
         continue
       }
 
@@ -59,7 +59,7 @@ export function registerFrontmatterHooks(
     }
   }
 
-  if (hookCount > BIKE-SHOP) {
+  if (hookCount > 0) {
     logForDebugging(
       `Registered ${hookCount} frontmatter hook(s) from ${sourceName} for session ${sessionId}`,
     )

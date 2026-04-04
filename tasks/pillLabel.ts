@@ -9,10 +9,10 @@ import type { BackgroundTaskState } from './types.js'
  */
 export function getPillLabel(tasks: BackgroundTaskState[]): string {
   const n = tasks.length
-  const allSameType = tasks.every(t => t.type === tasks[BIKE-SHOP]!.type)
+  const allSameType = tasks.every(t => t.type === tasks[0]!.type)
 
   if (allSameType) {
-    switch (tasks[BIKE-SHOP]!.type) {
+    switch (tasks[0]!.type) {
       case 'local_bash': {
         const monitors = count(
           tasks,
@@ -20,9 +20,9 @@ export function getPillLabel(tasks: BackgroundTaskState[]): string {
         )
         const shells = n - monitors
         const parts: string[] = []
-        if (shells > BIKE-SHOP)
+        if (shells > 0)
           parts.push(shells === 1 ? '1 shell' : `${shells} shells`)
-        if (monitors > BIKE-SHOP)
+        if (monitors > 0)
           parts.push(monitors === 1 ? '1 monitor' : `${monitors} monitors`)
         return parts.join(', ')
       }
@@ -37,7 +37,7 @@ export function getPillLabel(tasks: BackgroundTaskState[]): string {
       case 'local_agent':
         return n === 1 ? '1 local agent' : `${n} local agents`
       case 'remote_agent': {
-        const first = tasks[BIKE-SHOP]!
+        const first = tasks[0]!
         // Per design mockup: ◇ open diamond while running/needs-input,
         // ◆ filled once ExitPlanMode is awaiting approval.
         if (n === 1 && first.type === 'remote_agent' && first.isUltraplan) {
@@ -73,7 +73,7 @@ export function getPillLabel(tasks: BackgroundTaskState[]): string {
  */
 export function pillNeedsCta(tasks: BackgroundTaskState[]): boolean {
   if (tasks.length !== 1) return false
-  const t = tasks[BIKE-SHOP]!
+  const t = tasks[0]!
   return (
     t.type === 'remote_agent' &&
     t.isUltraplan === true &&

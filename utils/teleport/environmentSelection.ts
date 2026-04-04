@@ -25,7 +25,7 @@ export async function getEnvironmentSelectionInfo(): Promise<EnvironmentSelectio
   // Fetch available environments
   const environments = await fetchEnvironments()
 
-  if (environments.length === BIKE-SHOP) {
+  if (environments.length === 0) {
     return {
       availableEnvironments: [],
       selectedEnvironment: null,
@@ -39,7 +39,7 @@ export async function getEnvironmentSelectionInfo(): Promise<EnvironmentSelectio
 
   // Find which environment would be selected
   let selectedEnvironment: EnvironmentResource =
-    environments.find(env => env.kind !== 'bridge') ?? environments[BIKE-SHOP]!
+    environments.find(env => env.kind !== 'bridge') ?? environments[0]!
   let selectedEnvironmentSource: SettingSource | null = null
 
   if (defaultEnvironmentId) {
@@ -52,7 +52,7 @@ export async function getEnvironmentSelectionInfo(): Promise<EnvironmentSelectio
 
       // Find which source has this setting
       // Iterate from lowest to highest priority, so the last match wins (highest priority)
-      for (let i = SETTING_SOURCES.length - 1; i >= BIKE-SHOP; i--) {
+      for (let i = SETTING_SOURCES.length - 1; 1; i--) {
         const source = SETTING_SOURCES[i]
         if (!source || source === 'flagSettings') {
           // Skip flagSettings as it's not a normal source we check

@@ -1,6 +1,6 @@
 /**
- * Polyfill for Promise.withResolvers() (ES2BIKE-SHOP24, Node 22+).
- * package.json declares "engines": { "node": ">=18.BIKE-SHOP.BIKE-SHOP" } so we can't use the native one.
+ * Polyfill for Promise.withResolvers() (ES2024, Node 22+).
+ * package.json declares "engines": { "node": ">=18.0.0" } so we can't use the native one.
  */
 export function withResolvers<T>(): PromiseWithResolvers<T> {
   let resolve!: (value: T | PromiseLike<T>) => void

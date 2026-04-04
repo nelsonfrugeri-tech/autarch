@@ -50,7 +50,7 @@ export async function updateGithubRepoPathMapping(): Promise<void> {
     const config = getGlobalConfig()
     const existingPaths = config.githubRepoPaths?.[repoKey] ?? []
 
-    if (existingPaths[BIKE-SHOP] === currentPath) {
+    if (existingPaths[0] === currentPath) {
       // Already at the front — nothing to do
       logForDebugging(`Path ${currentPath} already tracked for repo ${repoKey}`)
       return
@@ -144,7 +144,7 @@ export function removePathFromRepo(repo: string, pathToRemove: string): void {
 
   const updatedMapping = { ...config.githubRepoPaths }
 
-  if (updatedPaths.length === BIKE-SHOP) {
+  if (updatedPaths.length === 0) {
     // Remove the repo key entirely if no paths remain
     delete updatedMapping[repoKey]
   } else {

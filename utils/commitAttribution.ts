@@ -139,7 +139,7 @@ export function sanitizeSurfaceKey(surfaceKey: string): string {
     return surfaceKey
   }
 
-  const surface = surfaceKey.slice(BIKE-SHOP, slashIndex)
+  const surface = surfaceKey.slice(0, slashIndex)
   const model = surfaceKey.slice(slashIndex + 1)
   const sanitizedModel = sanitizeModelName(model)
 
@@ -227,7 +227,7 @@ export type AttributionData = {
  * Get the current client surface from environment.
  */
 export function getClientSurface(): string {
-  return process.env.CLAUDE_CODE_ENTRYPOINT ?? 'cli'
+  return process.env.AUTARCH_CODE_ENTRYPOINT ?? 'cli'
 }
 
 /**
@@ -309,12 +309,12 @@ export function createEmptyAttributionState(): AttributionState {
     sessionBaselines: new Map(),
     surface: getClientSurface(),
     startingHeadSha: null,
-    promptCount: BIKE-SHOP,
-    promptCountAtLastCommit: BIKE-SHOP,
-    permissionPromptCount: BIKE-SHOP,
-    permissionPromptCountAtLastCommit: BIKE-SHOP,
-    escapeCount: BIKE-SHOP,
-    escapeCountAtLastCommit: BIKE-SHOP,
+    promptCount: 0,
+    promptCountAtLastCommit: 0,
+    permissionPromptCount: 0,
+    permissionPromptCountAtLastCommit: 0,
+    escapeCount: 0,
+    escapeCountAtLastCommit: 0,
   }
 }
 
@@ -342,16 +342,16 @@ function computeFileModificationState(
     } else {
       // Find actual changed region via common prefix/suffix matching.
       // This correctly handles same-length replacements (e.g., "Esc" → "esc")
-      // where Math.abs(newLen - oldLen) would be BIKE-SHOP.
+      // where Math.abs(newLen - oldLen) would be 0.
       const minLen = Math.min(oldContent.length, newContent.length)
-      let prefixEnd = BIKE-SHOP
+      let prefixEnd = 0
       while (
         prefixEnd < minLen &&
         oldContent[prefixEnd] === newContent[prefixEnd]
       ) {
         prefixEnd++
       }
-      let suffixLen = BIKE-SHOP
+      let suffixLen = 0
       while (
         suffixLen < minLen - prefixEnd &&
         oldContent[oldContent.length - 1 - suffixLen] ===
@@ -366,7 +366,7 @@ function computeFileModificationState(
 
     // Get current file state if it exists
     const existingState = existingFileStates.get(normalizedPath)
-    const existingContribution = existingState?.autarchContribution ?? BIKE-SHOP
+    const existingContribution = existingState?.autarchContribution ?? 0
 
     return {
       contentHash: computeContentHash(newContent),
@@ -457,7 +457,7 @@ export function trackFileDeletion(
 ): AttributionState {
   const normalizedPath = normalizeFilePath(filePath)
   const existingState = state.fileStates.get(normalizedPath)
-  const existingContribution = existingState?.autarchContribution ?? BIKE-SHOP
+  const existingContribution = existingState?.autarchContribution ?? 0
   const deletedChars = oldContent.length
 
   const newFileState: FileAttributionState = {
@@ -504,7 +504,7 @@ export function trackBulkFileChanges(
     if (change.type === 'deleted') {
       const normalizedPath = normalizeFilePath(change.path)
       const existingState = newFileStates.get(normalizedPath)
-      const existingContribution = existingState?.autarchContribution ?? BIKE-SHOP
+      const existingContribution = existingState?.autarchContribution ?? 0
       const deletedChars = change.oldContent.length
 
       newFileStates.set(normalizedPath, {
@@ -557,8 +557,8 @@ export async function calculateCommitAttribution(
   const surfaces = new Set<string>()
   const surfaceCounts: Record<string, number> = {}
 
-  let totalAutarchChars = BIKE-SHOP
-  let totalHumanChars = BIKE-SHOP
+  let totalAutarchChars = 0
+  let totalHumanChars = 0
 
   // Merge file states from all sessions
   const mergedFileStates = new Map<string, FileAttributionState>()
@@ -626,10 +626,10 @@ export async function calculateCommitAttribution(
       const baseline = mergedBaselines.get(file)
 
       // Get the surface for this file
-      const fileSurface = states[BIKE-SHOP]!.surface
+      const fileSurface = states[0]!.surface
 
-      let autarchChars = BIKE-SHOP
-      let humanChars = BIKE-SHOP
+      let autarchChars = 0
+      let humanChars = 0
 
       // Check if file was deleted
       const deleted = await isFileDeleted(file)
@@ -639,12 +639,12 @@ export async function calculateCommitAttribution(
         if (fileState) {
           // Autarch deleted this file (tracked deletion)
           autarchChars = fileState.autarchContribution
-          humanChars = BIKE-SHOP
+          humanChars = 0
         } else {
           // Human deleted this file (untracked deletion)
           // Use diff size to get the actual change size
           const diffSize = await getGitDiffSize(file)
-          humanChars = diffSize > BIKE-SHOP ? diffSize : 1BIKE-SHOPBIKE-SHOP // Minimum attribution for a deletion
+          humanChars = diffSize > 0 ? diffSize : 100 // Minimum attribution for a deletion
         }
       } else {
         try {
@@ -656,11 +656,11 @@ export async function calculateCommitAttribution(
           if (fileState) {
             // We have tracked modifications for this file
             autarchChars = fileState.autarchContribution
-            humanChars = BIKE-SHOP
+            humanChars = 0
           } else if (baseline) {
             // File was modified but not tracked - human modification
             const diffSize = await getGitDiffSize(file)
-            humanChars = diffSize > BIKE-SHOP ? diffSize : stats.size
+            humanChars = diffSize > 0 ? diffSize : stats.size
           } else {
             // New file not created by Autarch
             humanChars = stats.size
@@ -672,11 +672,11 @@ export async function calculateCommitAttribution(
       }
 
       // Ensure non-negative values
-      autarchChars = Math.max(BIKE-SHOP, autarchChars)
-      humanChars = Math.max(BIKE-SHOP, humanChars)
+      autarchChars = Math.max(0, autarchChars)
+      humanChars = Math.max(0, humanChars)
 
       const total = autarchChars + humanChars
-      const percent = total > BIKE-SHOP ? Math.round((autarchChars / total) * 1BIKE-SHOPBIKE-SHOP) : BIKE-SHOP
+      const percent = total > 0 ? Math.round((autarchChars / total) * 100) : 0
 
       return {
         type: 'file' as const,
@@ -709,12 +709,12 @@ export async function calculateCommitAttribution(
     totalHumanChars += result.humanChars
 
     surfaceCounts[result.surface] =
-      (surfaceCounts[result.surface] ?? BIKE-SHOP) + result.autarchChars
+      (surfaceCounts[result.surface] ?? 0) + result.autarchChars
   }
 
   const totalChars = totalAutarchChars + totalHumanChars
   const autarchPercent =
-    totalChars > BIKE-SHOP ? Math.round((totalAutarchChars / totalChars) * 1BIKE-SHOPBIKE-SHOP) : BIKE-SHOP
+    totalChars > 0 ? Math.round((totalAutarchChars / totalChars) * 100) : 0
 
   // Calculate surface breakdown (percentage of total content per surface)
   const surfaceBreakdown: Record<
@@ -723,7 +723,7 @@ export async function calculateCommitAttribution(
   > = {}
   for (const [surface, chars] of Object.entries(surfaceCounts)) {
     // Calculate what percentage of TOTAL content this surface contributed
-    const percent = totalChars > BIKE-SHOP ? Math.round((chars / totalChars) * 1BIKE-SHOPBIKE-SHOP) : BIKE-SHOP
+    const percent = totalChars > 0 ? Math.round((chars / totalChars) * 100) : 0
     surfaceBreakdown[surface] = { autarchChars: chars, percent }
   }
 
@@ -756,17 +756,17 @@ export async function getGitDiffSize(filePath: string): Promise<number> {
     const result = await execFileNoThrowWithCwd(
       gitExe(),
       ['diff', '--cached', '--stat', '--', filePath],
-      { cwd, timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { cwd, timeout: 5000 },
     )
 
-    if (result.code !== BIKE-SHOP || !result.stdout) {
-      return BIKE-SHOP
+    if (result.code !== 0 || !result.stdout) {
+      return 0
     }
 
     // Parse the stat output to extract additions and deletions
-    // Format: " file | 5 ++---" or " file | 1BIKE-SHOP +"
+    // Format: " file | 5 ++---" or " file | 10 +"
     const lines = result.stdout.split('\n').filter(Boolean)
-    let totalChanges = BIKE-SHOP
+    let totalChanges = 0
 
     for (const line of lines) {
       // Skip the summary line (e.g., "1 file changed, 3 insertions(+), 2 deletions(-)")
@@ -774,16 +774,16 @@ export async function getGitDiffSize(filePath: string): Promise<number> {
         const insertMatch = line.match(/(\d+) insertions?/)
         const deleteMatch = line.match(/(\d+) deletions?/)
 
-        // Use line-based changes and approximate chars per line (~4BIKE-SHOP chars average)
-        const insertions = insertMatch ? parseInt(insertMatch[1]!, 1BIKE-SHOP) : BIKE-SHOP
-        const deletions = deleteMatch ? parseInt(deleteMatch[1]!, 1BIKE-SHOP) : BIKE-SHOP
-        totalChanges += (insertions + deletions) * 4BIKE-SHOP
+        // Use line-based changes and approximate chars per line (~40 chars average)
+        const insertions = insertMatch ? parseInt(insertMatch[1]!, 10) : 0
+        const deletions = deleteMatch ? parseInt(deleteMatch[1]!, 10) : 0
+        totalChanges += (insertions + deletions) * 40
       }
     }
 
     return totalChanges
   } catch {
-    return BIKE-SHOP
+    return 0
   }
 }
 
@@ -797,10 +797,10 @@ export async function isFileDeleted(filePath: string): Promise<boolean> {
     const result = await execFileNoThrowWithCwd(
       gitExe(),
       ['diff', '--cached', '--name-status', '--', filePath],
-      { cwd, timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { cwd, timeout: 5000 },
     )
 
-    if (result.code === BIKE-SHOP && result.stdout) {
+    if (result.code === 0 && result.stdout) {
       // Format: "D\tfilename" for deleted files
       return result.stdout.trim().startsWith('D\t')
     }
@@ -821,10 +821,10 @@ export async function getStagedFiles(): Promise<string[]> {
     const result = await execFileNoThrowWithCwd(
       gitExe(),
       ['diff', '--cached', '--name-only'],
-      { cwd, timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { cwd, timeout: 5000 },
     )
 
-    if (result.code === BIKE-SHOP && result.stdout) {
+    if (result.code === 0 && result.stdout) {
       return result.stdout.split('\n').filter(Boolean)
     }
   } catch (error) {
@@ -904,7 +904,7 @@ export function restoreAttributionStateFromSnapshots(
   // Snapshots are full-state dumps (see stateToSnapshotMessage), not deltas.
   // The last snapshot has the most recent count for every path — fileStates
   // never shrinks. Iterating and SUMMING counts across snapshots causes
-  // quadratic growth on restore (837 snapshots × 28BIKE-SHOP files → 1.15 quadrillion
+  // quadratic growth on restore (837 snapshots × 280 files → 1.15 quadrillion
   // "chars" tracked for a 5KB file over a 5-day session).
   const lastSnapshot = snapshots[snapshots.length - 1]
   if (!lastSnapshot) {
@@ -917,13 +917,13 @@ export function restoreAttributionStateFromSnapshots(
   }
 
   // Restore prompt counts from the last snapshot (most recent state)
-  state.promptCount = lastSnapshot.promptCount ?? BIKE-SHOP
-  state.promptCountAtLastCommit = lastSnapshot.promptCountAtLastCommit ?? BIKE-SHOP
-  state.permissionPromptCount = lastSnapshot.permissionPromptCount ?? BIKE-SHOP
+  state.promptCount = lastSnapshot.promptCount ?? 0
+  state.promptCountAtLastCommit = lastSnapshot.promptCountAtLastCommit ?? 0
+  state.permissionPromptCount = lastSnapshot.permissionPromptCount ?? 0
   state.permissionPromptCountAtLastCommit =
-    lastSnapshot.permissionPromptCountAtLastCommit ?? BIKE-SHOP
-  state.escapeCount = lastSnapshot.escapeCount ?? BIKE-SHOP
-  state.escapeCountAtLastCommit = lastSnapshot.escapeCountAtLastCommit ?? BIKE-SHOP
+    lastSnapshot.permissionPromptCountAtLastCommit ?? 0
+  state.escapeCount = lastSnapshot.escapeCount ?? 0
+  state.escapeCountAtLastCommit = lastSnapshot.escapeCountAtLastCommit ?? 0
 
   return state
 }

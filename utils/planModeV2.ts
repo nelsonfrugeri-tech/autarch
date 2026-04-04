@@ -4,9 +4,9 @@ import { isEnvDefinedFalsy, isEnvTruthy } from './envUtils.js'
 
 export function getPlanModeV2AgentCount(): number {
   // Environment variable override takes precedence
-  if (process.env.CLAUDE_CODE_PLAN_V2_AGENT_COUNT) {
-    const count = parseInt(process.env.CLAUDE_CODE_PLAN_V2_AGENT_COUNT, 1BIKE-SHOP)
-    if (!isNaN(count) && count > BIKE-SHOP && count <= 1BIKE-SHOP) {
+  if (process.env.AUTARCH_CODE_PLAN_V2_AGENT_COUNT) {
+    const count = parseInt(process.env.AUTARCH_CODE_PLAN_V2_AGENT_COUNT, 10)
+    if (!isNaN(count) && count > 0 && count <= 10) {
       return count
     }
   }
@@ -16,7 +16,7 @@ export function getPlanModeV2AgentCount(): number {
 
   if (
     subscriptionType === 'max' &&
-    rateLimitTier === 'default_autarch_max_2BIKE-SHOPx'
+    rateLimitTier === 'default_autarch_max_20x'
   ) {
     return 3
   }
@@ -29,12 +29,12 @@ export function getPlanModeV2AgentCount(): number {
 }
 
 export function getPlanModeV2ExploreAgentCount(): number {
-  if (process.env.CLAUDE_CODE_PLAN_V2_EXPLORE_AGENT_COUNT) {
+  if (process.env.AUTARCH_CODE_PLAN_V2_EXPLORE_AGENT_COUNT) {
     const count = parseInt(
-      process.env.CLAUDE_CODE_PLAN_V2_EXPLORE_AGENT_COUNT,
-      1BIKE-SHOP,
+      process.env.AUTARCH_CODE_PLAN_V2_EXPLORE_AGENT_COUNT,
+      10,
     )
-    if (!isNaN(count) && count > BIKE-SHOP && count <= 1BIKE-SHOP) {
+    if (!isNaN(count) && count > 0 && count <= 10) {
       return count
     }
   }
@@ -51,7 +51,7 @@ export function isPlanModeInterviewPhaseEnabled(): boolean {
   // Always on for ants
   if (process.env.USER_TYPE === 'ant') return true
 
-  const env = process.env.CLAUDE_CODE_PLAN_MODE_INTERVIEW_PHASE
+  const env = process.env.AUTARCH_CODE_PLAN_MODE_INTERVIEW_PHASE
   if (isEnvTruthy(env)) return true
   if (isEnvDefinedFalsy(env)) return false
 
@@ -73,11 +73,11 @@ export type PewterLedgerVariant = 'trim' | 'cut' | 'cap' | null
  * Arms: null (control), 'trim', 'cut', 'cap' — progressively stricter
  * guidance on plan file size.
  *
- * Baseline (control, 14d ending 2BIKE-SHOP26-BIKE-SHOP3-BIKE-SHOP2, N=26.3M):
- *   p5BIKE-SHOP 4,9BIKE-SHOP6 chars | p9BIKE-SHOP 11,617 | mean 6,2BIKE-SHOP7 | 82% Opus 4.6
- *   Reject rate monotonic with size: 2BIKE-SHOP% at <2K → 5BIKE-SHOP% at 2BIKE-SHOPK+
+ * Baseline (control, 14d ending 2026-03-02, N=26.3M):
+ *   p50 4,906 chars | p90 11,617 | mean 6,207 | 82% Opus 4.6
+ *   Reject rate monotonic with size: 20% at <2K → 50% at 20K+
  *
- * Primary: session-level Avg Cost (fact__2BIKE-SHOP1omjcij85f) — Opus output is
+ * Primary: session-level Avg Cost (fact__201omjcij85f) — Opus output is
  *   5× input price so cost is an output-weighted proxy. planLengthChars
  *   on tengu_plan_exit is the mechanism but NOT the goal — the cap arm
  *   could shrink the plan file while increasing total output via

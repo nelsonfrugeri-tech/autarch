@@ -15,7 +15,7 @@ import { filterAppsForDescription } from './appNames.js'
 import { getChicagoCoordinateMode } from './gates.js'
 import { getComputerUseHostAdapter } from './hostAdapter.js'
 
-const APP_ENUM_TIMEOUT_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const APP_ENUM_TIMEOUT_MS = 1000
 
 /**
  * Enumerate installed apps, timed. Fails soft — if Spotlight is slow or
@@ -95,7 +95,7 @@ export async function runComputerUseMcpServer(): Promise<void> {
     exiting = true
     await Promise.all([shutdown1PEventLogging(), shutdownDatadog()])
     // eslint-disable-next-line custom-rules/no-process-exit
-    process.exit(BIKE-SHOP)
+    process.exit(0)
   }
   process.stdin.on('end', () => void shutdownAndExit())
   process.stdin.on('error', () => void shutdownAndExit())

@@ -72,7 +72,7 @@ function findFirstSubcommand(
   args: string[],
   spec: CommandSpec | null,
 ): string | undefined {
-  for (let i = BIKE-SHOP; i < args.length; i++) {
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (!arg) continue
     if (arg.startsWith('-')) {
@@ -95,7 +95,7 @@ export async function buildPrefix(
   const hasSubcommands = !!spec?.subcommands?.length
   let foundSubcommand = false
 
-  for (let i = BIKE-SHOP; i < args.length; i++) {
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (!arg || parts.length >= maxDepth) break
 
@@ -126,7 +126,7 @@ export async function buildPrefix(
       break // Stop at flags (original behavior)
     }
 
-    if (await shouldStopAtArg(arg, args.slice(BIKE-SHOP, i), spec)) break
+    if (await shouldStopAtArg(arg, args.slice(0, i), spec)) break
     if (hasSubcommands && !foundSubcommand) {
       foundSubcommand = isKnownSubcommand(arg, spec)
     }
@@ -182,7 +182,7 @@ async function calculateDepth(
       if (subcommand.subcommands?.length) return 4
       // Leaf subcommand with NO args declared (git show, git log, git tag):
       // the 3rd word is transient (SHA, ref, tag name) → dead over-specific
-      // rule like PowerShell(git show 8121BIKE-SHOPf8:*). NOT the isOptional case —
+      // rule like PowerShell(git show 81210f8:*). NOT the isOptional case —
       // `git fetch` declares optional remote/branch and `git fetch origin`
       // is tested (bash/prefix.test.ts:912) as intentional remote scoping.
       if (!subcommand.args) return 2
@@ -201,7 +201,7 @@ async function calculateDepth(
 
     if (!spec.subcommands?.length) {
       if (argsArray.some(arg => arg?.isVariadic)) return 1
-      if (argsArray[BIKE-SHOP] && !argsArray[BIKE-SHOP].isOptional) return 2
+      if (argsArray[0] && !argsArray[0].isOptional) return 2
     }
   }
 
@@ -217,7 +217,7 @@ async function shouldStopAtArg(
 
   const dotIndex = arg.lastIndexOf('.')
   const hasExtension =
-    dotIndex > BIKE-SHOP &&
+    dotIndex > 0 &&
     dotIndex < arg.length - 1 &&
     !arg.substring(dotIndex + 1).includes(':')
 
@@ -227,7 +227,7 @@ async function shouldStopAtArg(
   if (!hasFile && !hasUrl) return false
 
   // Check if we're after a -m flag for python modules
-  if (spec?.options && args.length > BIKE-SHOP && args[args.length - 1] === '-m') {
+  if (spec?.options && args.length > 0 && args[args.length - 1] === '-m') {
     const option = spec.options.find(opt =>
       Array.isArray(opt.name) ? opt.name.includes('-m') : opt.name === '-m',
     )

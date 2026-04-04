@@ -45,7 +45,7 @@ export type SideQueryOptions = {
   tool_choice?: ToolChoice
   /** Optional JSON output format for structured responses */
   output_format?: BetaJSONOutputFormat
-  /** Max tokens (default: 1BIKE-SHOP24) */
+  /** Max tokens (default: 1024) */
   max_tokens?: number
   /** Max retries (default: 2) */
   maxRetries?: number
@@ -112,7 +112,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
     tools,
     tool_choice,
     output_format,
-    max_tokens = 1BIKE-SHOP24,
+    max_tokens = 1024,
     maxRetries = 2,
     signal,
     skipSystemPromptPrefix,
@@ -191,7 +191,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
       ...(temperature !== undefined && { temperature }),
       ...(stop_sequences && { stop_sequences }),
       ...(thinkingConfig && { thinking: thinkingConfig }),
-      ...(betas.length > BIKE-SHOP && { betas }),
+      ...(betas.length > 0 && { betas }),
       metadata: getAPIMetadata(),
     },
     { signal },
@@ -210,8 +210,8 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
       normalizedModel as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
-    cachedInputTokens: response.usage.cache_read_input_tokens ?? BIKE-SHOP,
-    uncachedInputTokens: response.usage.cache_creation_input_tokens ?? BIKE-SHOP,
+    cachedInputTokens: response.usage.cache_read_input_tokens ?? 0,
+    uncachedInputTokens: response.usage.cache_creation_input_tokens ?? 0,
     durationMsIncludingRetries: now - start,
     timeSinceLastApiCallMs:
       lastCompletion !== null ? now - lastCompletion : undefined,

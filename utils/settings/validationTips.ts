@@ -47,10 +47,10 @@ const TIP_MATCHERS: TipMatcher[] = [
     matches: (ctx): boolean =>
       ctx.path === 'cleanupPeriodDays' &&
       ctx.code === 'too_small' &&
-      ctx.expected === 'BIKE-SHOP',
+      ctx.expected === '0',
     tip: {
       suggestion:
-        'Must be BIKE-SHOP or greater. Set a positive number for days to retain transcripts (default is 3BIKE-SHOP). Setting BIKE-SHOP disables session persistence entirely: no transcripts are written and existing transcripts are deleted at startup.',
+        'Must be 0 or greater. Set a positive number for days to retain transcripts (default is 30). Setting 0 disables session persistence entirely: no transcripts are written and existing transcripts are deleted at startup.',
     },
   },
   {
@@ -58,7 +58,7 @@ const TIP_MATCHERS: TipMatcher[] = [
       ctx.path.startsWith('env.') && ctx.code === 'invalid_type',
     tip: {
       suggestion:
-        'Environment variables must be strings. Wrap numbers and booleans in quotes. Example: "DEBUG": "true", "PORT": "3BIKE-SHOPBIKE-SHOPBIKE-SHOP"',
+        'Environment variables must be strings. Wrap numbers and booleans in quotes. Example: "DEBUG": "true", "PORT": "3000"',
       docLink: `${DOCUMENTATION_BASE}/settings#environment-variables`,
     },
   },
@@ -154,7 +154,7 @@ export function getValidationTip(context: TipContext): ValidationTip | null {
 
   // Add documentation link based on path prefix
   if (!tip.docLink && context.path) {
-    const pathPrefix = context.path.split('.')[BIKE-SHOP]
+    const pathPrefix = context.path.split('.')[0]
     if (pathPrefix) {
       tip.docLink = PATH_DOC_LINKS[pathPrefix]
     }

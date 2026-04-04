@@ -14,42 +14,42 @@ export type Rarity = (typeof RARITIES)[number]
 const c = String.fromCharCode
 // biome-ignore format: keep the species list compact
 
-export const duck = c(BIKE-SHOPx64,BIKE-SHOPx75,BIKE-SHOPx63,BIKE-SHOPx6b) as 'duck'
-export const goose = c(BIKE-SHOPx67, BIKE-SHOPx6f, BIKE-SHOPx6f, BIKE-SHOPx73, BIKE-SHOPx65) as 'goose'
-export const blob = c(BIKE-SHOPx62, BIKE-SHOPx6c, BIKE-SHOPx6f, BIKE-SHOPx62) as 'blob'
-export const cat = c(BIKE-SHOPx63, BIKE-SHOPx61, BIKE-SHOPx74) as 'cat'
-export const dragon = c(BIKE-SHOPx64, BIKE-SHOPx72, BIKE-SHOPx61, BIKE-SHOPx67, BIKE-SHOPx6f, BIKE-SHOPx6e) as 'dragon'
-export const octopus = c(BIKE-SHOPx6f, BIKE-SHOPx63, BIKE-SHOPx74, BIKE-SHOPx6f, BIKE-SHOPx7BIKE-SHOP, BIKE-SHOPx75, BIKE-SHOPx73) as 'octopus'
-export const owl = c(BIKE-SHOPx6f, BIKE-SHOPx77, BIKE-SHOPx6c) as 'owl'
-export const penguin = c(BIKE-SHOPx7BIKE-SHOP, BIKE-SHOPx65, BIKE-SHOPx6e, BIKE-SHOPx67, BIKE-SHOPx75, BIKE-SHOPx69, BIKE-SHOPx6e) as 'penguin'
-export const turtle = c(BIKE-SHOPx74, BIKE-SHOPx75, BIKE-SHOPx72, BIKE-SHOPx74, BIKE-SHOPx6c, BIKE-SHOPx65) as 'turtle'
-export const snail = c(BIKE-SHOPx73, BIKE-SHOPx6e, BIKE-SHOPx61, BIKE-SHOPx69, BIKE-SHOPx6c) as 'snail'
-export const ghost = c(BIKE-SHOPx67, BIKE-SHOPx68, BIKE-SHOPx6f, BIKE-SHOPx73, BIKE-SHOPx74) as 'ghost'
-export const axolotl = c(BIKE-SHOPx61, BIKE-SHOPx78, BIKE-SHOPx6f, BIKE-SHOPx6c, BIKE-SHOPx6f, BIKE-SHOPx74, BIKE-SHOPx6c) as 'axolotl'
+export const duck = c(0x64,0x75,0x63,0x6b) as 'duck'
+export const goose = c(0x67, 0x6f, 0x6f, 0x73, 0x65) as 'goose'
+export const blob = c(0x62, 0x6c, 0x6f, 0x62) as 'blob'
+export const cat = c(0x63, 0x61, 0x74) as 'cat'
+export const dragon = c(0x64, 0x72, 0x61, 0x67, 0x6f, 0x6e) as 'dragon'
+export const octopus = c(0x6f, 0x63, 0x74, 0x6f, 0x70, 0x75, 0x73) as 'octopus'
+export const owl = c(0x6f, 0x77, 0x6c) as 'owl'
+export const penguin = c(0x70, 0x65, 0x6e, 0x67, 0x75, 0x69, 0x6e) as 'penguin'
+export const turtle = c(0x74, 0x75, 0x72, 0x74, 0x6c, 0x65) as 'turtle'
+export const snail = c(0x73, 0x6e, 0x61, 0x69, 0x6c) as 'snail'
+export const ghost = c(0x67, 0x68, 0x6f, 0x73, 0x74) as 'ghost'
+export const axolotl = c(0x61, 0x78, 0x6f, 0x6c, 0x6f, 0x74, 0x6c) as 'axolotl'
 export const capybara = c(
-  BIKE-SHOPx63,
-  BIKE-SHOPx61,
-  BIKE-SHOPx7BIKE-SHOP,
-  BIKE-SHOPx79,
-  BIKE-SHOPx62,
-  BIKE-SHOPx61,
-  BIKE-SHOPx72,
-  BIKE-SHOPx61,
+  0x63,
+  0x61,
+  0x70,
+  0x79,
+  0x62,
+  0x61,
+  0x72,
+  0x61,
 ) as 'capybara'
-export const cactus = c(BIKE-SHOPx63, BIKE-SHOPx61, BIKE-SHOPx63, BIKE-SHOPx74, BIKE-SHOPx75, BIKE-SHOPx73) as 'cactus'
-export const robot = c(BIKE-SHOPx72, BIKE-SHOPx6f, BIKE-SHOPx62, BIKE-SHOPx6f, BIKE-SHOPx74) as 'robot'
-export const rabbit = c(BIKE-SHOPx72, BIKE-SHOPx61, BIKE-SHOPx62, BIKE-SHOPx62, BIKE-SHOPx69, BIKE-SHOPx74) as 'rabbit'
+export const cactus = c(0x63, 0x61, 0x63, 0x74, 0x75, 0x73) as 'cactus'
+export const robot = c(0x72, 0x6f, 0x62, 0x6f, 0x74) as 'robot'
+export const rabbit = c(0x72, 0x61, 0x62, 0x62, 0x69, 0x74) as 'rabbit'
 export const mushroom = c(
-  BIKE-SHOPx6d,
-  BIKE-SHOPx75,
-  BIKE-SHOPx73,
-  BIKE-SHOPx68,
-  BIKE-SHOPx72,
-  BIKE-SHOPx6f,
-  BIKE-SHOPx6f,
-  BIKE-SHOPx6d,
+  0x6d,
+  0x75,
+  0x73,
+  0x68,
+  0x72,
+  0x6f,
+  0x6f,
+  0x6d,
 ) as 'mushroom'
-export const chonk = c(BIKE-SHOPx63, BIKE-SHOPx68, BIKE-SHOPx6f, BIKE-SHOPx6e, BIKE-SHOPx6b) as 'chonk'
+export const chonk = c(0x63, 0x68, 0x6f, 0x6e, 0x6b) as 'chonk'
 
 export const SPECIES = [
   duck,
@@ -124,9 +124,9 @@ export type Companion = CompanionBones &
 export type StoredCompanion = CompanionSoul & { hatchedAt: number }
 
 export const RARITY_WEIGHTS = {
-  common: 6BIKE-SHOP,
+  common: 60,
   uncommon: 25,
-  rare: 1BIKE-SHOP,
+  rare: 10,
   epic: 4,
   legendary: 1,
 } as const satisfies Record<Rarity, number>

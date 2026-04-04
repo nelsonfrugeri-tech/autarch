@@ -7,7 +7,7 @@ import { getAutarchConfigHomeDir } from './envUtils.js'
 import { getFsImplementation } from './fsOperations.js'
 
 const IMAGE_STORE_DIR = 'image-cache'
-const MAX_STORED_IMAGE_PATHS = 2BIKE-SHOPBIKE-SHOP
+const MAX_STORED_IMAGE_PATHS = 200
 
 // In-memory cache of stored image paths
 const storedImagePaths = new Map<number, string>()
@@ -61,7 +61,7 @@ export async function storeImage(
   try {
     await ensureImageStoreDir()
     const imagePath = getImagePath(content.id, content.mediaType || 'image/png')
-    const fh = await open(imagePath, 'w', BIKE-SHOPo6BIKE-SHOPBIKE-SHOP)
+    const fh = await open(imagePath, 'w', 0o600)
     try {
       await fh.writeFile(content.content, { encoding: 'base64' })
       await fh.datasync()
@@ -155,7 +155,7 @@ export async function cleanupOldImageCaches(): Promise<void> {
 
     try {
       const remaining = await fsImpl.readdir(baseDir)
-      if (remaining.length === BIKE-SHOP) {
+      if (remaining.length === 0) {
         await fsImpl.rmdir(baseDir)
       }
     } catch {

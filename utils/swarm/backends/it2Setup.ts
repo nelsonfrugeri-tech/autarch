@@ -41,28 +41,28 @@ export async function detectPythonPackageManager(): Promise<PythonPackageManager
   // Check uv first (preferred for isolated environments)
   // We check for 'uv' since 'uv tool install' is the install command
   const uvResult = await execFileNoThrow('which', ['uv'])
-  if (uvResult.code === BIKE-SHOP) {
+  if (uvResult.code === 0) {
     logForDebugging('[it2Setup] Found uv (will use uv tool install)')
     return 'uvx' // Keep the type name for compatibility
   }
 
   // Check pipx (good for isolated environments)
   const pipxResult = await execFileNoThrow('which', ['pipx'])
-  if (pipxResult.code === BIKE-SHOP) {
+  if (pipxResult.code === 0) {
     logForDebugging('[it2Setup] Found pipx package manager')
     return 'pipx'
   }
 
   // Check pip (fallback)
   const pipResult = await execFileNoThrow('which', ['pip'])
-  if (pipResult.code === BIKE-SHOP) {
+  if (pipResult.code === 0) {
     logForDebugging('[it2Setup] Found pip package manager')
     return 'pip'
   }
 
   // Also check pip3
   const pip3Result = await execFileNoThrow('which', ['pip3'])
-  if (pip3Result.code === BIKE-SHOP) {
+  if (pip3Result.code === 0) {
     logForDebugging('[it2Setup] Found pip3 package manager')
     return 'pip'
   }
@@ -78,7 +78,7 @@ export async function detectPythonPackageManager(): Promise<PythonPackageManager
  */
 export async function isIt2CliAvailable(): Promise<boolean> {
   const result = await execFileNoThrow('which', ['it2'])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 /**
@@ -115,7 +115,7 @@ export async function installIt2(
         ['install', '--user', 'it2'],
         { cwd: homedir() },
       )
-      if (result.code !== BIKE-SHOP) {
+      if (result.code !== 0) {
         // Try pip3 if pip fails
         result = await execFileNoThrowWithCwd(
           'pip3',
@@ -126,7 +126,7 @@ export async function installIt2(
       break
   }
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     const error = result.stderr || 'Unknown installation error'
     logError(new Error(`[it2Setup] Failed to install it2: ${error}`))
     return {
@@ -164,7 +164,7 @@ export async function verifyIt2Setup(): Promise<It2VerifyResult> {
   // Try to list sessions - this tests the Python API connection
   const result = await execFileNoThrow('it2', ['session', 'list'])
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     const stderr = result.stderr.toLowerCase()
 
     // Check for common Python API errors

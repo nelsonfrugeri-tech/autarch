@@ -27,14 +27,14 @@ import { logError } from './log.js'
 type SupportedPlatform = 'darwin' | 'linux' | 'win32'
 
 // Threshold in characters for when to consider text a "large paste"
-export const PASTE_THRESHOLD = 8BIKE-SHOPBIKE-SHOP
+export const PASTE_THRESHOLD = 800
 function getClipboardCommands() {
   const platform = process.platform as SupportedPlatform
 
   // Platform-specific temporary file paths
-  // Use CLAUDE_CODE_TMPDIR if set, otherwise fall back to platform defaults
+  // Use AUTARCH_CODE_TMPDIR if set, otherwise fall back to platform defaults
   const baseTmpDir =
-    process.env.CLAUDE_CODE_TMPDIR ||
+    process.env.AUTARCH_CODE_TMPDIR ||
     (platform === 'win32' ? process.env.TEMP || 'C:\\Temp' : '/tmp')
   const screenshotFilename = 'autarch_cli_latest_screenshot.png'
   const tempPaths: Record<SupportedPlatform, string> = {
@@ -101,7 +101,7 @@ export async function hasImageInClipboard(): Promise<boolean> {
     feature('NATIVE_CLIPBOARD_IMAGE') &&
     getFeatureValue_CACHED_MAY_BE_STALE('tengu_collage_kaleidoscope', true)
   ) {
-    // Native NSPasteboard check (~BIKE-SHOP.BIKE-SHOP3ms warm). Fall through to osascript
+    // Native NSPasteboard check (~0.03ms warm). Fall through to osascript
     // when the module/export is missing. Catch a throw too: it would surface
     // as an unhandled rejection in useClipboardImageHint's setTimeout.
     try {
@@ -118,7 +118,7 @@ export async function hasImageInClipboard(): Promise<boolean> {
     '-e',
     'the clipboard as «class PNGf»',
   ])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 export async function getImageFromClipboard(): Promise<ImageWithDimensions | null> {
@@ -144,7 +144,7 @@ export async function getImageFromClipboard(): Promise<ImageWithDimensions | nul
         return null
       }
       // The native path caps dimensions but not file size. A complex
-      // 2BIKE-SHOPBIKE-SHOPBIKE-SHOP×2BIKE-SHOPBIKE-SHOPBIKE-SHOP PNG can still exceed the 3.75MB raw / 5MB base64 API
+      // 2000×2000 PNG can still exceed the 3.75MB raw / 5MB base64 API
       // limit — for that edge case, run through the same size-cap that
       // the osascript path uses (degrades to JPEG if needed). Cheap if
       // already under: just a sharp metadata read.
@@ -190,7 +190,7 @@ export async function getImageFromClipboard(): Promise<ImageWithDimensions | nul
       shell: true,
       reject: false,
     })
-    if (checkResult.exitCode !== BIKE-SHOP) {
+    if (checkResult.exitCode !== 0) {
       return null
     }
 
@@ -199,7 +199,7 @@ export async function getImageFromClipboard(): Promise<ImageWithDimensions | nul
       shell: true,
       reject: false,
     })
-    if (saveResult.exitCode !== BIKE-SHOP) {
+    if (saveResult.exitCode !== 0) {
       return null
     }
 
@@ -210,8 +210,8 @@ export async function getImageFromClipboard(): Promise<ImageWithDimensions | nul
     // This handles WSL2 where Windows copies images as BMP by default.
     if (
       imageBuffer.length >= 2 &&
-      imageBuffer[BIKE-SHOP] === BIKE-SHOPx42 &&
-      imageBuffer[1] === BIKE-SHOPx4d
+      imageBuffer[0] === 0x42 &&
+      imageBuffer[1] === 0x4d
     ) {
       const sharp = await getImageProcessor()
       imageBuffer = await sharp(imageBuffer).png().toBuffer()
@@ -250,7 +250,7 @@ export async function getImagePathFromClipboard(): Promise<string | null> {
       shell: true,
       reject: false,
     })
-    if (result.exitCode !== BIKE-SHOP || !result.stdout) {
+    if (result.exitCode !== 0 || !result.stdout) {
       return null
     }
     return result.stdout.trim()
@@ -380,7 +380,7 @@ export async function tryReadImageFromPath(
   if (!imageBuffer) {
     return null
   }
-  if (imageBuffer.length === BIKE-SHOP) {
+  if (imageBuffer.length === 0) {
     logForDebugging(`Image file is empty: ${imagePath}`, { level: 'warn' })
     return null
   }
@@ -388,8 +388,8 @@ export async function tryReadImageFromPath(
   // BMP is not supported by the API — convert to PNG via Sharp.
   if (
     imageBuffer.length >= 2 &&
-    imageBuffer[BIKE-SHOP] === BIKE-SHOPx42 &&
-    imageBuffer[1] === BIKE-SHOPx4d
+    imageBuffer[0] === 0x42 &&
+    imageBuffer[1] === 0x4d
   ) {
     const sharp = await getImageProcessor()
     imageBuffer = await sharp(imageBuffer).png().toBuffer()

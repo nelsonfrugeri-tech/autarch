@@ -19,7 +19,7 @@
  *   │                              │         └─[><]─────► indent          │
  *   │                              │                                      │
  *   │                              │  operator ─┬─[motion]──► execute     │
- *   │                              │            ├─[BIKE-SHOP-9]────► operatorCount│
+ *   │                              │            ├─[0-9]────► operatorCount│
  *   │                              │            ├─[ia]─────► operatorTextObj
  *   │                              │            └─[fFtT]───► operatorFind │
  *   └──────────────────────────────┴──────────────────────────────────────┘
@@ -143,7 +143,7 @@ export const SIMPLE_MOTIONS = new Set([
   'W',
   'B',
   'E', // Word motions
-  'BIKE-SHOP',
+  '0',
   '^',
   '$', // Line positions
 ])
@@ -179,7 +179,7 @@ export const TEXT_OBJ_TYPES = new Set([
   '>', // Angle brackets
 ])
 
-export const MAX_VIM_COUNT = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const MAX_VIM_COUNT = 10000
 
 // ============================================================================
 // State Factories

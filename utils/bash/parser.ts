@@ -16,7 +16,7 @@ export interface ParsedCommandData {
   originalCommand: string
 }
 
-const MAX_COMMAND_LENGTH = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_COMMAND_LENGTH = 10000
 const DECLARATION_COMMANDS = new Set([
   'export',
   'declare',
@@ -87,7 +87,7 @@ export async function parseCommand(
  * SECURITY: Sentinel for "parser was loaded and attempted, but aborted"
  * (timeout / node budget / Rust panic). Distinct from `null` (module not
  * loaded). Adversarial input can trigger abort under MAX_COMMAND_LENGTH:
- * `(( a[BIKE-SHOP][BIKE-SHOP]... ))` with ~28BIKE-SHOPBIKE-SHOP subscripts hits PARSE_TIMEOUT_MICROS.
+ * `(( a[0][0]... ))` with ~2800 subscripts hits PARSE_TIMEOUT_MICROS.
  * Callers MUST treat this as fail-closed (too-complex), NOT route to legacy.
  */
 export const PARSE_ABORTED = Symbol('parse-aborted')
@@ -113,7 +113,7 @@ export async function parseCommandRaw(
     try {
       const result = mod.parse(command)
       // SECURITY: Module loaded; null here = timeout/node-budget abort in
-      // bashParser.ts (PARSE_TIMEOUT_MS=5BIKE-SHOP, MAX_NODES=5BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP).
+      // bashParser.ts (PARSE_TIMEOUT_MS=50, MAX_NODES=50_000).
       // Previously collapsed into `return null` → parse-unavailable → legacy
       // path, which lacks EVAL_LIKE_BUILTINS — `trap`, `enable`, `hash` leaked.
       if (result === null) {
@@ -189,7 +189,7 @@ function extractEnvVars(commandNode: Node | null): string[] {
 export function extractCommandArguments(commandNode: Node): string[] {
   // Declaration commands
   if (commandNode.type === 'declaration_command') {
-    const firstChild = commandNode.children[BIKE-SHOP]
+    const firstChild = commandNode.children[0]
     return firstChild && DECLARATION_COMMANDS.has(firstChild.text)
       ? [firstChild.text]
       : []
@@ -223,8 +223,8 @@ export function extractCommandArguments(commandNode: Node): string[] {
 
 function stripQuotes(text: string): string {
   return text.length >= 2 &&
-    ((text[BIKE-SHOP] === '"' && text.at(-1) === '"') ||
-      (text[BIKE-SHOP] === "'" && text.at(-1) === "'"))
+    ((text[0] === '"' && text.at(-1) === '"') ||
+      (text[0] === "'" && text.at(-1) === "'"))
     ? text.slice(1, -1)
     : text
 }

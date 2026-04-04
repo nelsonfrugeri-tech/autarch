@@ -32,14 +32,14 @@ export function maybePersistTokenForSubprocesses(
   token: string,
   tokenName: string,
 ): void {
-  if (!isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)) {
+  if (!isEnvTruthy(process.env.AUTARCH_CODE_REMOTE)) {
     return
   }
   try {
     // eslint-disable-next-line custom-rules/no-sync-fs -- one-shot startup write in CCR, caller is sync
-    mkdirSync(CCR_TOKEN_DIR, { recursive: true, mode: BIKE-SHOPo7BIKE-SHOPBIKE-SHOP })
+    mkdirSync(CCR_TOKEN_DIR, { recursive: true, mode: 0o700 })
     // eslint-disable-next-line custom-rules/no-sync-fs -- one-shot startup write in CCR, caller is sync
-    writeFileSync(path, token, { encoding: 'utf8', mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP })
+    writeFileSync(path, token, { encoding: 'utf8', mode: 0o600 })
     logForDebugging(`Persisted ${tokenName} to ${path} for subprocess access`)
   } catch (error) {
     logForDebugging(
@@ -121,7 +121,7 @@ function getCredentialFromFd({
     return fromFile
   }
 
-  const fd = parseInt(fdEnv, 1BIKE-SHOP)
+  const fd = parseInt(fdEnv, 10)
   if (Number.isNaN(fd)) {
     logForDebugging(
       `${envVar} must be a valid file descriptor number, got: ${fdEnv}`,
@@ -167,12 +167,12 @@ function getCredentialFromFd({
 
 /**
  * Get the CCR-injected OAuth token. See getCredentialFromFd for FD-vs-disk
- * rationale. Env var: CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR.
+ * rationale. Env var: AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR.
  * Well-known file: /home/autarch/.autarch/remote/.oauth_token.
  */
 export function getOAuthTokenFromFileDescriptor(): string | null {
   return getCredentialFromFd({
-    envVar: 'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR',
+    envVar: 'AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR',
     wellKnownPath: CCR_OAUTH_TOKEN_PATH,
     label: 'OAuth token',
     getCached: getOauthTokenFromFd,
@@ -182,12 +182,12 @@ export function getOAuthTokenFromFileDescriptor(): string | null {
 
 /**
  * Get the CCR-injected API key. See getCredentialFromFd for FD-vs-disk
- * rationale. Env var: CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR.
+ * rationale. Env var: AUTARCH_CODE_API_KEY_FILE_DESCRIPTOR.
  * Well-known file: /home/autarch/.autarch/remote/.api_key.
  */
 export function getApiKeyFromFileDescriptor(): string | null {
   return getCredentialFromFd({
-    envVar: 'CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR',
+    envVar: 'AUTARCH_CODE_API_KEY_FILE_DESCRIPTOR',
     wellKnownPath: CCR_API_KEY_PATH,
     label: 'API key',
     getCached: getApiKeyFromFd,

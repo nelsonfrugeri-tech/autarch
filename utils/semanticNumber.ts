@@ -1,10 +1,10 @@
 import { z } from 'zod/v4'
 
 /**
- * Number that also accepts numeric string literals like "3BIKE-SHOP", "-5", "3.14".
+ * Number that also accepts numeric string literals like "30", "-5", "3.14".
  *
  * Tool inputs arrive as model-generated JSON. The model occasionally quotes
- * numbers — `"head_limit":"3BIKE-SHOP"` instead of `"head_limit":3BIKE-SHOP` — and z.number()
+ * numbers — `"head_limit":"30"` instead of `"head_limit":30` — and z.number()
  * rejects that with a type error. z.coerce.number() is the wrong fix: it
  * accepts values like "" or null by converting them via JS Number(), masking
  * bugs rather than surfacing them.
@@ -21,7 +21,7 @@ import { z } from 'zod/v4'
  *
  *   semanticNumber()                              → number
  *   semanticNumber(z.number().optional())         → number | undefined
- *   semanticNumber(z.number().default(BIKE-SHOP))         → number
+ *   semanticNumber(z.number().default(0))         → number
  */
 export function semanticNumber<T extends z.ZodType>(
   inner: T = z.number() as unknown as T,

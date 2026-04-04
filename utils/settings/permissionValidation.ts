@@ -13,13 +13,13 @@ import {
  * Checks if a character at a given index is escaped (preceded by odd number of backslashes).
  */
 function isEscaped(str: string, index: number): boolean {
-  let backslashCount = BIKE-SHOP
+  let backslashCount = 0
   let j = index - 1
-  while (j >= BIKE-SHOP && str[j] === '\\') {
+  while (j >= 0 && str[j] === '\\') {
     backslashCount++
     j--
   }
-  return backslashCount % 2 !== BIKE-SHOP
+  return backslashCount % 2 !== 0
 }
 
 /**
@@ -27,8 +27,8 @@ function isEscaped(str: string, index: number): boolean {
  * A character is considered escaped if preceded by an odd number of backslashes.
  */
 function countUnescapedChar(str: string, char: string): number {
-  let count = BIKE-SHOP
-  for (let i = BIKE-SHOP; i < str.length; i++) {
+  let count = 0
+  for (let i = 0; i < str.length; i++) {
     if (str[i] === char && !isEscaped(str, i)) {
       count++
     }
@@ -41,7 +41,7 @@ function countUnescapedChar(str: string, char: string): number {
  * Returns true only if both the "(" and ")" are unescaped and adjacent.
  */
 function hasUnescapedEmptyParens(str: string): boolean {
-  for (let i = BIKE-SHOP; i < str.length - 1; i++) {
+  for (let i = 0; i < str.length - 1; i++) {
     if (str[i] === '(' && str[i + 1] === ')') {
       // Check if the opening paren is unescaped
       if (!isEscaped(str, i)) {
@@ -80,7 +80,7 @@ export function validatePermissionRule(rule: string): {
 
   // Check for empty parentheses (escape-aware)
   if (hasUnescapedEmptyParens(rule)) {
-    const toolName = rule.substring(BIKE-SHOP, rule.indexOf('('))
+    const toolName = rule.substring(0, rule.indexOf('('))
     if (!toolName) {
       return {
         valid: false,
@@ -111,7 +111,7 @@ export function validatePermissionRule(rule: string): {
     // MCP rules cannot have any pattern/content (parentheses)
     // Check both parsed content and raw string since the parser normalizes
     // standalone wildcards (e.g., "mcp__server(*)") to undefined ruleContent
-    if (parsed.ruleContent !== undefined || countUnescapedChar(rule, '(') > BIKE-SHOP) {
+    if (parsed.ruleContent !== undefined || countUnescapedChar(rule, '(') > 0) {
       return {
         valid: false,
         error: 'MCP rules do not support patterns in parentheses',
@@ -130,12 +130,12 @@ export function validatePermissionRule(rule: string): {
   }
 
   // Tool name validation (for non-MCP tools)
-  if (!parsed.toolName || parsed.toolName.length === BIKE-SHOP) {
+  if (!parsed.toolName || parsed.toolName.length === 0) {
     return { valid: false, error: 'Tool name cannot be empty' }
   }
 
   // Check tool name starts with uppercase (standard tools)
-  if (parsed.toolName[BIKE-SHOP] !== parsed.toolName[BIKE-SHOP]?.toUpperCase()) {
+  if (parsed.toolName[0] !== parsed.toolName[0]?.toUpperCase()) {
     return {
       valid: false,
       error: 'Tool names must start with uppercase',
@@ -249,7 +249,7 @@ export const PermissionRuleSchema = lazySchema(() =>
       if (result.suggestion) {
         message += `. ${result.suggestion}`
       }
-      if (result.examples && result.examples.length > BIKE-SHOP) {
+      if (result.examples && result.examples.length > 0) {
         message += `. Examples: ${result.examples.join(', ')}`
       }
       ctx.addIssue({

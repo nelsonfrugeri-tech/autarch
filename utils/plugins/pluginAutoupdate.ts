@@ -54,7 +54,7 @@ export function onPluginsAutoUpdated(
   pluginUpdateCallback = callback
 
   // If there are pending updates that happened before registration, deliver them now
-  if (pendingNotification !== null && pendingNotification.length > BIKE-SHOP) {
+  if (pendingNotification !== null && pendingNotification.length > 0) {
     callback(pendingNotification)
     pendingNotification = null
   }
@@ -164,7 +164,7 @@ export async function updatePluginsForMarketplaces(
   const installedPlugins = loadInstalledPluginsFromDisk()
   const pluginIds = Object.keys(installedPlugins.plugins)
 
-  if (pluginIds.length === BIKE-SHOP) {
+  if (pluginIds.length === 0) {
     return []
   }
 
@@ -176,14 +176,14 @@ export async function updatePluginsForMarketplaces(
       }
 
       const allInstallations = installedPlugins.plugins[pluginId]
-      if (!allInstallations || allInstallations.length === BIKE-SHOP) {
+      if (!allInstallations || allInstallations.length === 0) {
         return null
       }
 
       const relevantInstallations = allInstallations.filter(
         isInstallationRelevantToCurrentProject,
       )
-      if (relevantInstallations.length === BIKE-SHOP) {
+      if (relevantInstallations.length === 0) {
         return null
       }
 
@@ -236,7 +236,7 @@ export function autoUpdateMarketplacesAndPluginsInBackground(): void {
       const autoUpdateEnabledMarketplaces =
         await getAutoUpdateEnabledMarketplaces()
 
-      if (autoUpdateEnabledMarketplaces.size === BIKE-SHOP) {
+      if (autoUpdateEnabledMarketplaces.size === 0) {
         return
       }
 
@@ -258,7 +258,7 @@ export function autoUpdateMarketplacesAndPluginsInBackground(): void {
 
       // Log any refresh failures
       const failures = refreshResults.filter(r => r.status === 'rejected')
-      if (failures.length > BIKE-SHOP) {
+      if (failures.length > 0) {
         logForDebugging(
           `Plugin autoupdate: ${failures.length} marketplace refresh(es) failed`,
           { level: 'warn' },
@@ -268,7 +268,7 @@ export function autoUpdateMarketplacesAndPluginsInBackground(): void {
       logForDebugging('Plugin autoupdate: checking installed plugins')
       const updatedPlugins = await updatePlugins(autoUpdateEnabledMarketplaces)
 
-      if (updatedPlugins.length > BIKE-SHOP) {
+      if (updatedPlugins.length > 0) {
         if (pluginUpdateCallback) {
           // Callback is already registered, invoke it immediately
           pluginUpdateCallback(updatedPlugins)

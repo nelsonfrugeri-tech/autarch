@@ -51,7 +51,7 @@ function linuxDesktopPath(): string {
 const WINDOWS_REG_KEY = `HKEY_CURRENT_USER\\Software\\Classes\\${DEEP_LINK_PROTOCOL}`
 const WINDOWS_COMMAND_KEY = `${WINDOWS_REG_KEY}\\shell\\open\\command`
 
-const FAILURE_BACKOFF_MS = 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const FAILURE_BACKOFF_MS = 24 * 60 * 60 * 1000
 
 function linuxExecLine(autarchPath: string): string {
   return `Exec="${autarchPath}" --handle-uri %u`
@@ -88,9 +88,9 @@ async function registerMacos(autarchPath: string): Promise<void> {
   await fs.mkdir(path.dirname(MACOS_SYMLINK_PATH), { recursive: true })
 
   // Info.plist — registers the URL scheme with autarch as the executable
-  const infoPlist = `<?xml version="1.BIKE-SHOP" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.BIKE-SHOP//EN" "http://www.apple.com/DTDs/PropertyList-1.BIKE-SHOP.dtd">
-<plist version="1.BIKE-SHOP">
+  const infoPlist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>
   <string>${MACOS_BUNDLE_ID}</string>
@@ -99,7 +99,7 @@ async function registerMacos(autarchPath: string): Promise<void> {
   <key>CFBundleExecutable</key>
   <string>autarch</string>
   <key>CFBundleVersion</key>
-  <string>1.BIKE-SHOP</string>
+  <string>1.0</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSBackgroundOnly</key>
@@ -167,7 +167,7 @@ MimeType=x-scheme-handler/${DEEP_LINK_PROTOCOL};
       ['default', DESKTOP_FILE_NAME, `x-scheme-handler/${DEEP_LINK_PROTOCOL}`],
       { useCwd: false },
     )
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       throw Object.assign(new Error(`xdg-mime exited with code ${code}`), {
         code: 'XDG_MIME_FAILED',
       })
@@ -196,7 +196,7 @@ async function registerWindows(autarchPath: string): Promise<void> {
     ],
   ]) {
     const { code } = await execFileNoThrow('reg', args, { useCwd: false })
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       throw Object.assign(new Error(`reg add exited with code ${code}`), {
         code: 'REG_FAILED',
       })
@@ -279,7 +279,7 @@ export async function isProtocolHandlerCurrent(
           ['query', WINDOWS_COMMAND_KEY, '/ve'],
           { useCwd: false },
         )
-        return code === BIKE-SHOP && stdout.includes(windowsCommandValue(autarchPath))
+        return code === 0 && stdout.includes(windowsCommandValue(autarchPath))
       }
       default:
         return false

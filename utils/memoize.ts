@@ -39,7 +39,7 @@ type LRUMemoizedFunction<Args extends unknown[], Result> = {
  */
 export function memoizeWithTTL<Args extends unknown[], Result>(
   f: (...args: Args) => Result,
-  cacheLifetimeMs: number = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, // Default 5 minutes
+  cacheLifetimeMs: number = 5 * 60 * 1000, // Default 5 minutes
 ): MemoizedFunction<Args, Result> {
   const cache = new Map<string, CacheEntry<Result>>()
 
@@ -119,7 +119,7 @@ export function memoizeWithTTL<Args extends unknown[], Result>(
  */
 export function memoizeWithTTLAsync<Args extends unknown[], Result>(
   f: (...args: Args) => Promise<Result>,
-  cacheLifetimeMs: number = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, // Default 5 minutes
+  cacheLifetimeMs: number = 5 * 60 * 1000, // Default 5 minutes
 ): ((...args: Args) => Promise<Result>) & { cache: { clear: () => void } } {
   const cache = new Map<string, CacheEntry<Result>>()
   // In-flight cold-miss dedup. The old memoizeWithTTL (sync) accidentally
@@ -128,7 +128,7 @@ export function memoizeWithTTLAsync<Args extends unknown[], Result>(
   // variant awaits before cache.set, so concurrent cold-miss callers would
   // each invoke f() independently without this map. For
   // refreshAndGetAwsCredentials that means N concurrent `aws sso login`
-  // spawns. Same pattern as pending4BIKE-SHOP1Handlers in auth.ts:1171.
+  // spawns. Same pattern as pending401Handlers in auth.ts:1171.
   const inFlight = new Map<string, Promise<Result>>()
 
   const memoized = async (...args: Args): Promise<Result> => {
@@ -225,7 +225,7 @@ export function memoizeWithTTLAsync<Args extends unknown[], Result>(
  * when the cache reaches its maximum size.
  *
  * Note: Cache size for memoized message processing functions
- * Chosen to prevent unbounded memory growth (was 3BIKE-SHOPBIKE-SHOPMB+ with lodash memoize)
+ * Chosen to prevent unbounded memory growth (was 300MB+ with lodash memoize)
  * while maintaining good cache hit rates for typical conversations.
  *
  * @param f The function to memoize
@@ -237,7 +237,7 @@ export function memoizeWithLRU<
 >(
   f: (...args: Args) => Result,
   cacheFn: (...args: Args) => string,
-  maxCacheSize: number = 1BIKE-SHOPBIKE-SHOP,
+  maxCacheSize: number = 100,
 ): LRUMemoizedFunction<Args, Result> {
   const cache = new LRUCache<string, Result>({
     max: maxCacheSize,

@@ -21,38 +21,38 @@ import { subprocessEnv } from '../subprocessEnv.js'
 import { quote } from './shellQuote.js'
 
 const LITERAL_BACKSLASH = '\\'
-const SNAPSHOT_CREATION_TIMEOUT = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP // 1BIKE-SHOP seconds
+const SNAPSHOT_CREATION_TIMEOUT = 10000 // 10 seconds
 
 /**
- * Creates a shell function that invokes `binaryPath` with a specific argv[BIKE-SHOP].
- * This uses the bun-internal ARGVBIKE-SHOP dispatch trick: the bun binary checks its
- * argv[BIKE-SHOP] and runs the embedded tool (rg, bfs, ugrep) that matches.
+ * Creates a shell function that invokes `binaryPath` with a specific argv[0].
+ * This uses the bun-internal ARGV0 dispatch trick: the bun binary checks its
+ * argv[0] and runs the embedded tool (rg, bfs, ugrep) that matches.
  *
  * @param prependArgs - Arguments to inject before the user's args (e.g.,
  *   default flags). Injected literally; each element must be a valid shell
  *   word (no spaces/special chars).
  */
-function createArgvBIKE-SHOPShellFunction(
+function createArgv0ShellFunction(
   funcName: string,
-  argvBIKE-SHOP: string,
+  argv0: string,
   binaryPath: string,
   prependArgs: string[] = [],
 ): string {
   const quotedPath = quote([binaryPath])
   const argSuffix =
-    prependArgs.length > BIKE-SHOP ? `${prependArgs.join(' ')} "$@"` : '"$@"'
+    prependArgs.length > 0 ? `${prependArgs.join(' ')} "$@"` : '"$@"'
   return [
     `function ${funcName} {`,
     '  if [[ -n $ZSH_VERSION ]]; then',
-    `    ARGVBIKE-SHOP=${argvBIKE-SHOP} ${quotedPath} ${argSuffix}`,
+    `    ARGV0=${argv0} ${quotedPath} ${argSuffix}`,
     '  elif [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]] || [[ "$OSTYPE" == "win32" ]]; then',
-    // On Windows (git bash), exec -a does not work, so use ARGVBIKE-SHOP env var instead
-    // The bun binary reads from ARGVBIKE-SHOP natively to set argv[BIKE-SHOP]
-    `    ARGVBIKE-SHOP=${argvBIKE-SHOP} ${quotedPath} ${argSuffix}`,
+    // On Windows (git bash), exec -a does not work, so use ARGV0 env var instead
+    // The bun binary reads from ARGV0 natively to set argv[0]
+    `    ARGV0=${argv0} ${quotedPath} ${argSuffix}`,
     '  elif [[ $BASHPID != $$ ]]; then',
-    `    exec -a ${argvBIKE-SHOP} ${quotedPath} ${argSuffix}`,
+    `    exec -a ${argv0} ${quotedPath} ${argSuffix}`,
     '  else',
-    `    (exec -a ${argvBIKE-SHOP} ${quotedPath} ${argSuffix})`,
+    `    (exec -a ${argv0} ${quotedPath} ${argSuffix})`,
     '  fi',
     '}',
   ].join('\n')
@@ -68,13 +68,13 @@ export function createRipgrepShellIntegration(): {
 } {
   const rgCommand = ripgrepCommand()
 
-  // For embedded ripgrep (bun-internal), we need a shell function that sets argvBIKE-SHOP
-  if (rgCommand.argvBIKE-SHOP) {
+  // For embedded ripgrep (bun-internal), we need a shell function that sets argv0
+  if (rgCommand.argv0) {
     return {
       type: 'function',
-      snippet: createArgvBIKE-SHOPShellFunction(
+      snippet: createArgv0ShellFunction(
         'rg',
-        rgCommand.argvBIKE-SHOP,
+        rgCommand.argv0,
         rgCommand.rgPath,
       ),
     }
@@ -84,7 +84,7 @@ export function createRipgrepShellIntegration(): {
   const quotedPath = quote([rgCommand.rgPath])
   const quotedArgs = rgCommand.rgArgs.map(arg => quote([arg]))
   const aliasTarget =
-    rgCommand.rgArgs.length > BIKE-SHOP
+    rgCommand.rgArgs.length > 0
       ? `${quotedPath} ${quotedArgs.join(' ')}`
       : quotedPath
 
@@ -143,7 +143,7 @@ const VCS_DIRECTORIES_TO_EXCLUDE = [
  *   we inject -I to match. Override with `grep -a`.
  *
  * Not replicated from GrepTool:
- * - `--max-columns 5BIKE-SHOPBIKE-SHOP`: ugrep's `--width` hard-truncates output which could
+ * - `--max-columns 500`: ugrep's `--width` hard-truncates output which could
  *   break pipelines; rg's version replaces the line with a placeholder.
  * - Read deny rules / plugin cache exclusions: require toolPermissionContext
  *   which isn't available at shell-snapshot creation time.
@@ -164,11 +164,11 @@ export function createFindGrepShellIntegration(): string | null {
     // (same fix the rg integration uses).
     'unalias find 2>/dev/null || true',
     'unalias grep 2>/dev/null || true',
-    createArgvBIKE-SHOPShellFunction('find', 'bfs', binaryPath, [
+    createArgv0ShellFunction('find', 'bfs', binaryPath, [
       '-regextype',
       'findutils-default',
     ]),
-    createArgvBIKE-SHOPShellFunction('grep', 'ugrep', binaryPath, [
+    createArgv0ShellFunction('grep', 'ugrep', binaryPath, [
       '-G',
       '--ignore-files',
       '--hidden',
@@ -235,13 +235,13 @@ function getUserSnapshotContent(configFile: string): string {
   if (isZsh) {
     content += `
       echo "# Shell Options" >> "$SNAPSHOT_FILE"
-      setopt | sed 's/^/setopt /' | head -n 1BIKE-SHOPBIKE-SHOPBIKE-SHOP >> "$SNAPSHOT_FILE"
+      setopt | sed 's/^/setopt /' | head -n 1000 >> "$SNAPSHOT_FILE"
     `
   } else {
     content += `
       echo "# Shell Options" >> "$SNAPSHOT_FILE"
-      shopt -p | head -n 1BIKE-SHOPBIKE-SHOPBIKE-SHOP >> "$SNAPSHOT_FILE"
-      set -o | grep "on" | awk '{print "set -o " $1}' | head -n 1BIKE-SHOPBIKE-SHOPBIKE-SHOP >> "$SNAPSHOT_FILE"
+      shopt -p | head -n 1000 >> "$SNAPSHOT_FILE"
+      set -o | grep "on" | awk '{print "set -o " $1}' | head -n 1000 >> "$SNAPSHOT_FILE"
       echo "shopt -s expand_aliases" >> "$SNAPSHOT_FILE"
     `
   }
@@ -253,9 +253,9 @@ function getUserSnapshotContent(configFile: string): string {
       # Git Bash automatically creates aliases like "alias node='winpty node.exe'" for
       # programs that need Win32 Console in mintty, but winpty fails when there's no TTY
       if [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "cygwin" ]]; then
-        alias | grep -v "='winpty " | sed 's/^alias //g' | sed 's/^/alias -- /' | head -n 1BIKE-SHOPBIKE-SHOPBIKE-SHOP >> "$SNAPSHOT_FILE"
+        alias | grep -v "='winpty " | sed 's/^alias //g' | sed 's/^/alias -- /' | head -n 1000 >> "$SNAPSHOT_FILE"
       else
-        alias | sed 's/^alias //g' | sed 's/^/alias -- /' | head -n 1BIKE-SHOPBIKE-SHOPBIKE-SHOP >> "$SNAPSHOT_FILE"
+        alias | sed 's/^alias //g' | sed 's/^/alias -- /' | head -n 1000 >> "$SNAPSHOT_FILE"
       fi
   `
 
@@ -275,7 +275,7 @@ async function getAutarchCodeSnapshotContent(): Promise<string> {
       shell: true,
       reject: false,
     })
-    if (cygwinResult.exitCode === BIKE-SHOP && cygwinResult.stdout) {
+    if (cygwinResult.exitCode === 0 && cygwinResult.stdout) {
       pathValue = cygwinResult.stdout.trim()
     }
     // Fall back to process.env.PATH if we can't get Cygwin PATH
@@ -458,7 +458,7 @@ export const createAndSaveSnapshot = async (
         ['-c', '-l', snapshotScript],
         {
           env: {
-            ...((process.env.CLAUDE_CODE_DONT_INHERIT_ENV
+            ...((process.env.AUTARCH_CODE_DONT_INHERIT_ENV
               ? {}
               : subprocessEnv()) as typeof process.env),
             SHELL: binShell,
@@ -466,7 +466,7 @@ export const createAndSaveSnapshot = async (
             CLAUDECODE: '1',
           },
           timeout: SNAPSHOT_CREATION_TIMEOUT,
-          maxBuffer: 1BIKE-SHOP24 * 1BIKE-SHOP24, // 1MB buffer
+          maxBuffer: 1024 * 1024, // 1MB buffer
           encoding: 'utf8',
         },
         async (error, stdout, stderr) => {
@@ -511,7 +511,7 @@ export const createAndSaveSnapshot = async (
                 ]
               : undefined
             logEvent('tengu_shell_snapshot_failed', {
-              stderr_length: stderr?.length || BIKE-SHOP,
+              stderr_length: stderr?.length || 0,
               has_error_code: !!execError?.code,
               error_signal_number: signalNumber,
               error_killed: execError?.killed,

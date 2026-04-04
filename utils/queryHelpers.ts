@@ -43,7 +43,7 @@ export type PermissionPromptTool = Tool<
 
 // Small cache size for ask operations which typically access few files
 // during permission prompts or limited tool operations
-const ASK_READ_FILE_STATE_CACHE_SIZE = 1BIKE-SHOP
+const ASK_READ_FILE_STATE_CACHE_SIZE = 10
 
 /**
  * Checks if the result should be considered successful based on the last message.
@@ -73,7 +73,7 @@ export function isResultSuccessful(
     const content = message.message.content
     if (
       Array.isArray(content) &&
-      content.length > BIKE-SHOP &&
+      content.length > 0 &&
       content.every(block => 'type' in block && block.type === 'tool_result')
     ) {
       return true
@@ -82,10 +82,10 @@ export function isResultSuccessful(
 
   // Carve-out: API completed (message_delta set stop_reason) but yielded
   // no assistant content — last(messages) is still this turn's prompt.
-  // autarch.ts:2BIKE-SHOP26 recognizes end_turn-with-zero-content-blocks as
+  // autarch.ts:2026 recognizes end_turn-with-zero-content-blocks as
   // legitimate and passes through without throwing. Observed on
   // task_notification drain turns: model returns stop_reason=end_turn,
-  // outputTokens=4, textContentLength=BIKE-SHOP — it saw the subagent result
+  // outputTokens=4, textContentLength=0 — it saw the subagent result
   // and decided nothing needed saying. Without this, QueryEngine emits
   // error_during_execution with errors[] = the entire process's
   // accumulated logError() buffer. Covers both string-content and
@@ -94,9 +94,9 @@ export function isResultSuccessful(
 }
 
 // Track last sent time for tool progress messages per tool use ID
-// Keep only the last 1BIKE-SHOPBIKE-SHOP entries to prevent unbounded growth
-const MAX_TOOL_PROGRESS_TRACKING_ENTRIES = 1BIKE-SHOPBIKE-SHOP
-const TOOL_PROGRESS_THROTTLE_MS = 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+// Keep only the last 100 entries to prevent unbounded growth
+const MAX_TOOL_PROGRESS_TRACKING_ENTRIES = 100
+const TOOL_PROGRESS_THROTTLE_MS = 30000
 const toolProgressLastSentTime = new Map<string, number>()
 
 export function* normalizeMessage(message: Message): Generator<SDKMessage> {
@@ -161,8 +161,8 @@ export function* normalizeMessage(message: Message): Generator<SDKMessage> {
         // Filter bash progress to send only one per minute
         // Only emit for Autarch Code Remote for now
         if (
-          !isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) &&
-          !process.env.CLAUDE_CODE_CONTAINER_ID
+          !isEnvTruthy(process.env.AUTARCH_CODE_REMOTE) &&
+          !process.env.AUTARCH_CODE_CONTAINER_ID
         ) {
           break
         }
@@ -170,10 +170,10 @@ export function* normalizeMessage(message: Message): Generator<SDKMessage> {
         // Use parentToolUseID as the key since toolUseID changes for each progress message
         const trackingKey = message.parentToolUseID
         const now = Date.now()
-        const lastSent = toolProgressLastSentTime.get(trackingKey) || BIKE-SHOP
+        const lastSent = toolProgressLastSentTime.get(trackingKey) || 0
         const timeSinceLastSent = now - lastSent
 
-        // Send if at least 3BIKE-SHOP seconds have passed since last update
+        // Send if at least 30 seconds have passed since last update
         if (timeSinceLastSent >= TOOL_PROGRESS_THROTTLE_MS) {
           // Remove oldest entry if we're at capacity (LRU eviction)
           if (

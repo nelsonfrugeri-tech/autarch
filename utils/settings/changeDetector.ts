@@ -28,27 +28,27 @@ import { resetSettingsCache } from './settingsCache.js'
  * Time in milliseconds to wait for file writes to stabilize before processing.
  * This helps avoid processing partial writes or rapid successive changes.
  */
-const FILE_STABILITY_THRESHOLD_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const FILE_STABILITY_THRESHOLD_MS = 1000
 
 /**
  * Polling interval in milliseconds for checking file stability.
  * Used by chokidar's awaitWriteFinish option.
  * Must be lower than FILE_STABILITY_THRESHOLD_MS.
  */
-const FILE_STABILITY_POLL_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOP
+const FILE_STABILITY_POLL_INTERVAL_MS = 500
 
 /**
  * Time window in milliseconds to consider a file change as internal.
  * If a file change occurs within this window after markInternalWrite() is called,
  * it's assumed to be from Autarch itself and won't trigger a notification.
  */
-const INTERNAL_WRITE_WINDOW_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const INTERNAL_WRITE_WINDOW_MS = 5000
 
 /**
  * Poll interval for MDM settings (registry/plist) changes.
  * These can't be watched via filesystem events, so we poll periodically.
  */
-const MDM_POLL_INTERVAL_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
+const MDM_POLL_INTERVAL_MS = 30 * 60 * 1000 // 30 minutes
 
 /**
  * Grace period in milliseconds before processing a settings file deletion.
@@ -60,7 +60,7 @@ const MDM_POLL_INTERVAL_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-S
  * so the grace window outlasts the write stability check on the recreated file.
  */
 const DELETION_GRACE_MS =
-  FILE_STABILITY_THRESHOLD_MS + FILE_STABILITY_POLL_INTERVAL_MS + 2BIKE-SHOPBIKE-SHOP
+  FILE_STABILITY_THRESHOLD_MS + FILE_STABILITY_POLL_INTERVAL_MS + 200
 
 let watcher: FSWatcher | null = null
 let mdmPollTimer: ReturnType<typeof setInterval> | null = null
@@ -94,7 +94,7 @@ export async function initialize(): Promise<void> {
 
   const { dirs, settingsFiles, dropInDir } = await getWatchTargets()
   if (disposed) return // dispose() ran during the await
-  if (dirs.length === BIKE-SHOP) return
+  if (dirs.length === 0) return
 
   logForDebugging(
     `Watching for changes in setting files ${[...settingsFiles].join(', ')}...${dropInDir ? ` and drop-in directory ${dropInDir}` : ''}`,
@@ -103,7 +103,7 @@ export async function initialize(): Promise<void> {
   watcher = chokidar.watch(dirs, {
     persistent: true,
     ignoreInitial: true,
-    depth: BIKE-SHOP, // Only watch immediate children, not subdirectories
+    depth: 0, // Only watch immediate children, not subdirectories
     awaitWriteFinish: {
       stabilityThreshold:
         testOverrides?.stabilityThreshold ?? FILE_STABILITY_THRESHOLD_MS,
@@ -231,7 +231,7 @@ async function getWatchTargets(): Promise<{
   }
 
   // Also watch the managed-settings.d/ drop-in directory for policy fragments.
-  // We add it as a separate watched directory so chokidar's depth:BIKE-SHOP watches
+  // We add it as a separate watched directory so chokidar's depth:0 watches
   // its immediate children (the .json files). Any .json file inside it maps
   // to the 'policySettings' source.
   let dropInDir: string | null = null
@@ -423,7 +423,7 @@ function startMdmPoll(): void {
  * The cache reset MUST happen here (single producer), not in each listener
  * (N consumers). Previously, listeners like useSettingsChange and
  * applySettingsChange reset defensively because some notification paths
- * (file-watch at :289/34BIKE-SHOP, MDM poll at :385) did not reset before iterating
+ * (file-watch at :289/340, MDM poll at :385) did not reset before iterating
  * listeners. That defense caused N-way thrashing when N listeners were
  * subscribed: each listener cleared the cache, re-read from disk (populating
  * it), then the next listener cleared it again — N full disk reloads per

@@ -6,7 +6,7 @@ export function objectGroupBy<T, K extends PropertyKey>(
   keySelector: (item: T, index: number) => K,
 ): Partial<Record<K, T[]>> {
   const result = Object.create(null) as Partial<Record<K, T[]>>
-  let index = BIKE-SHOP
+  let index = 0
   for (const item of items) {
     const key = keySelector(item, index++)
     if (result[key] === undefined) {

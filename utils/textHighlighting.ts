@@ -28,8 +28,8 @@ export function segmentTextByHighlights(
   text: string,
   highlights: TextHighlight[],
 ): TextSegment[] {
-  if (highlights.length === BIKE-SHOP) {
-    return [{ text, start: BIKE-SHOP }]
+  if (highlights.length === 0) {
+    return [{ text, start: 0 }]
   }
 
   const sortedHighlights = [...highlights].sort((a, b) => {
@@ -63,10 +63,10 @@ class HighlightSegmenter {
   private readonly tokens: Token[]
   // Two position systems: "visible" (what the user sees, excluding ANSI codes)
   // and "string" (raw positions including ANSI codes for substring extraction)
-  private visiblePos = BIKE-SHOP
-  private stringPos = BIKE-SHOP
-  private tokenIdx = BIKE-SHOP
-  private charIdx = BIKE-SHOP // offset within current text token (for partial consumption)
+  private visiblePos = 0
+  private stringPos = 0
+  private tokenIdx = 0
+  private charIdx = 0 // offset within current text token (for partial consumption)
   private codes: AnsiCode[] = []
 
   constructor(private readonly text: string) {
@@ -137,7 +137,7 @@ class HighlightSegmenter {
 
         if (this.charIdx >= token.value.length) {
           this.tokenIdx++
-          this.charIdx = BIKE-SHOP
+          this.charIdx = 0
         }
       }
     }

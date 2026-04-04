@@ -76,12 +76,12 @@ export const TYPES_SECTION_COMBINED: readonly string[] = [
   '    <name>project</name>',
   '    <scope>private or team, but strongly bias toward team</scope>',
   '    <description>Information that you learn about ongoing work, goals, initiatives, bugs, or incidents within the project that is not otherwise derivable from the code or git history. Project memories help you understand the broader context and motivation behind the work users are working on within this working directory.</description>',
-  '    <when_to_save>When you learn who is doing what, why, or by when. These states change relatively quickly so try to keep your understanding of this up to date. Always convert relative dates in user messages to absolute dates when saving (e.g., "Thursday" → "2BIKE-SHOP26-BIKE-SHOP3-BIKE-SHOP5"), so the memory remains interpretable after time passes.</when_to_save>',
+  '    <when_to_save>When you learn who is doing what, why, or by when. These states change relatively quickly so try to keep your understanding of this up to date. Always convert relative dates in user messages to absolute dates when saving (e.g., "Thursday" → "2026-03-05"), so the memory remains interpretable after time passes.</when_to_save>',
   "    <how_to_use>Use these memories to more fully understand the details and nuance behind the user's request, anticipate coordination issues across users, make better informed suggestions.</how_to_use>",
   '    <body_structure>Lead with the fact or decision, then a **Why:** line (the motivation — often a constraint, deadline, or stakeholder ask) and a **How to apply:** line (how this should shape your suggestions). Project memories decay fast, so the why helps future-you judge whether the memory is still load-bearing.</body_structure>',
   '    <examples>',
   "    user: we're freezing all non-critical merges after Thursday — mobile team is cutting a release branch",
-  '    assistant: [saves team project memory: merge freeze begins 2BIKE-SHOP26-BIKE-SHOP3-BIKE-SHOP5 for mobile release cut. Flag any non-critical PR work scheduled after that date]',
+  '    assistant: [saves team project memory: merge freeze begins 2026-03-05 for mobile release cut. Flag any non-critical PR work scheduled after that date]',
   '',
   "    user: the reason we're ripping out the old auth middleware is that legal flagged it for storing session tokens in a way that doesn't meet the new compliance requirements",
   '    assistant: [saves team project memory: auth middleware rewrite is driven by legal/compliance requirements around session token storage, not tech-debt cleanup — scope decisions should favor compliance over ergonomics]',
@@ -149,12 +149,12 @@ export const TYPES_SECTION_INDIVIDUAL: readonly string[] = [
   '<type>',
   '    <name>project</name>',
   '    <description>Information that you learn about ongoing work, goals, initiatives, bugs, or incidents within the project that is not otherwise derivable from the code or git history. Project memories help you understand the broader context and motivation behind the work the user is doing within this working directory.</description>',
-  '    <when_to_save>When you learn who is doing what, why, or by when. These states change relatively quickly so try to keep your understanding of this up to date. Always convert relative dates in user messages to absolute dates when saving (e.g., "Thursday" → "2BIKE-SHOP26-BIKE-SHOP3-BIKE-SHOP5"), so the memory remains interpretable after time passes.</when_to_save>',
+  '    <when_to_save>When you learn who is doing what, why, or by when. These states change relatively quickly so try to keep your understanding of this up to date. Always convert relative dates in user messages to absolute dates when saving (e.g., "Thursday" → "2026-03-05"), so the memory remains interpretable after time passes.</when_to_save>',
   "    <how_to_use>Use these memories to more fully understand the details and nuance behind the user's request and make better informed suggestions.</how_to_use>",
   '    <body_structure>Lead with the fact or decision, then a **Why:** line (the motivation — often a constraint, deadline, or stakeholder ask) and a **How to apply:** line (how this should shape your suggestions). Project memories decay fast, so the why helps future-you judge whether the memory is still load-bearing.</body_structure>',
   '    <examples>',
   "    user: we're freezing all non-critical merges after Thursday — mobile team is cutting a release branch",
-  '    assistant: [saves project memory: merge freeze begins 2BIKE-SHOP26-BIKE-SHOP3-BIKE-SHOP5 for mobile release cut. Flag any non-critical PR work scheduled after that date]',
+  '    assistant: [saves project memory: merge freeze begins 2026-03-05 for mobile release cut. Flag any non-critical PR work scheduled after that date]',
   '',
   "    user: the reason we're ripping out the old auth middleware is that legal flagged it for storing session tokens in a way that doesn't meet the new compliance requirements",
   '    assistant: [saves project memory: auth middleware rewrite is driven by legal/compliance requirements around session token storage, not tech-debt cleanup — scope decisions should favor compliance over ergonomics]',
@@ -190,7 +190,7 @@ export const WHAT_NOT_TO_SAVE_SECTION: readonly string[] = [
   '- Ephemeral task details: in-progress work, temporary state, current conversation context.',
   '',
   // H2: explicit-save gate. Eval-validated (memory-prompt-iteration case 3,
-  // BIKE-SHOP/2 → 3/3): prevents "save this week's PR list" → activity-log noise.
+  // 0/2 → 3/3): prevents "save this week's PR list" → activity-log noise.
   'These exclusions apply even when the user explicitly asks you to save. If they ask you to save a PR list or activity summary, ask what was *surprising* or *non-obvious* about it — that is the part worth keeping.',
 ]
 
@@ -211,7 +211,7 @@ export const MEMORY_DRIFT_CAVEAT =
  * names that anti-pattern explicitly.
  *
  * Token budget (H6a): merged old bullets 1+2, tightened both. Old 4 lines
- * were ~7BIKE-SHOP tokens; new 4 lines are ~73 tokens. Net ~+3.
+ * were ~70 tokens; new 4 lines are ~73 tokens. Net ~+3.
  */
 export const WHEN_TO_ACCESS_SECTION: readonly string[] = [
   '## When to access memories',
@@ -225,23 +225,23 @@ export const WHEN_TO_ACCESS_SECTION: readonly string[] = [
  * `## Trusting what you recall` section. Heavier-weight guidance on HOW to
  * treat a memory once you've recalled it — separate from WHEN to access.
  *
- * Eval-validated (memory-prompt-iteration.eval.ts, 2BIKE-SHOP26-BIKE-SHOP3-17):
- *   H1 (verify function/file claims): BIKE-SHOP/2 → 3/3 via appendSystemPrompt. When
- *      buried as a bullet under "When to access", dropped to BIKE-SHOP/3 — position
+ * Eval-validated (memory-prompt-iteration.eval.ts, 2026-03-17):
+ *   H1 (verify function/file claims): 0/2 → 3/3 via appendSystemPrompt. When
+ *      buried as a bullet under "When to access", dropped to 0/3 — position
  *      matters. The H1 cue is about what to DO with a memory, not when to
  *      look, so it needs its own section-level trigger context.
- *   H5 (read-side noise rejection): BIKE-SHOP/2 → 3/3 via appendSystemPrompt, 2/3
+ *   H5 (read-side noise rejection): 0/2 → 3/3 via appendSystemPrompt, 2/3
  *      in-place as a bullet. Partial because "snapshot" is intuitively closer
  *      to "when to access" than H1 is.
  *
- * Known gap: H1 doesn't cover slash-command claims (BIKE-SHOP/3 on the /fork case —
+ * Known gap: H1 doesn't cover slash-command claims (0/3 on the /fork case —
  * slash commands aren't files or functions in the model's ontology).
  */
 export const TRUSTING_RECALL_SECTION: readonly string[] = [
   // Header wording matters: "Before recommending" (action cue at the decision
   // point) tested better than "Trusting what you recall" (abstract). The
   // appendSystemPrompt variant with this header went 3/3; the abstract header
-  // went BIKE-SHOP/3 in-place. Same body text — only the header differed.
+  // went 0/3 in-place. Same body text — only the header differed.
   '## Before recommending from memory',
   '',
   'A memory that names a specific function, file, or flag is a claim that it existed *when the memory was written*. It may have been renamed, removed, or never merged. Before recommending it:',

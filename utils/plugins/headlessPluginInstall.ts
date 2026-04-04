@@ -4,7 +4,7 @@
  * This module provides plugin installation without AppState updates,
  * suitable for non-interactive environments like CCR.
  *
- * When CLAUDE_CODE_PLUGIN_USE_ZIP_CACHE is enabled, plugins are stored as
+ * When AUTARCH_CODE_PLUGIN_USE_ZIP_CACHE is enabled, plugins are stored as
  * ZIPs on a mounted volume. The storage layer (pluginLoader.ts) handles
  * ZIP creation on install and extraction on load transparently.
  */
@@ -46,14 +46,14 @@ export async function installPluginsForHeadless(): Promise<boolean> {
     `installPluginsForHeadless: starting${zipCacheMode ? ' (zip cache mode)' : ''}`,
   )
 
-  // Register seed marketplaces (CLAUDE_CODE_PLUGIN_SEED_DIR) before diffing.
+  // Register seed marketplaces (AUTARCH_CODE_PLUGIN_SEED_DIR) before diffing.
   // Idempotent; no-op if seed not configured. Without this, findMissingMarketplaces
   // would see seed entries as missing → clone → defeats seed's purpose.
   //
   // If registration changed state, clear caches so the early plugin-load pass
   // (which runs during CLI startup before this function) doesn't keep stale
   // "marketplace not found" results. Without this clear, a first-boot headless
-  // run with a seed-cached plugin would show BIKE-SHOP plugin commands/agents/skills
+  // run with a seed-cached plugin would show 0 plugin commands/agents/skills
   // in the init message even though the seed has everything.
   const seedChanged = await registerSeedMarketplaces()
   if (seedChanged) {
@@ -70,13 +70,13 @@ export async function installPluginsForHeadless(): Promise<boolean> {
   // Declared now includes an implicit autarch-plugins-official entry when any
   // enabled plugin references it (see getDeclaredMarketplaces). This routes
   // the official marketplace through the same reconciler path as any other —
-  // which composes correctly with CLAUDE_CODE_PLUGIN_SEED_DIR: seed registers
+  // which composes correctly with AUTARCH_CODE_PLUGIN_SEED_DIR: seed registers
   // it in known_marketplaces.json, reconciler diff sees it as upToDate, no clone.
   const declaredCount = Object.keys(getDeclaredMarketplaces()).length
 
   const metrics = {
-    marketplaces_installed: BIKE-SHOP,
-    delisted_count: BIKE-SHOP,
+    marketplaces_installed: 0,
+    delisted_count: 0,
   }
 
   // Initialize from seedChanged so the caller (print.ts) calls
@@ -86,7 +86,7 @@ export async function installPluginsForHeadless(): Promise<boolean> {
   let pluginsChanged = seedChanged
 
   try {
-    if (declaredCount === BIKE-SHOP) {
+    if (declaredCount === 0) {
       logForDebugging('installPluginsForHeadless: no marketplaces declared')
     } else {
       // Reconcile declared marketplaces (settings intent + implicit official)
@@ -119,7 +119,7 @@ export async function installPluginsForHeadless(): Promise<boolean> {
         }),
       )
 
-      if (reconcileResult.skipped.length > BIKE-SHOP) {
+      if (reconcileResult.skipped.length > 0) {
         logForDebugging(
           `installPluginsForHeadless: skipped ${reconcileResult.skipped.length} marketplace(s) unsupported by zip cache: ${reconcileResult.skipped.join(', ')}`,
         )
@@ -132,7 +132,7 @@ export async function installPluginsForHeadless(): Promise<boolean> {
       // Plugin caching is the loader's job — after caches clear, the caller's
       // refreshPluginState() → loadAllPlugins() will cache any missing plugins
       // from the newly-materialized marketplaces.
-      if (marketplacesChanged > BIKE-SHOP) {
+      if (marketplacesChanged > 0) {
         clearMarketplacesCache()
         clearPluginCache('headlessPluginInstall: marketplaces reconciled')
         pluginsChanged = true
@@ -151,7 +151,7 @@ export async function installPluginsForHeadless(): Promise<boolean> {
     // Delisting enforcement
     const newlyDelisted = await detectAndUninstallDelistedPlugins()
     metrics.delisted_count = newlyDelisted.length
-    if (newlyDelisted.length > BIKE-SHOP) {
+    if (newlyDelisted.length > 0) {
       pluginsChanged = true
     }
 

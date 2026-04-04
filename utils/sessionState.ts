@@ -123,8 +123,8 @@ export function notifySessionStateChanged(
   // Opt-in until CCR web + mobile clients learn to ignore this subtype in
   // their isWorking() last-message heuristics — the trailing idle event
   // currently pins them at "Running...".
-  // https://bike-shop.slack.com/archives/CBIKE-SHOP93BJBD1CP/p17741524BIKE-SHOP6752229
-  if (isEnvTruthy(process.env.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS)) {
+  // https://bike-shop.slack.com/archives/C093BJBD1CP/p1774152406752229
+  if (isEnvTruthy(process.env.AUTARCH_CODE_EMIT_SESSION_STATE_EVENTS)) {
     enqueueSdkEvent({
       type: 'system',
       subtype: 'session_state_changed',

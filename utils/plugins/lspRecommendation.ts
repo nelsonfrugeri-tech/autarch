@@ -134,7 +134,7 @@ function extractFromServerConfigRecord(
     }
   }
 
-  if (!command || extensions.size === BIKE-SHOP) {
+  if (!command || extensions.size === 0) {
     return null
   }
 
@@ -293,7 +293,7 @@ export async function getMatchingLspPlugins(
   pluginsWithBinary.sort((a, b) => {
     if (a.info.isOfficial && !b.info.isOfficial) return -1
     if (!a.info.isOfficial && b.info.isOfficial) return 1
-    return BIKE-SHOP
+    return 0
   })
 
   // Convert to recommendations
@@ -333,7 +333,7 @@ export function addToNeverSuggest(pluginId: string): void {
  */
 export function incrementIgnoredCount(): void {
   saveGlobalConfig(currentConfig => {
-    const newCount = (currentConfig.lspRecommendationIgnoredCount ?? BIKE-SHOP) + 1
+    const newCount = (currentConfig.lspRecommendationIgnoredCount ?? 0) + 1
     return {
       ...currentConfig,
       lspRecommendationIgnoredCount: newCount,
@@ -352,7 +352,7 @@ export function isLspRecommendationsDisabled(): boolean {
   const config = getGlobalConfig()
   return (
     config.lspRecommendationDisabled === true ||
-    (config.lspRecommendationIgnoredCount ?? BIKE-SHOP) >= MAX_IGNORED_COUNT
+    (config.lspRecommendationIgnoredCount ?? 0) >= MAX_IGNORED_COUNT
   )
 }
 
@@ -361,13 +361,13 @@ export function isLspRecommendationsDisabled(): boolean {
  */
 export function resetIgnoredCount(): void {
   saveGlobalConfig(currentConfig => {
-    const currentCount = currentConfig.lspRecommendationIgnoredCount ?? BIKE-SHOP
-    if (currentCount === BIKE-SHOP) {
+    const currentCount = currentConfig.lspRecommendationIgnoredCount ?? 0
+    if (currentCount === 0) {
       return currentConfig
     }
     return {
       ...currentConfig,
-      lspRecommendationIgnoredCount: BIKE-SHOP,
+      lspRecommendationIgnoredCount: 0,
     }
   })
   logForDebugging('[lspRecommendation] Reset ignored count')

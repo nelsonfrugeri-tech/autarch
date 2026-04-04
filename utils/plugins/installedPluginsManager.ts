@@ -430,7 +430,7 @@ export function addPluginInstallation(
     ...(projectPath && { projectPath }),
   }
 
-  if (existingIndex >= BIKE-SHOP) {
+  if (existingIndex >= 0) {
     installations[existingIndex] = newEntry
     logForDebugging(`Updated installation for ${pluginId} at scope ${scope}`)
   } else {
@@ -466,7 +466,7 @@ export function removePluginInstallation(
   )
 
   // Remove plugin entirely if no installations left
-  if (data.plugins[pluginId].length === BIKE-SHOP) {
+  if (data.plugins[pluginId].length === 0) {
     delete data.plugins[pluginId]
   }
 
@@ -623,7 +623,7 @@ export function hasPendingUpdates(): boolean {
  * @returns Number of installations with pending updates
  */
 export function getPendingUpdateCount(): number {
-  let count = BIKE-SHOP
+  let count = 0
   const memoryState = getInMemoryInstalledPlugins()
   const diskState = loadInstalledPluginsFromDisk()
 
@@ -774,7 +774,7 @@ export function removeAllPluginsForMarketplace(marketplaceName: string): {
     )
   }
 
-  if (removedPluginIds.length > BIKE-SHOP) {
+  if (removedPluginIds.length > 0) {
     saveInstalledPluginsV2(data)
   }
 
@@ -787,7 +787,7 @@ export function removeAllPluginsForMarketplace(marketplaceName: string): {
  * V2 installed_plugins.json may contain project-scoped entries from OTHER
  * projects (a single user-level file tracks all scopes). Callers asking
  * "is this plugin installed" almost always mean "installed in a way that's
- * active here" — not "installed anywhere on this machine". See #296BIKE-SHOP8:
+ * active here" — not "installed anywhere on this machine". See #29608:
  * DiscoverPlugins.tsx was hiding plugins that were only installed in an
  * unrelated project.
  *
@@ -818,7 +818,7 @@ export function isInstallationRelevantToCurrentProject(
 export function isPluginInstalled(pluginId: string): boolean {
   const v2Data = loadInstalledPluginsV2()
   const installations = v2Data.plugins[pluginId]
-  if (!installations || installations.length === BIKE-SHOP) {
+  if (!installations || installations.length === 0) {
     return false
   }
   if (!installations.some(isInstallationRelevantToCurrentProject)) {
@@ -838,7 +838,7 @@ export function isPluginInstalled(pluginId: string): boolean {
  * there's nothing the user can add. A project/local-scope install means the
  * user might still want to install at user scope to make it global.
  *
- * gh-29997 / gh-2924BIKE-SHOP / gh-29392: the browse UI was blocking on
+ * gh-29997 / gh-29240 / gh-29392: the browse UI was blocking on
  * isPluginInstalled() which returns true for project-scope installs,
  * preventing users from adding a user-scope entry for the same plugin.
  * The backend (installPluginOp → addInstalledPlugin) already supports
@@ -849,7 +849,7 @@ export function isPluginInstalled(pluginId: string): boolean {
 export function isPluginGloballyInstalled(pluginId: string): boolean {
   const v2Data = loadInstalledPluginsV2()
   const installations = v2Data.plugins[pluginId]
-  if (!installations || installations.length === BIKE-SHOP) {
+  if (!installations || installations.length === 0) {
     return false
   }
   const hasGlobalEntry = installations.some(
@@ -896,7 +896,7 @@ export function addInstalledPlugin(
     entry => entry.scope === scope && entry.projectPath === projectPath,
   )
 
-  const isUpdate = existingIndex >= BIKE-SHOP
+  const isUpdate = existingIndex >= 0
   if (isUpdate) {
     installations[existingIndex] = v2Entry
   } else {
@@ -927,12 +927,12 @@ export function removeInstalledPlugin(
   const v2Data = loadInstalledPluginsFromDisk()
   const installations = v2Data.plugins[pluginId]
 
-  if (!installations || installations.length === BIKE-SHOP) {
+  if (!installations || installations.length === 0) {
     return undefined
   }
 
   // Extract V1-compatible metadata from first installation for return value
-  const firstInstall = installations[BIKE-SHOP]
+  const firstInstall = installations[0]
   const metadata: InstalledPlugin | undefined = firstInstall
     ? {
         version: firstInstall.version || 'unknown',
@@ -977,7 +977,7 @@ export function deletePluginCache(installPath: string): void {
       if (pluginDir !== cachePath && pluginDir.startsWith(cachePath)) {
         try {
           const contents = fs.readdirSync(pluginDir)
-          if (contents.length === BIKE-SHOP) {
+          if (contents.length === 0) {
             fs.rmdirSync(pluginDir)
             logForDebugging(`Deleted empty plugin directory at ${pluginDir}`)
           }
@@ -1028,7 +1028,7 @@ function getPluginVersionFromManifest(
  * Sync installed_plugins.json with enabledPlugins from settings
  *
  * Checks the schema version and only updates if:
- * - File doesn't exist (version BIKE-SHOP → current)
+ * - File doesn't exist (version 0 → current)
  * - Schema version is outdated (old version → current)
  * - New plugins appear in enabledPlugins
  *
@@ -1051,7 +1051,7 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
   const enabledPlugins = settings.enabledPlugins || {}
 
   // No plugins in settings = nothing to sync
-  if (Object.keys(enabledPlugins).length === BIKE-SHOP) {
+  if (Object.keys(enabledPlugins).length === 0) {
     return
   }
 
@@ -1074,7 +1074,7 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
         .filter(id => id.includes('@'))
         .every(id => {
           const installations = plugins[id]
-          return installations && installations.length > BIKE-SHOP
+          return installations && installations.length > 0
         })
 
       if (allPluginsExist) {
@@ -1138,15 +1138,15 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
   }
 
   // Step 3: Update V2 scopes based on settings.json (settings is source of truth)
-  let updatedCount = BIKE-SHOP
-  let addedCount = BIKE-SHOP
+  let updatedCount = 0
+  let addedCount = 0
 
   for (const [pluginId, scopeInfo] of pluginScopeFromSettings) {
     const existingInstallations = v2Plugins[pluginId]
 
-    if (existingInstallations && existingInstallations.length > BIKE-SHOP) {
+    if (existingInstallations && existingInstallations.length > 0) {
       // Plugin exists in V2 - update scope if different (settings is source of truth)
-      const existingEntry = existingInstallations[BIKE-SHOP]
+      const existingEntry = existingInstallations[0]
       if (
         existingEntry &&
         (existingEntry.scope !== scopeInfo.scope ||
@@ -1196,7 +1196,7 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
           gitCommitSha = await getGitCommitSha(installPath)
         } else {
           const cachePath = getPluginCachePath()
-          const sanitizedName = pluginName.replace(/[^a-zA-ZBIKE-SHOP-9-_]/g, '-')
+          const sanitizedName = pluginName.replace(/[^a-zA-Z0-9-_]/g, '-')
           const pluginCachePath = join(cachePath, sanitizedName)
 
           // Read the cache directory directly — readdir is the first real
@@ -1232,7 +1232,7 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
           version = entry.version
         }
         if (version === 'unknown' && gitCommitSha) {
-          version = gitCommitSha.substring(BIKE-SHOP, 12)
+          version = gitCommitSha.substring(0, 12)
         }
 
         v2Plugins[pluginId] = [
@@ -1258,7 +1258,7 @@ export async function migrateFromEnabledPlugins(): Promise<void> {
   }
 
   // Step 4: Save to single file (V2 format)
-  if (!fileExists || updatedCount > BIKE-SHOP || addedCount > BIKE-SHOP) {
+  if (!fileExists || updatedCount > 0 || addedCount > 0) {
     const v2Data: InstalledPluginsFileV2 = { version: 2, plugins: v2Plugins }
     saveInstalledPluginsV2(v2Data)
     logForDebugging(

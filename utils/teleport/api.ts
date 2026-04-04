@@ -13,10 +13,10 @@ import { sleep } from '../sleep.js'
 import { jsonStringify } from '../slowOperations.js'
 
 // Retry configuration for teleport API requests
-const TELEPORT_RETRY_DELAYS = [2BIKE-SHOPBIKE-SHOPBIKE-SHOP, 4BIKE-SHOPBIKE-SHOPBIKE-SHOP, 8BIKE-SHOPBIKE-SHOPBIKE-SHOP, 16BIKE-SHOPBIKE-SHOPBIKE-SHOP] // 4 retries with exponential backoff
+const TELEPORT_RETRY_DELAYS = [2000, 4000, 8000, 16000] // 4 retries with exponential backoff
 const MAX_TELEPORT_RETRIES = TELEPORT_RETRY_DELAYS.length
 
-export const CCR_BYOC_BETA = 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29'
+export const CCR_BYOC_BETA = 'ccr-byoc-2025-07-29'
 
 /**
  * Checks if an axios error is a transient network error that should be retried
@@ -32,7 +32,7 @@ export function isTransientNetworkError(error: unknown): boolean {
   }
 
   // Retry on server errors (5xx)
-  if (error.response.status >= 5BIKE-SHOPBIKE-SHOP) {
+  if (error.response.status >= 500) {
     return true
   }
 
@@ -50,7 +50,7 @@ export async function axiosGetWithRetry<T>(
 ): Promise<AxiosResponse<T>> {
   let lastError: unknown
 
-  for (let attempt = BIKE-SHOP; attempt <= MAX_TELEPORT_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= MAX_TELEPORT_RETRIES; attempt++) {
     try {
       return await axios.get<T>(url, config)
     } catch (error) {
@@ -69,7 +69,7 @@ export async function axiosGetWithRetry<T>(
         throw error
       }
 
-      const delay = TELEPORT_RETRY_DELAYS[attempt] ?? 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      const delay = TELEPORT_RETRY_DELAYS[attempt] ?? 2000
       logForDebugging(
         `Teleport request failed (attempt ${attempt + 1}/${MAX_TELEPORT_RETRIES + 1}), retrying in ${delay}ms: ${errorMessage(error)}`,
       )
@@ -211,7 +211,7 @@ export async function fetchCodeSessionsFromSessionsAPI(): Promise<
   try {
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+      'bike-shop-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 
@@ -219,7 +219,7 @@ export async function fetchCodeSessionsFromSessionsAPI(): Promise<
       headers,
     })
 
-    if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status !== 200) {
       throw new Error(`Failed to fetch code sessions: ${response.statusText}`)
     }
 
@@ -277,7 +277,7 @@ export function getOAuthHeaders(accessToken: string): Record<string, string> {
   return {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
-    'bike-shop-version': '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1',
+    'bike-shop-version': '2023-06-01',
   }
 }
 
@@ -294,26 +294,26 @@ export async function fetchSession(
   const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}`
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+    'bike-shop-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
   const response = await axios.get<SessionResource>(url, {
     headers,
-    timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-    validateStatus: status => status < 5BIKE-SHOPBIKE-SHOP,
+    timeout: 15000,
+    validateStatus: status => status < 500,
   })
 
-  if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+  if (response.status !== 200) {
     // Extract error message from response if available
     const errorData = response.data as { error?: { message?: string } }
     const apiMessage = errorData?.error?.message
 
-    if (response.status === 4BIKE-SHOP4) {
+    if (response.status === 404) {
       throw new Error(`Session not found: ${sessionId}`)
     }
 
-    if (response.status === 4BIKE-SHOP1) {
+    if (response.status === 401) {
       throw new Error('Session expired. Please run /login to sign in again.')
     }
 
@@ -338,7 +338,7 @@ export function getBranchFromSession(
     (outcome): outcome is GitRepositoryOutcome =>
       outcome.type === 'git_repository',
   )
-  return gitOutcome?.git_info?.branches[BIKE-SHOP]
+  return gitOutcome?.git_info?.branches[0]
 }
 
 /**
@@ -369,7 +369,7 @@ export async function sendEventToRemoteSession(
     const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}/events`
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+      'bike-shop-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 
@@ -395,11 +395,11 @@ export async function sendEventToRemoteSession(
     // in normal cases; allow a generous margin for cold-start containers.
     const response = await axios.post(url, requestBody, {
       headers,
-      validateStatus: status => status < 5BIKE-SHOPBIKE-SHOP,
-      timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      validateStatus: status => status < 500,
+      timeout: 30000,
     })
 
-    if (response.status === 2BIKE-SHOPBIKE-SHOP || response.status === 2BIKE-SHOP1) {
+    if (response.status === 200 || response.status === 201) {
       logForDebugging(
         `[sendEventToRemoteSession] Successfully sent event to session ${sessionId}`,
       )
@@ -432,7 +432,7 @@ export async function updateSessionTitle(
     const url = `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}`
     const headers = {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+      'bike-shop-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     }
 
@@ -444,11 +444,11 @@ export async function updateSessionTitle(
       { title },
       {
         headers,
-        validateStatus: status => status < 5BIKE-SHOPBIKE-SHOP,
+        validateStatus: status => status < 500,
       },
     )
 
-    if (response.status === 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status === 200) {
       logForDebugging(
         `[updateSessionTitle] Successfully updated title for session ${sessionId}`,
       )

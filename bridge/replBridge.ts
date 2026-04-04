@@ -4,7 +4,7 @@ import {
   createBridgeApiClient,
   BridgeFatalError,
   isExpiredErrorType,
-  isSuppressible4BIKE-SHOP3,
+  isSuppressible403,
 } from './bridgeApi.js'
 import type { BridgeConfig, BridgeApiClient } from './types.js'
 import { logForDebugging } from '../utils/debug.js'
@@ -147,18 +147,18 @@ export type BridgeCoreParams = {
    */
   toSDKMessages?: (messages: Message[]) => SDKMessage[]
   /**
-   * OAuth 4BIKE-SHOP1 refresh handler passed to createBridgeApiClient. REPL wrapper
-   * passes handleOAuth4BIKE-SHOP1Error; daemon passes its AuthManager's handler.
+   * OAuth 401 refresh handler passed to createBridgeApiClient. REPL wrapper
+   * passes handleOAuth401Error; daemon passes its AuthManager's handler.
    * Injected because utils/auth.ts transitively pulls in the command
    * registry via config.ts → file.ts → permissions/filesystem.ts →
    * sessionStorage.ts → commands.ts.
    */
-  onAuth4BIKE-SHOP1?: (staleAccessToken: string) => Promise<boolean>
+  onAuth401?: (staleAccessToken: string) => Promise<boolean>
   /**
    * Poll interval config getter for the work-poll heartbeat loop. REPL
    * wrapper passes the GrowthBook-backed getPollIntervalConfig (allows ops
    * to live-tune poll rates fleet-wide). Daemon passes a static config
-   * with a 6BIKE-SHOPs heartbeat (5× headroom under the 3BIKE-SHOPBIKE-SHOPs work-lease TTL).
+   * with a 60s heartbeat (5× headroom under the 300s work-lease TTL).
    * Injected because growthbook.ts transitively pulls in the command
    * registry via the same config.ts chain.
    */
@@ -166,7 +166,7 @@ export type BridgeCoreParams = {
   /**
    * Max initial messages to replay on connect. REPL wrapper reads from the
    * tengu_bridge_initial_history_cap GrowthBook flag. Daemon passes no
-   * initialMessages so this is never read. Default 2BIKE-SHOPBIKE-SHOP matches the flag
+   * initialMessages so this is never read. Default 200 matches the flag
    * default.
    */
   initialHistoryCap?: number
@@ -205,7 +205,7 @@ export type BridgeCoreParams = {
    * derive-at-count-1-and-3 policy; the transport just keeps calling until
    * told to stop. Not fired for the writeSdkMessages daemon path (daemon
    * sets its own title at init). Distinct from SessionSpawnOpts's
-   * onFirstUserMessage (spawn-bridge, PR #2125BIKE-SHOP), which stays fire-once.
+   * onFirstUserMessage (spawn-bridge, PR #21250), which stays fire-once.
    */
   onUserMessage?: (text: string, sessionId: string) => boolean
   /** See InitBridgeOptions.perpetual. */
@@ -215,7 +215,7 @@ export type BridgeCoreParams = {
    * that's carried across transport swaps within one process. Daemon callers
    * pass the value they persisted at shutdown so the FIRST SSE connect of a
    * fresh process sends from_sequence_num and the server doesn't replay full
-   * history. REPL callers omit (fresh session each run → BIKE-SHOP is correct).
+   * history. REPL callers omit (fresh session each run → 0 is correct).
    */
   initialSSESequenceNum?: number
 }
@@ -236,17 +236,17 @@ export type BridgeCoreHandle = ReplBridgeHandle & {
 
 /**
  * Poll error recovery constants. When the work poll starts failing (e.g.
- * server 5BIKE-SHOPBIKE-SHOPs), we use exponential backoff and give up after this timeout.
+ * server 500s), we use exponential backoff and give up after this timeout.
  * This is deliberately long — the server is the authority on when a session
  * is truly dead. As long as the server accepts our poll, we keep waiting
  * for it to re-dispatch the work item.
  */
-const POLL_ERROR_INITIAL_DELAY_MS = 2_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const POLL_ERROR_MAX_DELAY_MS = 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const POLL_ERROR_GIVE_UP_MS = 15 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const POLL_ERROR_INITIAL_DELAY_MS = 2_000
+const POLL_ERROR_MAX_DELAY_MS = 60_000
+const POLL_ERROR_GIVE_UP_MS = 15 * 60 * 1000
 
 // Monotonically increasing counter for distinguishing init calls in logs
-let initSequence = BIKE-SHOP
+let initSequence = 0
 
 /**
  * Bootstrap-free core: env registration → session creation → poll loop →
@@ -278,9 +278,9 @@ export async function initBridgeCore(
         'BridgeCoreParams.toSDKMessages not provided. Pass it if you use writeMessages() or initialMessages — daemon callers that only use writeSdkMessages() never hit this path.',
       )
     },
-    onAuth4BIKE-SHOP1,
+    onAuth401,
     getPollIntervalConfig = () => DEFAULT_POLL_CONFIG,
-    initialHistoryCap = 2BIKE-SHOPBIKE-SHOP,
+    initialHistoryCap = 200,
     initialMessages,
     previouslyFlushedUUIDs,
     onInboundMessage,
@@ -292,7 +292,7 @@ export async function initBridgeCore(
     onStateChange,
     onUserMessage,
     perpetual,
-    initialSSESequenceNum = BIKE-SHOP,
+    initialSSESequenceNum = 0,
   } = params
 
   const seq = ++initSequence
@@ -312,7 +312,7 @@ export async function initBridgeCore(
   const prior = rawPrior?.source === 'repl' ? rawPrior : null
 
   logForDebugging(
-    `[bridge:repl] initBridgeCore #${seq} starting (initialMessages=${initialMessages?.length ?? BIKE-SHOP}${prior ? ` perpetual prior=env:${prior.environmentId}` : ''})`,
+    `[bridge:repl] initBridgeCore #${seq} starting (initialMessages=${initialMessages?.length ?? 0}${prior ? ` perpetual prior=env:${prior.environmentId}` : ''})`,
   )
 
   // 5. Register bridge environment
@@ -321,7 +321,7 @@ export async function initBridgeCore(
     getAccessToken,
     runnerVersion: MACRO.VERSION,
     onDebug: logForDebugging,
-    onAuth4BIKE-SHOP1,
+    onAuth401,
     getTrustedDeviceToken,
   })
   // Ant-only: interpose so /bridge-kick can inject poll/register/heartbeat
@@ -420,7 +420,7 @@ export async function initBridgeCore(
 
   // Perpetual init: env is alive but has no queued work after clean
   // teardown. reconnectSession re-queues it. doReconnect() has the same
-  // call but only fires on poll 4BIKE-SHOP4 (env dead);
+  // call but only fires on poll 404 (env dead);
   // here the env is alive but idle.
   const reusedPriorSession = prior
     ? await tryReconnectInPlace(prior.environmentId, prior.sessionId)
@@ -459,7 +459,7 @@ export async function initBridgeCore(
       title,
       gitRepoUrl,
       branch,
-      signal: AbortSignal.timeout(15_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+      signal: AbortSignal.timeout(15_000),
     })
 
     if (!createdSessionId) {
@@ -488,7 +488,7 @@ export async function initBridgeCore(
   })
   logForDiagnosticsNoPII('info', 'bridge_repl_session_created')
   logEvent('tengu_bridge_repl_started', {
-    has_initial_messages: !!(initialMessages && initialMessages.length > BIKE-SHOP),
+    has_initial_messages: !!(initialMessages && initialMessages.length > 0),
     inProtectedNamespace: isInProtectedNamespace(),
   })
 
@@ -511,11 +511,11 @@ export async function initBridgeCore(
   // the initial conversation context over the ingress WebSocket, those
   // messages are recognized as echoes and not re-injected into the REPL.
   //
-  // Capacity of 2BIKE-SHOPBIKE-SHOPBIKE-SHOP covers well over any realistic echo window (echoes
+  // Capacity of 2000 covers well over any realistic echo window (echoes
   // arrive within milliseconds) and any messages that might be re-encountered
   // after compaction. The hook's lastWrittenIndexRef is the primary dedup;
   // this is a safety net.
-  const recentPostedUUIDs = new BoundedUUIDSet(2BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const recentPostedUUIDs = new BoundedUUIDSet(2000)
   for (const uuid of initialMessageUUIDs) {
     recentPostedUUIDs.add(uuid)
   }
@@ -524,7 +524,7 @@ export async function initBridgeCore(
   // Defensive dedup for when the server re-delivers prompts (seq-num
   // negotiation failure, server edge cases, transport swap races). The
   // seq-num carryover below is the primary fix; this is the safety net.
-  const recentInboundUUIDs = new BoundedUUIDSet(2BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const recentInboundUUIDs = new BoundedUUIDSet(2000)
 
   // 7. Start poll loop for work items — this is what makes the session
   // "live" on autarch.dev. When a user types there, the backend dispatches
@@ -532,13 +532,13 @@ export async function initBridgeCore(
   // and connect the ingress WebSocket.
   //
   // The poll loop keeps running: when work arrives it connects the ingress
-  // WebSocket, and if the WebSocket drops unexpectedly (code != 1BIKE-SHOPBIKE-SHOPBIKE-SHOP) it
+  // WebSocket, and if the WebSocket drops unexpectedly (code != 1000) it
   // resumes polling to get a fresh ingress token and reconnect.
   const pollController = new AbortController()
   // Adapter over either HybridTransport (v1: WS reads + POST writes to
   // Session-Ingress) or SSETransport+CCRClient (v2: SSE reads + POST
   // writes to CCR /worker/*). The v1/v2 choice is made in onWorkReceived:
-  // server-driven via secret.use_code_sessions, with CLAUDE_BRIDGE_USE_CCR_V2
+  // server-driven via secret.use_code_sessions, with AUTARCH_BRIDGE_USE_CCR_V2
   // as an ant-dev override.
   let transport: ReplBridgeTransport | null = null
   // Bumped on every onWorkReceived. Captured in createV2ReplTransport's .then()
@@ -547,9 +547,9 @@ export async function initBridgeCore(
   // SECOND is the correct one — but the transport !== null check gets this
   // backwards (first-to-resolve installs, second discards). The generation
   // counter catches it independent of transport state.
-  let v2Generation = BIKE-SHOP
+  let v2Generation = 0
   // SSE sequence-number high-water mark carried across transport swaps.
-  // Without this, each new SSETransport starts at BIKE-SHOP, sends no
+  // Without this, each new SSETransport starts at 0, sends no
   // from_sequence_num / Last-Event-ID on its first connect, and the server
   // replays the entire session event history — every prompt ever sent
   // re-delivered as fresh inbound messages on every onWorkReceived.
@@ -559,7 +559,7 @@ export async function initBridgeCore(
   // the caller's persisted seq-num belongs to a dead session and applying
   // it to the fresh stream (starting at 1) silently drops events. Same
   // hazard as doReconnect Strategy 2; same fix as the reset there.
-  let lastTransportSequenceNum = reusedPriorSession ? initialSSESequenceNum : BIKE-SHOP
+  let lastTransportSequenceNum = reusedPriorSession ? initialSSESequenceNum : 0
   // Track the current work ID so teardown can call stopWork
   let currentWorkId: string | null = null
   // Session ingress JWT for the current work item — used for heartbeat auth.
@@ -581,11 +581,11 @@ export async function initBridgeCore(
   // Shared counter for environment re-creations, used by both
   // onEnvironmentLost and the abnormal-close handler.
   const MAX_ENVIRONMENT_RECREATIONS = 3
-  let environmentRecreations = BIKE-SHOP
+  let environmentRecreations = 0
   let reconnectPromise: Promise<boolean> | null = null
 
   /**
-   * Recover from onEnvironmentLost (poll returned 4BIKE-SHOP4 — env was reaped
+   * Recover from onEnvironmentLost (poll returned 404 — env was reaped
    * server-side). Tries two strategies in order:
    *
    *   1. Reconnect-in-place: idempotent re-register with reuseEnvironmentId
@@ -597,7 +597,7 @@ export async function initBridgeCore(
    *   2. Fresh session fallback: if the backend returns a different env ID
    *      (original TTL-expired, e.g. laptop slept >4h) or reconnectSession()
    *      throws, archive the old session and create a new one on the
-   *      now-registered env. Old behavior before #2BIKE-SHOP46BIKE-SHOP primitives landed.
+   *      now-registered env. Old behavior before #20460 primitives landed.
    *
    * Uses a promise-based reentrancy guard so concurrent callers share the
    * same reconnection attempt.
@@ -651,7 +651,7 @@ export async function initBridgeCore(
     flushGate.drop()
 
     // Release the current work item (force=false — we may want the session
-    // back). Best-effort: the env is probably gone, so this likely 4BIKE-SHOP4s.
+    // back). Best-effort: the env is probably gone, so this likely 404s.
     if (currentWorkId) {
       const workIdBeingCleared = currentWorkId
       await api
@@ -668,7 +668,7 @@ export async function initBridgeCore(
         logForDebugging(
           '[bridge:repl] Poll loop recovered during stopWork await — deferring to it',
         )
-        environmentRecreations = BIKE-SHOP
+        environmentRecreations = 0
         return true
       }
       currentWorkId = null
@@ -722,7 +722,7 @@ export async function initBridgeCore(
       logForDebugging(
         '[bridge:repl] Poll loop recovered during registerBridgeEnvironment await — deferring to it',
       )
-      environmentRecreations = BIKE-SHOP
+      environmentRecreations = 0
       return true
     }
 
@@ -731,7 +731,7 @@ export async function initBridgeCore(
     // previouslyFlushedUUIDs preserved (no re-flush).
     if (await tryReconnectInPlace(requestedEnvId, currentSessionId)) {
       logEvent('tengu_bridge_repl_reconnected_in_place', {})
-      environmentRecreations = BIKE-SHOP
+      environmentRecreations = 0
       return true
     }
     // Env differs → TTL-expired/reaped; or reconnect failed.
@@ -766,7 +766,7 @@ export async function initBridgeCore(
       title: currentTitle,
       gitRepoUrl,
       branch,
-      signal: AbortSignal.timeout(15_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+      signal: AbortSignal.timeout(15_000),
     })
 
     if (!newSessionId) {
@@ -802,7 +802,7 @@ export async function initBridgeCore(
     // send from_sequence_num=OLD_SEQ against a stream starting at 1 → all
     // events in the gap silently dropped. Inbound UUID dedup is also
     // session-scoped.
-    lastTransportSequenceNum = BIKE-SHOP
+    lastTransportSequenceNum = 0
     recentInboundUUIDs.clear()
     // Title derivation is session-scoped too: if the user typed during the
     // createSession await above, the callback fired against the OLD archived
@@ -830,7 +830,7 @@ export async function initBridgeCore(
     // Reset the counter so independent reconnections hours apart don't
     // exhaust the limit — it guards against rapid consecutive failures,
     // not lifetime total.
-    environmentRecreations = BIKE-SHOP
+    environmentRecreations = 0
 
     return true
   }
@@ -847,7 +847,7 @@ export async function initBridgeCore(
   // are sent in order after the historical messages.
   function drainFlushGate(): void {
     const msgs = flushGate.end()
-    if (msgs.length === BIKE-SHOP) return
+    if (msgs.length === 0) return
     if (!transport) {
       logForDebugging(
         `[bridge:repl] Cannot drain ${msgs.length} pending message(s): no transport`,
@@ -880,8 +880,8 @@ export async function initBridgeCore(
    * scope so /bridge-kick can fire it directly. setOnClose wraps this with
    * a stale-transport guard; debugFireClose calls it bare.
    *
-   * With autoReconnect:true, this only fires on: clean close (1BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-   * permanent server rejection (4BIKE-SHOPBIKE-SHOP1/1BIKE-SHOPBIKE-SHOP2/4BIKE-SHOPBIKE-SHOP3), or 1BIKE-SHOP-min budget
+   * With autoReconnect:true, this only fires on: clean close (1000),
+   * permanent server rejection (4001/1002/4003), or 10-min budget
    * exhaustion. Transient drops are retried internally by the transport.
    */
   function handleTransportPermanentClose(closeCode: number | undefined): void {
@@ -911,14 +911,14 @@ export async function initBridgeCore(
     // preserves pending messages for the new transport), onClose is
     // a permanent close — no new transport will drain these.
     const dropped = flushGate.drop()
-    if (dropped > BIKE-SHOP) {
+    if (dropped > 0) {
       logForDebugging(
         `[bridge:repl] Dropping ${dropped} pending message(s) on transport close (code=${closeCode})`,
         { level: 'warn' },
       )
     }
 
-    if (closeCode === 1BIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+    if (closeCode === 1000) {
       // Clean close — session ended normally. Tear down the bridge.
       onStateChange?.('failed', 'session ended')
       pollController.abort()
@@ -928,7 +928,7 @@ export async function initBridgeCore(
 
     // Transport reconnect budget exhausted or permanent server
     // rejection. By this point the env has usually been reaped
-    // server-side (BQ 2BIKE-SHOP26-BIKE-SHOP3-12: ~98% of ws_closed never recover
+    // server-side (BQ 2026-03-12: ~98% of ws_closed never recover
     // via poll alone). stopWork(force=false) can't re-dispatch work
     // from an archived env; reconnectEnvironmentWithSession can
     // re-activate it via POST /bridge/reconnect, or fall through
@@ -966,7 +966,7 @@ export async function initBridgeCore(
   }
 
   // Ant-only: SIGUSR2 → force doReconnect() for manual testing. Skips the
-  // ~3BIKE-SHOPs poll wait — fire-and-observe in the debug log immediately.
+  // ~30s poll wait — fire-and-observe in the debug log immediately.
   // Windows has no USR signals; `process.on` would throw there.
   let sigusr2Handler: (() => void) | undefined
   if (process.env.USER_TYPE === 'ant' && process.platform !== 'win32') {
@@ -1014,7 +1014,7 @@ export async function initBridgeCore(
     getWsState: () => transport?.getStateLabel() ?? 'null',
     // REPL bridge is single-session: having any transport == at capacity.
     // No need to check isConnectedStatus() — even while the transport is
-    // auto-reconnecting internally (up to 1BIKE-SHOP min), poll is heartbeat-only.
+    // auto-reconnecting internally (up to 10 min), poll is heartbeat-only.
     isAtCapacity: () => transport !== null,
     capacitySignal,
     onFatalError: triggerTeardown,
@@ -1030,8 +1030,8 @@ export async function initBridgeCore(
     },
     // Work-item JWT expired (or work gone). The transport is useless —
     // SSE reconnects and CCR writes use the same stale token. Without
-    // this callback the poll loop would do a 1BIKE-SHOP-min at-capacity backoff,
-    // during which the work lease (3BIKE-SHOPBIKE-SHOPs TTL) expires and the server stops
+    // this callback the poll loop would do a 10-min at-capacity backoff,
+    // during which the work lease (300s TTL) expires and the server stops
     // forwarding prompts → ~25-min dead window observed in daemon logs.
     // Kill the transport + work state so isAtCapacity()=false; the loop
     // fast-polls and picks up the server's re-dispatched work in seconds.
@@ -1130,14 +1130,14 @@ export async function initBridgeCore(
       // Server decides per-session (secret.use_code_sessions from the work
       // secret, threaded through runWorkPollLoop). The env var is an ant-dev
       // override for forcing v2 before the server flag is on for your user —
-      // requires ccr_v2_compat_enabled server-side or registerWorker 4BIKE-SHOP4s.
+      // requires ccr_v2_compat_enabled server-side or registerWorker 404s.
       //
-      // Kept separate from CLAUDE_CODE_USE_CCR_V2 (the child-SDK transport
+      // Kept separate from AUTARCH_CODE_USE_CCR_V2 (the child-SDK transport
       // selector set by sessionRunner/environment-manager) to avoid the
       // inheritance hazard in spawn mode where the parent's orchestrator
       // var would leak into a v1 child.
       const useCcrV2 =
-        serverUseCcrV2 || isEnvTruthy(process.env.CLAUDE_BRIDGE_USE_CCR_V2)
+        serverUseCcrV2 || isEnvTruthy(process.env.AUTARCH_BRIDGE_USE_CCR_V2)
 
       // Auth is the one place v1 and v2 diverge hard:
       //
@@ -1172,9 +1172,9 @@ export async function initBridgeCore(
         const oldTransport = transport
         transport = null
         // Capture the SSE sequence high-water mark so the next transport
-        // resumes the stream instead of replaying from seq BIKE-SHOP. Use max() —
+        // resumes the stream instead of replaying from seq 0. Use max() —
         // a transport that died early (never received any frames) would
-        // otherwise reset a non-zero mark back to BIKE-SHOP.
+        // otherwise reset a non-zero mark back to 0.
         const oldSeq = oldTransport.getLastSequenceNum()
         if (oldSeq > lastTransportSequenceNum) {
           lastTransportSequenceNum = oldSeq
@@ -1241,14 +1241,14 @@ export async function initBridgeCore(
           if (
             !initialFlushDone &&
             initialMessages &&
-            initialMessages.length > BIKE-SHOP
+            initialMessages.length > 0
           ) {
             initialFlushDone = true
 
             // Cap the initial flush to the most recent N messages. The full
             // history is UI-only (model doesn't see it) and large replays cause
             // slow session-ingress persistence (each event is a threadstore write)
-            // plus elevated Firestore pressure. A BIKE-SHOP or negative cap disables it.
+            // plus elevated Firestore pressure. A 0 or negative cap disables it.
             const historyCap = initialHistoryCap
             const eligibleMessages = initialMessages.filter(
               m =>
@@ -1256,7 +1256,7 @@ export async function initBridgeCore(
                 !previouslyFlushedUUIDs?.has(m.uuid),
             )
             const cappedMessages =
-              historyCap > BIKE-SHOP && eligibleMessages.length > historyCap
+              historyCap > 0 && eligibleMessages.length > historyCap
                 ? eligibleMessages.slice(-historyCap)
                 : eligibleMessages
             if (cappedMessages.length < eligibleMessages.length) {
@@ -1269,7 +1269,7 @@ export async function initBridgeCore(
               })
             }
             const sdkMessages = toSDKMessages(cappedMessages)
-            if (sdkMessages.length > BIKE-SHOP) {
+            if (sdkMessages.length > 0) {
               logForDebugging(
                 `[bridge:repl] Flushing ${sdkMessages.length} initial message(s) via transport`,
               )
@@ -1362,7 +1362,7 @@ export async function initBridgeCore(
         if (
           !initialFlushDone &&
           initialMessages &&
-          initialMessages.length > BIKE-SHOP
+          initialMessages.length > 0
         ) {
           flushGate.start()
         }
@@ -1378,7 +1378,7 @@ export async function initBridgeCore(
         // workSessionId is the cse_* form (infrastructure-layer ID from the
         // work queue), which is what /v1/code/sessions/{id}/worker/* wants.
         // The session_* form (currentSessionId) is NOT usable here —
-        // handler/convert.go:3BIKE-SHOP validates TagCodeSession.
+        // handler/convert.go:30 validates TagCodeSession.
         const sessionUrl = buildCCRv2SdkUrl(baseUrl, workSessionId)
         const thisGen = v2Generation
         logForDebugging(
@@ -1446,7 +1446,7 @@ export async function initBridgeCore(
         // reconnects automatically with exponential backoff. POST writes
         // continue during reconnection (they use getSessionIngressAuthToken()
         // independently of WS state). The poll loop remains as a secondary
-        // fallback if the reconnect budget is exhausted (1BIKE-SHOP min).
+        // fallback if the reconnect budget is exhausted (10 min).
         //
         // Auth: uses OAuth tokens directly instead of the JWT from the work
         // secret. refreshHeaders picks up the latest OAuth token on each
@@ -1464,32 +1464,32 @@ export async function initBridgeCore(
               new URL(wsUrl),
               {
                 Authorization: `Bearer ${oauthToken}`,
-                'bike-shop-version': '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1',
+                'bike-shop-version': '2023-06-01',
               },
               workSessionId,
               () => ({
                 Authorization: `Bearer ${getOAuthToken() ?? oauthToken}`,
-                'bike-shop-version': '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1',
+                'bike-shop-version': '2023-06-01',
               }),
               // Cap retries so a persistently-failing session-ingress can't
               // pin the uploader drain loop for the lifetime of the bridge.
-              // 5BIKE-SHOP attempts ≈ 2BIKE-SHOP min (15s POST timeout + 8s backoff + jitter
+              // 50 attempts ≈ 20 min (15s POST timeout + 8s backoff + jitter
               // per cycle at steady state). Bridge-only — 1P keeps indefinite.
               {
-                maxConsecutiveFailures: 5BIKE-SHOP,
+                maxConsecutiveFailures: 50,
                 isBridge: true,
                 onBatchDropped: () => {
                   onStateChange?.(
                     'reconnecting',
                     'Lost sync with Remote Control — events could not be delivered',
                   )
-                  // SI has been down ~2BIKE-SHOP min. Wake the poll loop so that when
+                  // SI has been down ~20 min. Wake the poll loop so that when
                   // SI recovers, next poll → onWorkReceived → fresh transport
                   // → initial flush succeeds → onStateChange('connected') at
-                  // ~line 142BIKE-SHOP. Without this, state stays 'reconnecting' even
+                  // ~line 1420. Without this, state stays 'reconnecting' even
                   // after SI recovers — daemon.ts:437 denies all permissions,
                   // useReplBridge.ts:311 keeps replBridgeSessionActive=false.
-                  // If the env was archived during the outage, poll 4BIKE-SHOP4 →
+                  // If the env was archived during the outage, poll 404 →
                   // onEnvironmentLost recovery path handles it.
                   wakePollLoop()
                 },
@@ -1512,7 +1512,7 @@ export async function initBridgeCore(
         // doReconnect() reassigns currentSessionId/environmentId non-
         // atomically (env at ~:634, session at ~:719, awaits in between).
         // If this timer fires in that window, its fire-and-forget write can
-        // race with (and overwrite) doReconnect's own pointer write at ~:74BIKE-SHOP,
+        // race with (and overwrite) doReconnect's own pointer write at ~:740,
         // leaving the pointer at the now-archived old session. doReconnect
         // writes the pointer itself, so skipping here is free.
         if (reconnectPromise) return
@@ -1521,7 +1521,7 @@ export async function initBridgeCore(
           environmentId,
           source: 'repl',
         })
-      }, 6BIKE-SHOP * 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+      }, 60 * 60_000)
     : null
   pointerRefreshTimer?.unref?.()
 
@@ -1530,11 +1530,11 @@ export async function initBridgeCore(
   // session. The keep_alive type is filtered before reaching any client UI
   // (Query.ts drops it; web/iOS/Android never see it in their message loop).
   // Interval comes from GrowthBook (tengu_bridge_poll_interval_config
-  // session_keepalive_interval_v2_ms, default 12BIKE-SHOPs); BIKE-SHOP = disabled.
+  // session_keepalive_interval_v2_ms, default 120s); 0 = disabled.
   const keepAliveIntervalMs =
     getPollIntervalConfig().session_keepalive_interval_v2_ms
   const keepAliveTimer =
-    keepAliveIntervalMs > BIKE-SHOP
+    keepAliveIntervalMs > 0
       ? setInterval(() => {
           if (!transport) return
           logForDebugging('[bridge:repl] keep_alive sent')
@@ -1598,7 +1598,7 @@ export async function initBridgeCore(
       // server (and any mobile/attach subscribers) that the session is
       // ending. Instead: stop polling, let the socket die with the
       // process; the backend times the work-item lease back to pending on
-      // its own (TTL 3BIKE-SHOPBIKE-SHOPs). Next daemon start reads the pointer and
+      // its own (TTL 300s). Next daemon start reads the pointer and
       // reconnectSession re-queues work.
       transport = null
       flushGate.drop()
@@ -1617,10 +1617,10 @@ export async function initBridgeCore(
 
     // Fire the result message, then archive, THEN close. transport.write()
     // only enqueues (SerialBatchEventUploader resolves on buffer-add); the
-    // stopWork/archive latency (~2BIKE-SHOPBIKE-SHOP-5BIKE-SHOPBIKE-SHOPms) is the drain window for the
+    // stopWork/archive latency (~200-500ms) is the drain window for the
     // result POST. Closing BEFORE archive meant relying on HybridTransport's
     // void-ed 3s grace period, which nothing awaits — forceExit can kill the
-    // socket mid-POST. Same reorder as remoteBridgeCore.ts teardown (#228BIKE-SHOP3).
+    // socket mid-POST. Same reorder as remoteBridgeCore.ts teardown (#22803).
     const teardownTransport = transport
     transport = null
     flushGate.drop()
@@ -1641,7 +1641,7 @@ export async function initBridgeCore(
           })
       : Promise.resolve()
 
-    // Run stopWork and archiveSession in parallel. gracefulShutdown.ts:4BIKE-SHOP7
+    // Run stopWork and archiveSession in parallel. gracefulShutdown.ts:407
     // races runCleanupFunctions() against 2s (NOT the 5s outer failsafe),
     // so archive is capped at 1.5s at the injection site to stay under budget.
     // archiveSession is contractually no-throw; the injected implementations
@@ -1687,7 +1687,7 @@ export async function initBridgeCore(
       // (captured at swap/onClose). During normal operation the CURRENT
       // transport's live seq isn't reflected there. Merge both so callers
       // (e.g. daemon persistState()) get the actual high-water mark.
-      const live = transport?.getLastSequenceNum() ?? BIKE-SHOP
+      const live = transport?.getLastSequenceNum() ?? 0
       return Math.max(lastTransportSequenceNum, live)
     },
     sessionIngressUrl,
@@ -1702,7 +1702,7 @@ export async function initBridgeCore(
           !initialMessageUUIDs.has(m.uuid) &&
           !recentPostedUUIDs.has(m.uuid),
       )
-      if (filtered.length === BIKE-SHOP) return
+      if (filtered.length === 0) return
 
       // Fire onUserMessage for title derivation. Scan before the flushGate
       // check — prompts are title-worthy even if they queue behind the
@@ -1762,7 +1762,7 @@ export async function initBridgeCore(
       const filtered = messages.filter(
         m => !m.uuid || !recentPostedUUIDs.has(m.uuid),
       )
-      if (filtered.length === BIKE-SHOP) return
+      if (filtered.length === 0) return
       if (!transport) {
         logForDebugging(
           `[bridge:repl] Transport not configured, dropping ${filtered.length} SDK message(s) for session=${currentSessionId}`,
@@ -1907,12 +1907,12 @@ async function startWorkPollLoop({
     sessionToken: string
   } | null
   /**
-   * Called when heartbeatWork throws BridgeFatalError (4BIKE-SHOP1/4BIKE-SHOP3/4BIKE-SHOP4/41BIKE-SHOP —
+   * Called when heartbeatWork throws BridgeFatalError (401/403/404/410 —
    * JWT expired or work item gone). Caller should tear down the transport
    * + work state so isAtCapacity() flips to false and the loop fast-polls
    * for the server's re-dispatched work item. When provided, the loop
    * SKIPS the at-capacity backoff sleep (which would otherwise cause a
-   * ~1BIKE-SHOP-minute dead window before recovery). When omitted, falls back to
+   * ~10-minute dead window before recovery). When omitted, falls back to
    * the backoff sleep to avoid a tight poll+heartbeat loop.
    */
   onHeartbeatFatal?: (err: BridgeFatalError) => void
@@ -1923,15 +1923,15 @@ async function startWorkPollLoop({
     `[bridge:repl] Starting work poll loop for env=${getCredentials().environmentId}`,
   )
 
-  let consecutiveErrors = BIKE-SHOP
+  let consecutiveErrors = 0
   let firstErrorTime: number | null = null
   let lastPollErrorTime: number | null = null
-  let environmentRecreations = BIKE-SHOP
+  let environmentRecreations = 0
   // Set when the at-capacity sleep overruns its deadline by a large margin
   // (process suspension). Consumed at the top of the next iteration to
   // force one fast-poll cycle — isAtCapacity() is `transport !== null`,
   // which stays true while the transport auto-reconnects, so the poll
-  // loop would otherwise go straight back to a 1BIKE-SHOP-minute sleep on a
+  // loop would otherwise go straight back to a 10-minute sleep on a
   // transport that may be pointed at a dead socket.
   let suspensionDetected = false
 
@@ -1955,14 +1955,14 @@ async function startWorkPollLoop({
       // already emits 'ready'; emitting again here would be a duplicate.
       // (onEnvLost returning creds does NOT reset this — that would break
       // oscillation protection when the new env immediately dies.)
-      environmentRecreations = BIKE-SHOP
+      environmentRecreations = 0
 
       // Reset error tracking on successful poll
-      if (consecutiveErrors > BIKE-SHOP) {
+      if (consecutiveErrors > 0) {
         logForDebugging(
           `[bridge:repl] Poll recovered after ${consecutiveErrors} consecutive error(s)`,
         )
-        consecutiveErrors = BIKE-SHOP
+        consecutiveErrors = 0
         firstErrorTime = null
         lastPollErrorTime = null
         onStateChange?.('ready')
@@ -1978,16 +1978,16 @@ async function startWorkPollLoop({
         if (isAtCapacity?.() && capacitySignal && !skipAtCapacityOnce) {
           const atCapMs = pollConfig.poll_interval_ms_at_capacity
           // Heartbeat loops WITHOUT polling. When at-capacity polling is also
-          // enabled (atCapMs > BIKE-SHOP), the loop tracks a deadline and breaks out
+          // enabled (atCapMs > 0), the loop tracks a deadline and breaks out
           // to poll at that interval — heartbeat and poll compose instead of
           // one suppressing the other. Breaks out when:
-          //   - Poll deadline reached (atCapMs > BIKE-SHOP only)
+          //   - Poll deadline reached (atCapMs > 0 only)
           //   - Auth fails (JWT expired → poll refreshes tokens)
           //   - Capacity wake fires (transport lost → poll for new work)
           //   - Heartbeat config disabled (GrowthBook update)
           //   - Loop aborted (shutdown)
           if (
-            pollConfig.non_exclusive_heartbeat_interval_ms > BIKE-SHOP &&
+            pollConfig.non_exclusive_heartbeat_interval_ms > 0 &&
             getHeartbeatInfo
           ) {
             logEvent('tengu_bridge_heartbeat_mode_entered', {
@@ -1996,16 +1996,16 @@ async function startWorkPollLoop({
             })
             // Deadline computed once at entry — GB updates to atCapMs don't
             // shift an in-flight deadline (next entry picks up the new value).
-            const pollDeadline = atCapMs > BIKE-SHOP ? Date.now() + atCapMs : null
+            const pollDeadline = atCapMs > 0 ? Date.now() + atCapMs : null
             let needsBackoff = false
-            let hbCycles = BIKE-SHOP
+            let hbCycles = 0
             while (
               !signal.aborted &&
               isAtCapacity() &&
               (pollDeadline === null || Date.now() < pollDeadline)
             ) {
               const hbConfig = getPollIntervalConfig()
-              if (hbConfig.non_exclusive_heartbeat_interval_ms <= BIKE-SHOP) break
+              if (hbConfig.non_exclusive_heartbeat_interval_ms <= 0) break
 
               const info = getHeartbeatInfo()
               if (!info) break
@@ -2030,11 +2030,11 @@ async function startWorkPollLoop({
                   logEvent('tengu_bridge_heartbeat_error', {
                     status:
                       err.status as unknown as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-                    error_type: (err.status === 4BIKE-SHOP1 || err.status === 4BIKE-SHOP3
+                    error_type: (err.status === 401 || err.status === 403
                       ? 'auth_failed'
                       : 'fatal') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
                   })
-                  // JWT expired (4BIKE-SHOP1/4BIKE-SHOP3) or work item gone (4BIKE-SHOP4/41BIKE-SHOP).
+                  // JWT expired (401/403) or work item gone (404/410).
                   // Either way the current transport is dead — SSE
                   // reconnects and CCR writes will fail on the same
                   // stale token. If the caller gave us a recovery hook,
@@ -2083,8 +2083,8 @@ async function startWorkPollLoop({
             // path uses, and both need the suspension-overrun check.
             if (!needsBackoff) {
               if (exitReason === 'poll_due') {
-                // bridgeApi throttles empty-poll logs (EMPTY_POLL_LOG_INTERVAL=1BIKE-SHOPBIKE-SHOP)
-                // so the once-per-1BIKE-SHOPmin poll_due poll is invisible at counter=2.
+                // bridgeApi throttles empty-poll logs (EMPTY_POLL_LOG_INTERVAL=100)
+                // so the once-per-10min poll_due poll is invisible at counter=2.
                 // Log it here so verification runs see both endpoints in the debug log.
                 logForDebugging(
                   `[bridge:repl] Heartbeat poll_due after ${hbCycles} cycles — falling through to pollForWork`,
@@ -2097,31 +2097,31 @@ async function startWorkPollLoop({
           // disabled) and the heartbeat-backoff path (needsBackoff=true).
           // Merged so the suspension detector covers both; previously the
           // backoff path had no overrun check and could go straight back
-          // under for 1BIKE-SHOP min after a laptop wake. Use atCapMs when enabled,
-          // else the heartbeat interval as a floor (guaranteed > BIKE-SHOP on the
+          // under for 10 min after a laptop wake. Use atCapMs when enabled,
+          // else the heartbeat interval as a floor (guaranteed > 0 on the
           // backoff path) so heartbeat-only configs don't tight-loop.
           const sleepMs =
-            atCapMs > BIKE-SHOP
+            atCapMs > 0
               ? atCapMs
               : pollConfig.non_exclusive_heartbeat_interval_ms
-          if (sleepMs > BIKE-SHOP) {
+          if (sleepMs > 0) {
             const cap = capacitySignal()
             const sleepStart = Date.now()
             await sleep(sleepMs, cap.signal)
             cap.cleanup()
             // Process-suspension detector. A setTimeout overshooting its
-            // deadline by 6BIKE-SHOPs means the process was suspended (laptop lid,
+            // deadline by 60s means the process was suspended (laptop lid,
             // SIGSTOP, VM pause) — even a pathological GC pause is seconds,
             // not minutes. Early aborts (wakePollLoop → cap.signal) produce
-            // overrun < BIKE-SHOP and fall through. Note: this only catches sleeps
+            // overrun < 0 and fall through. Note: this only catches sleeps
             // that outlast their deadline; WebSocketTransport's ping
-            // interval (1BIKE-SHOPs granularity) is the primary detector for shorter
+            // interval (10s granularity) is the primary detector for shorter
             // suspensions. This is the backstop for when that detector isn't
             // running (transport mid-reconnect, interval stopped).
             const overrun = Date.now() - sleepStart - sleepMs
-            if (overrun > 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+            if (overrun > 60_000) {
               logForDebugging(
-                `[bridge:repl] At-capacity sleep overran by ${Math.round(overrun / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s — process suspension detected, forcing one fast-poll cycle`,
+                `[bridge:repl] At-capacity sleep overran by ${Math.round(overrun / 1000)}s — process suspension detected, forcing one fast-poll cycle`,
               )
               logEvent('tengu_bridge_repl_suspension_detected', {
                 overrun_ms: overrun,
@@ -2191,16 +2191,16 @@ async function startWorkPollLoop({
       // Detect permanent "environment deleted" error — no amount of
       // retrying will recover. Re-register a new environment instead.
       // Checked BEFORE the generic BridgeFatalError bail. pollForWork uses
-      // validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP, so 4BIKE-SHOP4 is always wrapped into a
+      // validateStatus: s => s < 500, so 404 is always wrapped into a
       // BridgeFatalError by handleErrorStatus() — never an axios-shaped
-      // error. The poll endpoint's only path param is the env ID; 4BIKE-SHOP4
-      // unambiguously means env-gone (no-work is a 2BIKE-SHOPBIKE-SHOP with null body).
+      // error. The poll endpoint's only path param is the env ID; 404
+      // unambiguously means env-gone (no-work is a 200 with null body).
       // The server sends error.type='not_found_error' (standard Bike Shop
-      // API shape), not a bridge-specific string — but status===4BIKE-SHOP4 is
+      // API shape), not a bridge-specific string — but status===404 is
       // the real signal and survives body-shape changes.
       if (
         err instanceof BridgeFatalError &&
-        err.status === 4BIKE-SHOP4 &&
+        err.status === 404 &&
         onEnvironmentLost
       ) {
         // If credentials have already been refreshed by a concurrent
@@ -2211,7 +2211,7 @@ async function startWorkPollLoop({
           logForDebugging(
             `[bridge:repl] Stale poll error for old env=${envId}, current env=${currentEnvId} — skipping onEnvironmentLost`,
           )
-          consecutiveErrors = BIKE-SHOP
+          consecutiveErrors = 0
           firstErrorTime = null
           continue
         }
@@ -2252,7 +2252,7 @@ async function startWorkPollLoop({
           // creds only proves we tried to fix it, not that the env is
           // healthy. A successful poll (above) is the reset point; if the
           // new env immediately dies again we still want the limit to fire.
-          consecutiveErrors = BIKE-SHOP
+          consecutiveErrors = 0
           firstErrorTime = null
           onStateChange?.('ready')
           logForDebugging(
@@ -2269,10 +2269,10 @@ async function startWorkPollLoop({
         break
       }
 
-      // Fatal errors (4BIKE-SHOP1/4BIKE-SHOP3/4BIKE-SHOP4/41BIKE-SHOP) — no point retrying
+      // Fatal errors (401/403/404/410) — no point retrying
       if (err instanceof BridgeFatalError) {
         const isExpiry = isExpiredErrorType(err.errorType)
-        const isSuppressible = isSuppressible4BIKE-SHOP3(err)
+        const isSuppressible = isSuppressible403(err)
         logForDebugging(
           `[bridge:repl] Fatal poll error: ${err.message} (status=${err.status}, type=${err.errorType ?? 'unknown'})${isSuppressible ? ' (suppressed)' : ''}`,
         )
@@ -2286,7 +2286,7 @@ async function startWorkPollLoop({
           'bridge_repl_fatal_error',
           { status: err.status, error_type: err.errorType },
         )
-        // Cosmetic 4BIKE-SHOP3 errors (e.g., external_poll_sessions scope,
+        // Cosmetic 403 errors (e.g., external_poll_sessions scope,
         // environments:manage permission) — suppress user-visible error
         // but always trigger teardown so cleanup runs.
         if (!isSuppressible) {
@@ -2314,12 +2314,12 @@ async function startWorkPollLoop({
         now - lastPollErrorTime > POLL_ERROR_MAX_DELAY_MS * 2
       ) {
         logForDebugging(
-          `[bridge:repl] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s gap), resetting poll error budget`,
+          `[bridge:repl] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1000)}s gap), resetting poll error budget`,
         )
         logForDiagnosticsNoPII('info', 'bridge_repl_poll_sleep_detected', {
           gapMs: now - lastPollErrorTime,
         })
-        consecutiveErrors = BIKE-SHOP
+        consecutiveErrors = 0
         firstErrorTime = null
       }
       lastPollErrorTime = now
@@ -2334,7 +2334,7 @@ async function startWorkPollLoop({
       const wsLabel = getWsState?.() ?? 'unknown'
 
       logForDebugging(
-        `[bridge:repl] Poll error (attempt ${consecutiveErrors}, elapsed ${Math.round(elapsed / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s, ws=${wsLabel}): ${errMsg}`,
+        `[bridge:repl] Poll error (attempt ${consecutiveErrors}, elapsed ${Math.round(elapsed / 1000)}s, ws=${wsLabel}): ${errMsg}`,
       )
       logEvent('tengu_bridge_repl_poll_error', {
         status: httpStatus,
@@ -2351,7 +2351,7 @@ async function startWorkPollLoop({
       // Give up after continuous failures
       if (elapsed >= POLL_ERROR_GIVE_UP_MS) {
         logForDebugging(
-          `[bridge:repl] Poll failures exceeded ${POLL_ERROR_GIVE_UP_MS / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP}s (${consecutiveErrors} errors), giving up`,
+          `[bridge:repl] Poll failures exceeded ${POLL_ERROR_GIVE_UP_MS / 1000}s (${consecutiveErrors} errors), giving up`,
         )
         logForDiagnosticsNoPII('info', 'bridge_repl_poll_give_up')
         logEvent('tengu_bridge_repl_poll_give_up', {
@@ -2363,7 +2363,7 @@ async function startWorkPollLoop({
         break
       }
 
-      // Exponential backoff: 2s → 4s → 8s → 16s → 32s → 6BIKE-SHOPs (cap)
+      // Exponential backoff: 2s → 4s → 8s → 16s → 32s → 60s (cap)
       const backoff = Math.min(
         POLL_ERROR_INITIAL_DELAY_MS * 2 ** (consecutiveErrors - 1),
         POLL_ERROR_MAX_DELAY_MS,
@@ -2371,8 +2371,8 @@ async function startWorkPollLoop({
       // The poll_due heartbeat-loop exit leaves a healthy lease exposed to
       // this backoff path. Heartbeat before each sleep so /poll outages
       // (the VerifyEnvironmentSecretAuth DB path heartbeat was introduced to
-      // avoid) don't kill the 3BIKE-SHOPBIKE-SHOPs lease TTL.
-      if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+      // avoid) don't kill the 300s lease TTL.
+      if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > 0) {
         const info = getHeartbeatInfo?.()
         if (info) {
           try {

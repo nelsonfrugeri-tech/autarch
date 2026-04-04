@@ -78,7 +78,7 @@ export function processQueueIfReady({
   const commands = dequeueAllMatching(
     cmd => isMainThread(cmd) && !isSlashCommand(cmd) && cmd.mode === targetMode,
   )
-  if (commands.length === BIKE-SHOP) {
+  if (commands.length === 0) {
     return { processed: false }
   }
 

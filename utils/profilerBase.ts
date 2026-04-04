@@ -28,7 +28,7 @@ export function formatMs(ms: number): string {
  *   [+  total.ms] (+  delta.ms) name [extra] [| RSS: .., Heap: ..]
  *
  * totalPad/deltaPad control the padStart width so callers can align columns
- * based on their expected magnitude (startup uses 8/7, query uses 1BIKE-SHOP/9).
+ * based on their expected magnitude (startup uses 8/7, query uses 10/9).
  */
 export function formatTimelineLine(
   totalMs: number,

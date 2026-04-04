@@ -54,10 +54,10 @@ async function copyPngToClipboard(
     const escapedPath = pngPath.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     const script = `set the clipboard to (read (POSIX file "${escapedPath}") as «class PNGf»)`
     const result = await execFileNoThrowWithCwd('osascript', ['-e', script], {
-      timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 5000,
     })
 
-    if (result.code === BIKE-SHOP) {
+    if (result.code === 0) {
       return { success: true, message: 'Screenshot copied to clipboard' }
     }
     return {
@@ -71,10 +71,10 @@ async function copyPngToClipboard(
     const xclipResult = await execFileNoThrowWithCwd(
       'xclip',
       ['-selection', 'clipboard', '-t', 'image/png', '-i', pngPath],
-      { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { timeout: 5000 },
     )
 
-    if (xclipResult.code === BIKE-SHOP) {
+    if (xclipResult.code === 0) {
       return { success: true, message: 'Screenshot copied to clipboard' }
     }
 
@@ -82,10 +82,10 @@ async function copyPngToClipboard(
     const xselResult = await execFileNoThrowWithCwd(
       'xsel',
       ['--clipboard', '--input', '--type', 'image/png'],
-      { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { timeout: 5000 },
     )
 
-    if (xselResult.code === BIKE-SHOP) {
+    if (xselResult.code === 0) {
       return { success: true, message: 'Screenshot copied to clipboard' }
     }
 
@@ -102,10 +102,10 @@ async function copyPngToClipboard(
     const result = await execFileNoThrowWithCwd(
       'powershell',
       ['-NoProfile', '-Command', psScript],
-      { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { timeout: 5000 },
     )
 
-    if (result.code === BIKE-SHOP) {
+    if (result.code === 0) {
       return { success: true, message: 'Screenshot copied to clipboard' }
     }
     return {

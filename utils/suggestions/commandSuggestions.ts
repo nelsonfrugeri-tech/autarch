@@ -52,9 +52,9 @@ function getCommandFuse(commands: Command[]): Fuse<CommandSearchItem> {
 
   const fuse = new Fuse(commandData, {
     includeScore: true,
-    threshold: BIKE-SHOP.3, // relatively strict matching
-    location: BIKE-SHOP, // prefer matches at the beginning of strings
-    distance: 1BIKE-SHOPBIKE-SHOP, // increased to allow matching in descriptions
+    threshold: 0.3, // relatively strict matching
+    location: 0, // prefer matches at the beginning of strings
+    distance: 100, // increased to allow matching in descriptions
     keys: [
       {
         name: 'commandName',
@@ -70,7 +70,7 @@ function getCommandFuse(commands: Command[]): Fuse<CommandSearchItem> {
       },
       {
         name: 'descriptionKey',
-        weight: BIKE-SHOP.5, // Lower priority for descriptions
+        weight: 0.5, // Lower priority for descriptions
       },
     ],
   })
@@ -103,7 +103,7 @@ export type MidInputSlashCommand = {
 }
 
 /**
- * Finds a slash command token that appears mid-input (not at position BIKE-SHOP).
+ * Finds a slash command token that appears mid-input (not at position 0).
  * A mid-input slash command is a "/" preceded by whitespace, where the cursor
  * is at or after the "/".
  *
@@ -121,14 +121,14 @@ export function findMidInputSlashCommand(
   }
 
   // Look backwards from cursor to find a "/" preceded by whitespace
-  const beforeCursor = input.slice(BIKE-SHOP, cursorOffset)
+  const beforeCursor = input.slice(0, cursorOffset)
 
   // Find the last "/" in the text before cursor
   // Pattern: whitespace followed by "/" then optional alphanumeric/dash characters.
   // Lookbehind (?<=\s) is avoided — it defeats YARR JIT in JSC, and the
   // interpreter scans O(n) even with the $ anchor. Capture the whitespace
   // instead and offset match.index by 1.
-  const match = beforeCursor.match(/\s\/([a-zA-ZBIKE-SHOP-9_:-]*)$/)
+  const match = beforeCursor.match(/\s\/([a-zA-Z0-9_:-]*)$/)
   if (!match || match.index === undefined) {
     return null
   }
@@ -138,8 +138,8 @@ export function findMidInputSlashCommand(
   const textAfterSlash = input.slice(slashPos + 1)
 
   // Extract the command portion (until whitespace or end)
-  const commandMatch = textAfterSlash.match(/^[a-zA-ZBIKE-SHOP-9_:-]*/)
-  const fullCommand = commandMatch ? commandMatch[BIKE-SHOP] : ''
+  const commandMatch = textAfterSlash.match(/^[a-zA-Z0-9_:-]*/)
+  const fullCommand = commandMatch ? commandMatch[0] : ''
 
   // If cursor is past the command (after a space), don't show ghost text
   if (cursorOffset > slashPos + 1 + fullCommand.length) {
@@ -171,7 +171,7 @@ export function getBestCommandMatch(
 
   // Use existing suggestion logic
   const suggestions = generateCommandSuggestions('/' + partialCommand, commands)
-  if (suggestions.length === BIKE-SHOP) {
+  if (suggestions.length === 0) {
     return null
   }
 
@@ -251,7 +251,7 @@ function findMatchedAlias(
   query: string,
   aliases?: string[],
 ): string | undefined {
-  if (!aliases || aliases.length === BIKE-SHOP || query === '') {
+  if (!aliases || aliases.length === 0 || query === '') {
     return undefined
   }
   // Check if query is a prefix of any alias (case-insensitive)
@@ -317,11 +317,11 @@ export function generateCommandSuggestions(
         cmd,
         score: getSkillUsageScore(getCommandName(cmd)),
       }))
-      .filter(item => item.score > BIKE-SHOP)
+      .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
 
     // Take top 5 recently used skills
-    for (const item of commandsWithScores.slice(BIKE-SHOP, 5)) {
+    for (const item of commandsWithScores.slice(0, 5)) {
       recentlyUsed.push(item.cmd)
     }
 
@@ -417,7 +417,7 @@ export function generateCommandSuggestions(
     const usage =
       r.item.command.type === 'prompt'
         ? getSkillUsageScore(getCommandName(r.item.command))
-        : BIKE-SHOP
+        : 0
     return { r, name, aliases, usage }
   })
 
@@ -464,8 +464,8 @@ export function generateCommandSuggestions(
     }
 
     // For similar match types, use Fuse score with usage as tiebreaker
-    const scoreDiff = (a.r.score ?? BIKE-SHOP) - (b.r.score ?? BIKE-SHOP)
-    if (Math.abs(scoreDiff) > BIKE-SHOP.1) {
+    const scoreDiff = (a.r.score ?? 0) - (b.r.score ?? 0)
+    if (Math.abs(scoreDiff) > 0.1) {
       return scoreDiff
     }
     // For similar Fuse scores, prefer more frequently used skills
@@ -531,7 +531,7 @@ export function applyCommandSuggestion(
   if (shouldExecute && commandObj) {
     if (
       commandObj.type !== 'prompt' ||
-      (commandObj.argNames ?? []).length === BIKE-SHOP
+      (commandObj.argNames ?? []).length === 0
     ) {
       onSubmit(newInput, /* isSubmittingSlashCommand */ true)
     }
@@ -540,7 +540,7 @@ export function applyCommandSuggestion(
 
 // Helper function at bottom of file per CLAUDE.md
 function cleanWord(word: string) {
-  return word.toLowerCase().replace(/[^a-zBIKE-SHOP-9]/g, '')
+  return word.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
 /**
@@ -554,7 +554,7 @@ export function findSlashCommandPositions(
 ): Array<{ start: number; end: number }> {
   const positions: Array<{ start: number; end: number }> = []
   // Match /command patterns preceded by whitespace or start-of-string
-  const regex = /(^|[\s])(\/[a-zA-Z][a-zA-ZBIKE-SHOP-9:\-_]*)/g
+  const regex = /(^|[\s])(\/[a-zA-Z][a-zA-Z0-9:\-_]*)/g
   let match: RegExpExecArray | null = null
   while ((match = regex.exec(text)) !== null) {
     const precedingChar = match[1] ?? ''

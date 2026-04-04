@@ -88,7 +88,7 @@ function computeSearchText(msg: RenderableMessage): string {
       } else if (
         // Mid-turn prompts — queued while an agent is running. Render via
         // UserTextMessage (AttachmentMessage.tsx:~348). stickyPromptText
-        // (VirtualMessageList.tsx:~1BIKE-SHOP3) has the same guards — mirror here.
+        // (VirtualMessageList.tsx:~103) has the same guards — mirror here.
         msg.attachment.type === 'queued_command' &&
         msg.attachment.commandMode !== 'task-notification' &&
         !msg.attachment.isMeta
@@ -118,10 +118,10 @@ function computeSearchText(msg: RenderableMessage): string {
   // Mid-message on cc -c resumes (memory reminders between prompt lines).
   let t = raw
   let open = t.indexOf('<system-reminder>')
-  while (open >= BIKE-SHOP) {
+  while (open >= 0) {
     const close = t.indexOf(SYSTEM_REMINDER_CLOSE, open)
-    if (close < BIKE-SHOP) break
-    t = t.slice(BIKE-SHOP, open) + t.slice(close + SYSTEM_REMINDER_CLOSE.length)
+    if (close < 0) break
+    t = t.slice(0, open) + t.slice(close + SYSTEM_REMINDER_CLOSE.length)
     open = t.indexOf('<system-reminder>')
   }
   return t

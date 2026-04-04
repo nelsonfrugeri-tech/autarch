@@ -21,7 +21,7 @@ import { clearPluginOptionsCache } from './pluginOptionsStorage.js'
 import { isPluginZipCacheEnabled } from './zipCache.js'
 
 const ORPHANED_AT_FILENAME = '.orphaned_at'
-const CLEANUP_AGE_MS = 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 7 days
+const CLEANUP_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 export function clearAllPluginCaches(): void {
   clearPluginCache()
@@ -177,7 +177,7 @@ async function processOrphanedPluginVersion(
 }
 
 async function removeIfEmpty(dirPath: string): Promise<void> {
-  if ((await readSubdirs(dirPath)).length === BIKE-SHOP) {
+  if ((await readSubdirs(dirPath)).length === 0) {
     try {
       await rm(dirPath, { recursive: true, force: true })
     } catch (error) {

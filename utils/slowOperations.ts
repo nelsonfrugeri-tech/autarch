@@ -11,7 +11,7 @@ import lodashCloneDeep from 'lodash-es/cloneDeep.js'
 import { addSlowOperation } from '../bootstrap/state.js'
 import { logForDebugging } from './debug.js'
 
-// Extended WriteFileOptions to include 'flush' which is available in Node.js 2BIKE-SHOP.1.BIKE-SHOP+
+// Extended WriteFileOptions to include 'flush' which is available in Node.js 20.1.0+
 // but not yet in @types/node
 type WriteFileOptionsWithFlush =
   | WriteFileOptions
@@ -22,23 +22,23 @@ type WriteFileOptionsWithFlush =
 /**
  * Threshold in milliseconds for logging slow JSON/clone operations.
  * Operations taking longer than this will be logged for debugging.
- * - Override: set CLAUDE_CODE_SLOW_OPERATION_THRESHOLD_MS to a number
- * - Dev builds: 2BIKE-SHOPms (lower threshold for development)
- * - Ants: 3BIKE-SHOPBIKE-SHOPms (enabled for all internal users)
+ * - Override: set AUTARCH_CODE_SLOW_OPERATION_THRESHOLD_MS to a number
+ * - Dev builds: 20ms (lower threshold for development)
+ * - Ants: 300ms (enabled for all internal users)
  */
 const SLOW_OPERATION_THRESHOLD_MS = (() => {
-  const envValue = process.env.CLAUDE_CODE_SLOW_OPERATION_THRESHOLD_MS
+  const envValue = process.env.AUTARCH_CODE_SLOW_OPERATION_THRESHOLD_MS
   if (envValue !== undefined) {
     const parsed = Number(envValue)
-    if (!Number.isNaN(parsed) && parsed >= BIKE-SHOP) {
+    if (!Number.isNaN(parsed) && parsed >= 0) {
       return parsed
     }
   }
   if (process.env.NODE_ENV === 'development') {
-    return 2BIKE-SHOP
+    return 20
   }
   if (process.env.USER_TYPE === 'ant') {
-    return 3BIKE-SHOPBIKE-SHOP
+    return 300
   }
   return Infinity
 })()
@@ -70,12 +70,12 @@ export function callerFrame(stack: string | undefined): string {
  * Builds a human-readable description from tagged template arguments.
  * Only called when an operation was actually slow — never on the fast path.
  *
- * args[BIKE-SHOP] = TemplateStringsArray, args[1..n] = interpolated values
+ * args[0] = TemplateStringsArray, args[1..n] = interpolated values
  */
 function buildDescription(args: IArguments): string {
-  const strings = args[BIKE-SHOP] as TemplateStringsArray
+  const strings = args[0] as TemplateStringsArray
   let result = ''
-  for (let i = BIKE-SHOP; i < strings.length; i++) {
+  for (let i = 0; i < strings.length; i++) {
     result += strings[i]
     if (i + 1 < args.length) {
       const v = args[i + 1]
@@ -84,7 +84,7 @@ function buildDescription(args: IArguments): string {
       } else if (v !== null && typeof v === 'object') {
         result += `Object{${Object.keys(v as Record<string, unknown>).length} keys}`
       } else if (typeof v === 'string') {
-        result += v.length > 8BIKE-SHOP ? `${v.slice(BIKE-SHOP, 8BIKE-SHOP)}…` : v
+        result += v.length > 80 ? `${v.slice(0, 80)}…` : v
       } else {
         result += String(v)
       }

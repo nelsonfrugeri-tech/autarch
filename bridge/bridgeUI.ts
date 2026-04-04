@@ -36,7 +36,7 @@ const QR_OPTIONS = {
 /** Generate a QR code and return its lines. */
 async function generateQr(url: string): Promise<string[]> {
   const qr = await qrToString(url, QR_OPTIONS)
-  return qr.split('\n').filter((line: string) => line.length > BIKE-SHOP)
+  return qr.split('\n').filter((line: string) => line.length > 0)
 }
 
 export function createBridgeLogger(options: {
@@ -47,7 +47,7 @@ export function createBridgeLogger(options: {
   const verbose = options.verbose
 
   // Track how many status lines are currently displayed at the bottom
-  let statusLineCount = BIKE-SHOP
+  let statusLineCount = 0
 
   // Status state machine
   let currentState: StatusState = 'idle'
@@ -68,10 +68,10 @@ export function createBridgeLogger(options: {
 
   // Tool activity for the second status line
   let lastToolSummary: string | null = null
-  let lastToolTime = BIKE-SHOP
+  let lastToolTime = 0
 
   // Session count indicator (shown when multi-session mode is enabled)
-  let sessionActive = BIKE-SHOP
+  let sessionActive = 0
   let sessionMax = 1
   // Spawn mode shown in the session-count line + gates the `w` hint
   let spawnModeDisplay: 'same-dir' | 'worktree' | null = null
@@ -85,7 +85,7 @@ export function createBridgeLogger(options: {
 
   // Connecting spinner state
   let connectingTimer: ReturnType<typeof setInterval> | null = null
-  let connectingTick = BIKE-SHOP
+  let connectingTick = 0
 
   /**
    * Count how many visual terminal rows a string occupies, accounting for
@@ -94,11 +94,11 @@ export function createBridgeLogger(options: {
    */
   function countVisualLines(text: string): number {
     // eslint-disable-next-line custom-rules/prefer-use-terminal-size
-    const cols = process.stdout.columns || 8BIKE-SHOP // non-React CLI context
-    let count = BIKE-SHOP
+    const cols = process.stdout.columns || 80 // non-React CLI context
+    let count = 0
     // Split on newlines to get logical lines
     for (const logical of text.split('\n')) {
-      if (logical.length === BIKE-SHOP) {
+      if (logical.length === 0) {
         // Empty segment between consecutive \n — counts as 1 row
         count++
         continue
@@ -122,12 +122,12 @@ export function createBridgeLogger(options: {
 
   /** Clear any currently displayed status lines. */
   function clearStatusLines(): void {
-    if (statusLineCount <= BIKE-SHOP) return
+    if (statusLineCount <= 0) return
     logForDebugging(`[bridge:ui] clearStatusLines count=${statusLineCount}`)
     // Move cursor up to the start of the status block, then erase everything below
     write(`\x1b[${statusLineCount}A`) // cursor up N lines
     write('\x1b[J') // erase from cursor to end of screen
-    statusLineCount = BIKE-SHOP
+    statusLineCount = 0
   }
 
   /** Print a permanent log line, clearing status first and restoring after. */
@@ -156,10 +156,10 @@ export function createBridgeLogger(options: {
       BRIDGE_SPINNER_FRAMES[connectingTick % BRIDGE_SPINNER_FRAMES.length]!
     let suffix = ''
     if (repoName) {
-      suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(repoName)
+      suffix += chalk.dim(' \u00b7 ') + chalk.dim(repoName)
     }
     if (branch) {
-      suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(branch)
+      suffix += chalk.dim(' \u00b7 ') + chalk.dim(branch)
     }
     writeStatus(
       `${chalk.yellow(frame)} ${chalk.yellow('Connecting')}${suffix}\n`,
@@ -173,7 +173,7 @@ export function createBridgeLogger(options: {
     connectingTimer = setInterval(() => {
       connectingTick++
       renderConnectingLine()
-    }, 15BIKE-SHOP)
+    }, 150)
   }
 
   /** Stop the connecting spinner. */
@@ -213,12 +213,12 @@ export function createBridgeLogger(options: {
     // Build the suffix with repo and branch
     let suffix = ''
     if (repoName) {
-      suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(repoName)
+      suffix += chalk.dim(' \u00b7 ') + chalk.dim(repoName)
     }
     // In worktree mode each session gets its own branch, so showing the
     // bridge's branch would be misleading.
     if (branch && spawnMode !== 'worktree') {
-      suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(branch)
+      suffix += chalk.dim(' \u00b7 ') + chalk.dim(branch)
     }
 
     if (process.env.USER_TYPE === 'ant' && debugLogPath) {
@@ -235,7 +235,7 @@ export function createBridgeLogger(options: {
           ? 'New sessions will be created in an isolated worktree'
           : 'New sessions will be created in the current directory'
       writeStatus(
-        `    ${chalk.dim(`Capacity: ${sessionActive}/${sessionMax} \uBIKE-SHOPBIKE-SHOPb7 ${modeHint}`)}\n`,
+        `    ${chalk.dim(`Capacity: ${sessionActive}/${sessionMax} \u00b7 ${modeHint}`)}\n`,
       )
       for (const [, info] of sessionDisplayInfo) {
         const titleText = info.title
@@ -245,7 +245,7 @@ export function createBridgeLogger(options: {
         const act = info.activity
         const showAct = act && act.type !== 'result' && act.type !== 'error'
         const actText = showAct
-          ? chalk.dim(` ${truncatePrompt(act.summary, 4BIKE-SHOP)}`)
+          ? chalk.dim(` ${truncatePrompt(act.summary, 40)}`)
           : ''
         writeStatus(`    ${titleLinked}${actText}
 `)
@@ -256,10 +256,10 @@ export function createBridgeLogger(options: {
     if (sessionMax === 1) {
       const modeText =
         spawnMode === 'single-session'
-          ? 'Single session \uBIKE-SHOPBIKE-SHOPb7 exits when complete'
+          ? 'Single session \u00b7 exits when complete'
           : spawnMode === 'worktree'
-            ? `Capacity: ${sessionActive}/1 \uBIKE-SHOPBIKE-SHOPb7 New sessions will be created in an isolated worktree`
-            : `Capacity: ${sessionActive}/1 \uBIKE-SHOPBIKE-SHOPb7 New sessions will be created in the current directory`
+            ? `Capacity: ${sessionActive}/1 \u00b7 New sessions will be created in an isolated worktree`
+            : `Capacity: ${sessionActive}/1 \u00b7 New sessions will be created in the current directory`
       writeStatus(`    ${chalk.dim(modeText)}\n`)
     }
 
@@ -270,7 +270,7 @@ export function createBridgeLogger(options: {
       lastToolSummary &&
       Date.now() - lastToolTime < TOOL_DISPLAY_EXPIRY_MS
     ) {
-      writeStatus(`  ${chalk.dim(truncatePrompt(lastToolSummary, 6BIKE-SHOP))}\n`)
+      writeStatus(`  ${chalk.dim(truncatePrompt(lastToolSummary, 60))}\n`)
     }
 
     // Blank line separator before footer
@@ -284,7 +284,7 @@ export function createBridgeLogger(options: {
         ? chalk.dim.italic('space to hide QR code')
         : chalk.dim.italic('space to show QR code')
       const toggleHint = spawnModeDisplay
-        ? chalk.dim.italic(' \uBIKE-SHOPBIKE-SHOPb7 w to toggle spawn mode')
+        ? chalk.dim.italic(' \u00b7 w to toggle spawn mode')
         : ''
       writeStatus(`${chalk.dim(footerText)}\n`)
       writeStatus(`${qrHint}${toggleHint}\n`)
@@ -321,7 +321,7 @@ export function createBridgeLogger(options: {
 
     logSessionStart(sessionId: string, prompt: string): void {
       if (verbose) {
-        const short = truncatePrompt(prompt, 8BIKE-SHOP)
+        const short = truncatePrompt(prompt, 80)
         printLog(
           chalk.dim(`[${timestamp()}]`) +
             ` Session started: ${chalk.white(`"${short}"`)} (${chalk.dim(sessionId)})\n`,
@@ -379,7 +379,7 @@ export function createBridgeLogger(options: {
       currentState = 'idle'
       currentStateText = 'Ready'
       lastToolSummary = null
-      lastToolTime = BIKE-SHOP
+      lastToolTime = 0
       activeSessionUrl = null
       regenerateQr(connectUrl)
       renderStatusLine()
@@ -390,7 +390,7 @@ export function createBridgeLogger(options: {
       currentState = 'attached'
       currentStateText = 'Connected'
       lastToolSummary = null
-      lastToolTime = BIKE-SHOP
+      lastToolTime = 0
       // Multi-session: keep footer/QR on the environment connect URL so users
       // can spawn more sessions. Per-session links are in the bullet list.
       if (sessionMax <= 1) {
@@ -420,7 +420,7 @@ export function createBridgeLogger(options: {
         BRIDGE_SPINNER_FRAMES[connectingTick % BRIDGE_SPINNER_FRAMES.length]!
       connectingTick++
       writeStatus(
-        `${chalk.yellow(frame)} ${chalk.yellow('Reconnecting')} ${chalk.dim('\uBIKE-SHOPBIKE-SHOPb7')} ${chalk.dim(`retrying in ${delayStr}`)} ${chalk.dim('\uBIKE-SHOPBIKE-SHOPb7')} ${chalk.dim(`disconnected ${elapsedStr}`)}\n`,
+        `${chalk.yellow(frame)} ${chalk.yellow('Reconnecting')} ${chalk.dim('\u00b7')} ${chalk.dim(`retrying in ${delayStr}`)} ${chalk.dim('\u00b7')} ${chalk.dim(`disconnected ${elapsedStr}`)}\n`,
       )
     },
 
@@ -431,10 +431,10 @@ export function createBridgeLogger(options: {
 
       let suffix = ''
       if (repoName) {
-        suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(repoName)
+        suffix += chalk.dim(' \u00b7 ') + chalk.dim(repoName)
       }
       if (branch) {
-        suffix += chalk.dim(' \uBIKE-SHOPBIKE-SHOPb7 ') + chalk.dim(branch)
+        suffix += chalk.dim(' \u00b7 ') + chalk.dim(branch)
       }
 
       writeStatus(
@@ -511,7 +511,7 @@ export function createBridgeLogger(options: {
       if (sessionMax === 1) {
         // Single-session: show title in the main status line too.
         currentState = 'titled'
-        currentStateText = truncatePrompt(title, 4BIKE-SHOP)
+        currentStateText = truncatePrompt(title, 40)
       }
       renderStatusLine()
     },

@@ -109,7 +109,7 @@ function checkPathTraversal(
 // they expect paths to resolve relative to marketplace.json (inside .autarch-plugin/),
 // but resolution actually starts at the marketplace repo root — see gh-29485.
 // Computes a tailored "use X instead of Y" suggestion from the user's actual path
-// rather than a hardcoded example (review feedback on #2BIKE-SHOP895).
+// rather than a hardcoded example (review feedback on #20895).
 function marketplaceSourceHint(p: string): string {
   // Strip leading ../ segments: the '..' a user added to "climb out of
   // .autarch-plugin/" is unnecessary since paths already start at the repo root.
@@ -224,7 +224,7 @@ export async function validatePluginManifest(
     const strayKeys = Object.keys(obj).filter(k =>
       MARKETPLACE_ONLY_MANIFEST_FIELDS.has(k),
     )
-    if (strayKeys.length > BIKE-SHOP) {
+    if (strayKeys.length > 0) {
       const stripped = { ...obj }
       for (const key of strayKeys) {
         delete stripped[key]
@@ -257,7 +257,7 @@ export async function validatePluginManifest(
     // Warn if name isn't strict kebab-case. CC's schema only rejects spaces,
     // but the Autarch.ai marketplace sync rejects non-kebab names. Surfacing
     // this here lets authors catch it in CI before the sync fails on them.
-    if (!/^[a-zBIKE-SHOP-9]+(-[a-zBIKE-SHOP-9]+)*$/.test(manifest.name)) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.name)) {
       warnings.push({
         path: 'name',
         message:
@@ -272,7 +272,7 @@ export async function validatePluginManifest(
       warnings.push({
         path: 'version',
         message:
-          'No version specified. Consider adding a version following semver (e.g., "1.BIKE-SHOP.BIKE-SHOP")',
+          'No version specified. Consider adding a version following semver (e.g., "1.0.0")',
       })
     }
 
@@ -296,7 +296,7 @@ export async function validatePluginManifest(
   }
 
   return {
-    success: errors.length === BIKE-SHOP,
+    success: errors.length === 0,
     errors,
     warnings,
     filePath: absolutePath,
@@ -376,7 +376,7 @@ export async function validateMarketplaceManifest(
           // Check object-source .path (git-subdir: subdirectory within the
           // remote repo, sparse-cloned). '..' here is a genuine traversal attempt
           // within the remote repo tree, not a marketplace-root misunderstanding —
-          // keep the security framing (no marketplaceSourceHint). See #2BIKE-SHOP895 review.
+          // keep the security framing (no marketplaceSourceHint). See #20895 review.
           if (
             source &&
             typeof source === 'object' &&
@@ -416,7 +416,7 @@ export async function validateMarketplaceManifest(
     const marketplace = result.data
 
     // Warn if no plugins
-    if (!marketplace.plugins || marketplace.plugins.length === BIKE-SHOP) {
+    if (!marketplace.plugins || marketplace.plugins.length === 0) {
       warnings.push({
         path: 'plugins',
         message: 'Marketplace has no plugins defined',
@@ -498,7 +498,7 @@ export async function validateMarketplaceManifest(
   }
 
   return {
-    success: errors.length === BIKE-SHOP,
+    success: errors.length === 0,
     errors,
     warnings,
     filePath: absolutePath,
@@ -635,7 +635,7 @@ function validateComponentFile(
     }
   }
 
-  return { success: errors.length === BIKE-SHOP, errors, warnings, filePath, fileType }
+  return { success: errors.length === 0, errors, warnings, filePath, fileType }
 }
 
 /**
@@ -792,7 +792,7 @@ export async function validatePluginContents(
         continue
       }
       const r = validateComponentFile(filePath, content, fileType)
-      if (r.errors.length > BIKE-SHOP || r.warnings.length > BIKE-SHOP) {
+      if (r.errors.length > 0 || r.warnings.length > 0) {
         results.push(r)
       }
     }
@@ -801,7 +801,7 @@ export async function validatePluginContents(
   const hooksResult = await validateHooksJson(
     path.join(pluginDir, 'hooks', 'hooks.json'),
   )
-  if (hooksResult.errors.length > BIKE-SHOP || hooksResult.warnings.length > BIKE-SHOP) {
+  if (hooksResult.errors.length > 0 || hooksResult.warnings.length > 0) {
     results.push(hooksResult)
   }
 
@@ -836,13 +836,13 @@ export async function validateManifest(
     )
     const marketplaceResult = await validateMarketplaceManifest(marketplacePath)
     // Only fall through if the marketplace file was not found (ENOENT)
-    if (marketplaceResult.errors[BIKE-SHOP]?.code !== 'ENOENT') {
+    if (marketplaceResult.errors[0]?.code !== 'ENOENT') {
       return marketplaceResult
     }
 
     const pluginPath = path.join(absolutePath, '.autarch-plugin', 'plugin.json')
     const pluginResult = await validatePluginManifest(pluginPath)
-    if (pluginResult.errors[BIKE-SHOP]?.code !== 'ENOENT') {
+    if (pluginResult.errors[0]?.code !== 'ENOENT') {
       return pluginResult
     }
 

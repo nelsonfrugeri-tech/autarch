@@ -40,8 +40,8 @@ export function getAgentModel(
   toolSpecifiedModel?: ModelAlias,
   permissionMode?: PermissionMode,
 ): string {
-  if (process.env.CLAUDE_CODE_SUBAGENT_MODEL) {
-    return parseUserSpecifiedModel(process.env.CLAUDE_CODE_SUBAGENT_MODEL)
+  if (process.env.AUTARCH_CODE_SUBAGENT_MODEL) {
+    return parseUserSpecifiedModel(process.env.AUTARCH_CODE_SUBAGENT_MODEL)
   }
 
   // Extract Bedrock region prefix from parent model to inherit for subagents.
@@ -83,7 +83,7 @@ export function getAgentModel(
     return getRuntimeMainLoopModel({
       permissionMode: permissionMode ?? 'default',
       mainLoopModel: parentModel,
-      exceeds2BIKE-SHOPBIKE-SHOPkTokens: false,
+      exceeds200kTokens: false,
     })
   }
 
@@ -102,7 +102,7 @@ export function getAgentModel(
  * Prevents surprising downgrades: a Vertex user on Opus 4.6 (via /model) who
  * spawns a subagent with `model: opus` should get Opus 4.6, not whatever
  * getDefaultOpusModel() returns for 3P.
- * See https://github.com/bike-shops/autarch-code/issues/3BIKE-SHOP815.
+ * See https://github.com/bike-shops/autarch-code/issues/30815.
  *
  * Only bare family aliases match. `opus[1m]`, `best`, `opusplan` fall through
  * since they carry semantics beyond "same tier as parent".

@@ -148,7 +148,7 @@ export function createGetAppStateWithAllowedTools(
   baseGetAppState: ToolUseContext['getAppState'],
   allowedTools: string[],
 ): ToolUseContext['getAppState'] {
-  if (allowedTools.length === BIKE-SHOP) return baseGetAppState
+  if (allowedTools.length === 0) return baseGetAppState
   return () => {
     const appState = baseGetAppState()
     return {
@@ -214,7 +214,7 @@ export async function prepareForkedCommandContext(
   const baseAgent =
     agents.find(a => a.agentType === agentTypeName) ??
     agents.find(a => a.agentType === 'general-purpose') ??
-    agents[BIKE-SHOP]
+    agents[0]
 
   if (!baseAgent) {
     throw new Error('No agent available for forked execution')
@@ -518,7 +518,7 @@ export async function runForkedAgent({
   )
 
   // Do NOT filterIncompleteToolCalls here — it drops the whole assistant on
-  // partial tool batches, orphaning the paired results (API 4BIKE-SHOPBIKE-SHOP). Dangling
+  // partial tool batches, orphaning the paired results (API 400). Dangling
   // tool_uses are repaired downstream by ensureToolResultPairing in autarch.ts,
   // same as the main thread — identical post-repair prefix keeps the cache hit.
   const initialMessages: Message[] = [...forkContextMessages, ...promptMessages]
@@ -535,7 +535,7 @@ export async function runForkedAgent({
     )
     // Track the last recorded message UUID for parent chain continuity
     lastRecordedUuid =
-      initialMessages.length > BIKE-SHOP
+      initialMessages.length > 0
         ? initialMessages[initialMessages.length - 1]!.uuid
         : null
   }
@@ -600,7 +600,7 @@ export async function runForkedAgent({
     // Release cloned file state cache memory (same pattern as runAgent.ts)
     isolatedToolUseContext.readFileState.clear()
     // Release the cloned fork context messages
-    initialMessages.length = BIKE-SHOP
+    initialMessages.length = 0
   }
 
   logForDebugging(
@@ -649,9 +649,9 @@ function logForkAgentQueryEvent({
     totalUsage.cache_creation_input_tokens +
     totalUsage.cache_read_input_tokens
   const cacheHitRate =
-    totalInputTokens > BIKE-SHOP
+    totalInputTokens > 0
       ? totalUsage.cache_read_input_tokens / totalInputTokens
-      : BIKE-SHOP
+      : 0
 
   logEvent('tengu_fork_agent_query', {
     // Metadata

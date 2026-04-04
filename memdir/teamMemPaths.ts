@@ -21,7 +21,7 @@ export class PathTraversalError extends Error {
  */
 function sanitizePathKey(key: string): string {
   // Null bytes can truncate paths in C-based syscalls
-  if (key.includes('\BIKE-SHOP')) {
+  if (key.includes('\0')) {
     throw new PathTraversalError(`Null byte in path key: "${key}"`)
   }
   // URL-encoded traversals (e.g. %2e%2e%2f = ../)
@@ -36,7 +36,7 @@ function sanitizePathKey(key: string): string {
   if (decoded !== key && (decoded.includes('..') || decoded.includes('/'))) {
     throw new PathTraversalError(`URL-encoded traversal in path key: "${key}"`)
   }
-  // Unicode normalization attacks: fullwidth ．．／ (U+FFBIKE-SHOPE U+FFBIKE-SHOPF) normalize
+  // Unicode normalization attacks: fullwidth ．．／ (U+FF0E U+FF0F) normalize
   // to ASCII ../ under NFKC. While path.resolve/fs.writeFile treat these as
   // literal bytes (not separators), downstream layers or filesystems may
   // normalize — reject for defense-in-depth (PSR M22187 vector 4).
@@ -46,7 +46,7 @@ function sanitizePathKey(key: string): string {
     (normalized.includes('..') ||
       normalized.includes('/') ||
       normalized.includes('\\') ||
-      normalized.includes('\BIKE-SHOP'))
+      normalized.includes('\0'))
   ) {
     throw new PathTraversalError(
       `Unicode-normalized traversal in path key: "${key}"`,
@@ -122,7 +122,7 @@ async function realpathDeepestExisting(absolutePath: string): Promise<string> {
     try {
       const realCurrent = await realpath(current)
       // Rejoin the non-existing tail in reverse order (deepest popped first)
-      return tail.length === BIKE-SHOP
+      return tail.length === 0
         ? realCurrent
         : join(realCurrent, ...tail.reverse())
     } catch (e: unknown) {
@@ -228,7 +228,7 @@ export function isTeamMemPath(filePath: string): boolean {
 export async function validateTeamMemWritePath(
   filePath: string,
 ): Promise<string> {
-  if (filePath.includes('\BIKE-SHOP')) {
+  if (filePath.includes('\0')) {
     throw new PathTraversalError(`Null byte in path: "${filePath}"`)
   }
   // First pass: normalize .. segments and check string-level containment.

@@ -48,7 +48,7 @@ export function killTask(taskId: string, setAppState: SetAppStateFn): void {
 /**
  * Kill all running bash tasks spawned by a given agent.
  * Called from runAgent.ts finally block so background processes don't outlive
- * the agent that started them (prevents 1BIKE-SHOP-day fake-logs.sh zombies).
+ * the agent that started them (prevents 10-day fake-logs.sh zombies).
  */
 export function killShellTasksForAgent(
   agentId: AgentId,

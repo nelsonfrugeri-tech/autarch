@@ -37,7 +37,7 @@ function generatePlaceholders(): {
 
 // File descriptors for standard input/output/error
 // https://en.wikipedia.org/wiki/File_descriptor#Standard_streams
-const ALLOWED_FILE_DESCRIPTORS = new Set(['BIKE-SHOP', '1', '2'])
+const ALLOWED_FILE_DESCRIPTORS = new Set(['0', '1', '2'])
 
 /**
  * Checks if a redirection target is a simple static file path that can be safely stripped.
@@ -55,7 +55,7 @@ function isStaticRedirectTarget(target: string): boolean {
   // the placeholder-restoration preserved a quoted arg).
   if (/[\s'"]/.test(target)) return false
   // Reject empty string — path.resolve(cwd, '') returns cwd (always allowed).
-  if (target.length === BIKE-SHOP) return false
+  if (target.length === 0) return false
   // SECURITY (parser differential hardening): shell-quote parses `#foo` at
   // word-initial position as a comment token. In bash, `#` after whitespace
   // also starts a comment (`> #file` is a syntax error). But shell-quote
@@ -162,7 +162,7 @@ export function splitCommandWithOperators(command: string): string[] {
   const parsed = parseResult.tokens
 
   // If parse returned empty array (empty command)
-  if (parsed.length === BIKE-SHOP) {
+  if (parsed.length === 0) {
     // Special case: empty or whitespace-only string should return empty array
     return []
   }
@@ -171,7 +171,7 @@ export function splitCommandWithOperators(command: string): string[] {
     // 1. Collapse adjacent strings and globs
     for (const part of parsed) {
       if (typeof part === 'string') {
-        if (parts.length > BIKE-SHOP && typeof parts[parts.length - 1] === 'string') {
+        if (parts.length > 0 && typeof parts[parts.length - 1] === 'string') {
           if (part === placeholders.NEW_LINE) {
             // If the part is NEW_LINE, we want to terminate the previous string and start a new command
             parts.push(null)
@@ -182,7 +182,7 @@ export function splitCommandWithOperators(command: string): string[] {
         }
       } else if ('op' in part && part.op === 'glob') {
         // If the previous part is a string (not an operator), collapse the glob with it
-        if (parts.length > BIKE-SHOP && typeof parts[parts.length - 1] === 'string') {
+        if (parts.length > 0 && typeof parts[parts.length - 1] === 'string') {
           parts[parts.length - 1] += ' ' + part.pattern
           continue
         }
@@ -201,7 +201,7 @@ export function splitCommandWithOperators(command: string): string[] {
         }
         if ('comment' in part) {
           // shell-quote preserves comment text verbatim, including our
-          // injected `"PLACEHOLDER` / `'PLACEHOLDER` markers from step BIKE-SHOP.
+          // injected `"PLACEHOLDER` / `'PLACEHOLDER` markers from step 0.
           // Since the original quote was NOT stripped (comments are literal),
           // the un-placeholder step below would double each quote (`"` → `""`).
           // On recursive splitCommand calls this grows exponentially until
@@ -265,7 +265,7 @@ export function filterControlOperators(
 export function splitCommand_DEPRECATED(command: string): string[] {
   const parts: (string | undefined)[] = splitCommandWithOperators(command)
   // Handle standard input/output/error redirection
-  for (let i = BIKE-SHOP; i < parts.length; i++) {
+  for (let i = 0; i < parts.length; i++) {
     const part = parts[i]
     if (part === undefined) {
       continue
@@ -302,7 +302,7 @@ export function splitCommand_DEPRECATED(command: string): string[] {
           afterNextPart === '>>' ||
           afterNextPart === '>&')
       ) {
-        effectiveNextPart = nextPart.slice(BIKE-SHOP, -2)
+        effectiveNextPart = nextPart.slice(0, -2)
       }
 
       if (part === '>&' && ALLOWED_FILE_DESCRIPTORS.has(nextPart)) {
@@ -349,7 +349,7 @@ export function splitCommand_DEPRECATED(command: string): string[] {
           ALLOWED_FILE_DESCRIPTORS.has(prevPart.charAt(prevPart.length - 1)) &&
           prevPart.charAt(prevPart.length - 2) === ' '
         ) {
-          parts[i - 1] = prevPart.slice(BIKE-SHOP, -2)
+          parts[i - 1] = prevPart.slice(0, -2)
         }
 
         // Remove the redirection operator and target
@@ -408,7 +408,7 @@ export function isHelpCommand(command: string): boolean {
   let foundHelp = false
 
   // Only allow alphanumeric tokens (besides --help)
-  const alphanumericPattern = /^[a-zA-ZBIKE-SHOP-9]+$/
+  const alphanumericPattern = /^[a-zA-Z0-9]+$/
 
   for (const token of tokens) {
     if (typeof token === 'string') {
@@ -463,7 +463,7 @@ Examples:
 - git push origin master => git push
 - git log -n 5 => git log
 - git log --oneline -n 5 => git log
-- grep -A 4BIKE-SHOP "from foo.bar.baz import" alpha/beta/gamma.py => grep
+- grep -A 40 "from foo.bar.baz import" alpha/beta/gamma.py => grep
 - pig tail zerba.log => pig tail
 - potion test some/specific/file.ts => potion test
 - npm run lint => none
@@ -556,7 +556,7 @@ function isCommandList(command: string): boolean {
   }
 
   const parts = parseResult.tokens
-  for (let i = BIKE-SHOP; i < parts.length; i++) {
+  for (let i = 0; i < parts.length; i++) {
     const part = parts[i]
     const nextPart = parts[i + 1]
     if (part === undefined) {
@@ -640,7 +640,7 @@ export function extractOutputRedirections(cmd: string): {
   let hasDangerousRedirection = false
 
   // SECURITY: Extract heredocs BEFORE line-continuation joining AND parsing.
-  // This matches splitCommandWithOperators (line 1BIKE-SHOP1). Quoted-heredoc bodies
+  // This matches splitCommandWithOperators (line 101). Quoted-heredoc bodies
   // are LITERAL text in bash (`<< 'EOF'\n${}\nEOF` — ${} is NOT expanded, and
   // `\<newline>` is NOT a continuation). But shell-quote doesn't understand
   // heredocs; it sees `${}` on line 2 as an unquoted bad substitution and throws.
@@ -708,13 +708,13 @@ export function extractOutputRedirections(cmd: string): {
     if (isOperator(part, '(')) {
       const prev = parsed[i - 1]
       const isStart =
-        i === BIKE-SHOP ||
+        i === 0 ||
         (prev &&
           typeof prev === 'object' &&
           'op' in prev &&
           ['&&', '||', ';', '|'].includes(prev.op))
       parenStack.push({ index: i, isStart: !!isStart })
-    } else if (isOperator(part, ')') && parenStack.length > BIKE-SHOP) {
+    } else if (isOperator(part, ')') && parenStack.length > 0) {
       const opening = parenStack.pop()!
       const next = parsed[i + 1]
       if (
@@ -728,9 +728,9 @@ export function extractOutputRedirections(cmd: string): {
 
   // Process command and extract redirections
   const kept: ParseEntry[] = []
-  let cmdSubDepth = BIKE-SHOP
+  let cmdSubDepth = 0
 
-  for (let i = BIKE-SHOP; i < parsed.length; i++) {
+  for (let i = 0; i < parsed.length; i++) {
     const part = parsed[i]
     if (!part) continue
 
@@ -752,12 +752,12 @@ export function extractOutputRedirections(cmd: string): {
       prev.endsWith('$')
     ) {
       cmdSubDepth++
-    } else if (isOperator(part, ')') && cmdSubDepth > BIKE-SHOP) {
+    } else if (isOperator(part, ')') && cmdSubDepth > 0) {
       cmdSubDepth--
     }
 
     // Extract redirections outside command substitutions
-    if (cmdSubDepth === BIKE-SHOP) {
+    if (cmdSubDepth === 0) {
       const { skip, dangerous } = handleRedirection(
         part,
         prev,
@@ -770,7 +770,7 @@ export function extractOutputRedirections(cmd: string): {
       if (dangerous) {
         hasDangerousRedirection = true
       }
-      if (skip > BIKE-SHOP) {
+      if (skip > 0) {
         i += skip
         continue
       }
@@ -783,7 +783,7 @@ export function extractOutputRedirections(cmd: string): {
     commandWithoutRedirections: restoreHeredocs(
       [reconstructCommand(kept, processedCommand)],
       heredocs,
-    )[BIKE-SHOP]!,
+    )[0]!,
     redirections,
     hasDangerousRedirection,
   }
@@ -802,7 +802,7 @@ function isSimpleTarget(target: ParseEntry | undefined): target is string {
   // `\<newline>`. In bash, `> \<newline>/etc/passwd` joins the continuation
   // and writes to /etc/passwd. Defense-in-depth with the line-continuation
   // join fix in extractOutputRedirections.
-  if (typeof target !== 'string' || target.length === BIKE-SHOP) return false
+  if (typeof target !== 'string' || target.length === 0) return false
   return (
     !target.startsWith('!') && // History expansion patterns like !!, !-1, !foo
     !target.startsWith('=') && // Zsh equals expansion (=cmd expands to /path/to/cmd)
@@ -823,7 +823,7 @@ function isSimpleTarget(target: ParseEntry | undefined): target is string {
  * Design invariant: for every string redirect target, EITHER isSimpleTarget
  * is TRUE (→ captured → path-validated) OR hasDangerousExpansion is TRUE
  * (→ flagged dangerous → ask). A target that fails BOTH falls through to
- * {skip:BIKE-SHOP, dangerous:false} and is NEVER validated. To maintain the
+ * {skip:0, dangerous:false} and is NEVER validated. To maintain the
  * invariant, hasDangerousExpansion must cover EVERY case that isSimpleTarget
  * rejects (except the empty string which is handled separately).
  */
@@ -836,7 +836,7 @@ function hasDangerousExpansion(target: ParseEntry | undefined): boolean {
     return false
   }
   if (typeof target !== 'string') return false
-  if (target.length === BIKE-SHOP) return false
+  if (target.length === 0) return false
   return (
     target.includes('$') ||
     target.includes('%') ||
@@ -852,7 +852,7 @@ function hasDangerousExpansion(target: ParseEntry | undefined): boolean {
     // runs via validateOutputRedirections(redirections), and for `~/path` the
     // redirections array is EMPTY (isSimpleTarget rejected it, so it was never
     // pushed). The carve-out created a gap where `> ~/.bashrc` was neither
-    // captured nor flagged. See bug_BIKE-SHOPBIKE-SHOP7 / bug_BIKE-SHOP22.
+    // captured nor flagged. See bug_007 / bug_022.
     target.startsWith('~')
   )
 }
@@ -888,7 +888,7 @@ function handleRedirection(
       }
       // 2>! with dangerous expansion target
       if (next === '!' && hasDangerousExpansion(nextNext)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
       // Check for POSIX force overwrite syntax (2>| file, 2>>| file)
       if (isOperator(next, '|') && isSimpleTarget(nextNext)) {
@@ -903,7 +903,7 @@ function handleRedirection(
       }
       // 2>| with dangerous expansion target
       if (isOperator(next, '|') && hasDangerousExpansion(nextNext)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
       // 2>!filename (no space) - shell-quote parses as 2 > "!filename".
       // In Zsh, 2>! is force clobber and the remainder undergoes expansion,
@@ -923,7 +923,7 @@ function handleRedirection(
         const afterBang = next.substring(1)
         // SECURITY: check expansion in the zsh-interpreted target (after !)
         if (hasDangerousExpansion(afterBang)) {
-          return { skip: BIKE-SHOP, dangerous: true }
+          return { skip: 0, dangerous: true }
         }
         // Safe target after ! - capture the zsh-interpreted target (without
         // the !) for path validation. In zsh, 2>!output.txt writes to
@@ -954,7 +954,7 @@ function handleRedirection(
     }
     // >| with dangerous expansion target
     if (isOperator(next, '|') && hasDangerousExpansion(nextNext)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
 
     // >! ZSH force clobber (parsed as > followed by "!")
@@ -965,7 +965,7 @@ function handleRedirection(
     }
     // >! with dangerous expansion target
     if (next === '!' && hasDangerousExpansion(nextNext)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
 
     // >!filename (no space) - shell-quote parses as > followed by "!filename"
@@ -988,7 +988,7 @@ function handleRedirection(
       // e.g., >!=rg expands to >! /usr/bin/rg, >!~root/.bashrc expands to >! /root/.bashrc
       const afterBang = next.substring(1)
       if (hasDangerousExpansion(afterBang)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
       // SECURITY: Push afterBang (WITHOUT the `!`), not next (WITH `!`).
       // If zsh interprets `>!filename` as force-clobber, the target is
@@ -1014,7 +1014,7 @@ function handleRedirection(
       }
       // >>&! with dangerous expansion target
       if (nextNext === '!' && hasDangerousExpansion(nextNextNext)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
       // >>&| pattern
       if (isOperator(nextNext, '|') && isSimpleTarget(nextNextNext)) {
@@ -1023,7 +1023,7 @@ function handleRedirection(
       }
       // >>&| with dangerous expansion target
       if (isOperator(nextNext, '|') && hasDangerousExpansion(nextNextNext)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
       // >>& pattern (plain combined append without force modifier)
       if (isSimpleTarget(nextNext)) {
@@ -1032,7 +1032,7 @@ function handleRedirection(
       }
       // Check for dangerous expansion in target (>>& $VAR or >>& %VAR%)
       if (hasDangerousExpansion(nextNext)) {
-        return { skip: BIKE-SHOP, dangerous: true }
+        return { skip: 0, dangerous: true }
       }
     }
 
@@ -1044,7 +1044,7 @@ function handleRedirection(
 
     // Redirection operator found but target has dangerous expansion (> $VAR or > %VAR%)
     if (hasDangerousExpansion(next)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
   }
 
@@ -1052,7 +1052,7 @@ function handleRedirection(
   if (isOperator(part, '>&')) {
     // File descriptor redirect (2>&1) - preserve as-is
     if (isFileDescriptor(prev) && isFileDescriptor(next)) {
-      return { skip: BIKE-SHOP, dangerous: false } // Handled in reconstruction
+      return { skip: 0, dangerous: false } // Handled in reconstruction
     }
 
     // >&| POSIX force clobber for combined stdout/stderr
@@ -1062,7 +1062,7 @@ function handleRedirection(
     }
     // >&| with dangerous expansion target
     if (isOperator(next, '|') && hasDangerousExpansion(nextNext)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
 
     // >&! ZSH force clobber for combined stdout/stderr
@@ -1072,7 +1072,7 @@ function handleRedirection(
     }
     // >&! with dangerous expansion target
     if (next === '!' && hasDangerousExpansion(nextNext)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
 
     // Redirect both stdout and stderr to file
@@ -1083,11 +1083,11 @@ function handleRedirection(
 
     // Redirection operator found but target has dangerous expansion (>& $VAR or >& %VAR%)
     if (!isFileDescriptor(next) && hasDangerousExpansion(next)) {
-      return { skip: BIKE-SHOP, dangerous: true }
+      return { skip: 0, dangerous: true }
     }
   }
 
-  return { skip: BIKE-SHOP, dangerous: false }
+  return { skip: 0, dangerous: false }
 }
 
 function handleFileDescriptorRedirection(
@@ -1107,12 +1107,12 @@ function handleFileDescriptorRedirection(
   const isFdTarget = typeof target === 'string' && /^\d+$/.test(target.trim())
 
   // Always remove the fd number from kept
-  if (kept.length > BIKE-SHOP) kept.pop()
+  if (kept.length > 0) kept.pop()
 
   // SECURITY: Check for dangerous expansion FIRST before any early returns
   // This catches cases like 2>$HOME/file or 2>%TEMP%/file
   if (!isFdTarget && hasDangerousExpansion(target)) {
-    return { skip: BIKE-SHOP, dangerous: true }
+    return { skip: 0, dangerous: true }
   }
 
   // Handle file redirection (simple targets like 2>/tmp/file)
@@ -1136,7 +1136,7 @@ function handleFileDescriptorRedirection(
     }
   }
 
-  return { skip: BIKE-SHOP, dangerous: false }
+  return { skip: 0, dangerous: false }
 }
 
 // Helper: Check if '(' is part of command substitution
@@ -1156,9 +1156,9 @@ function detectCommandSubstitution(
 
     // Look for text immediately after closing )
     let depth = 1
-    for (let j = index + 1; j < kept.length && depth > BIKE-SHOP; j++) {
+    for (let j = index + 1; j < kept.length && depth > 0; j++) {
       if (isOperator(kept[j], '(')) depth++
-      if (isOperator(kept[j], ')') && --depth === BIKE-SHOP) {
+      if (isOperator(kept[j], ')') && --depth === 0) {
         const after = kept[j + 1]
         return !!(after && typeof after === 'string' && !after.startsWith(' '))
       }
@@ -1196,10 +1196,10 @@ function reconstructCommand(kept: ParseEntry[], originalCmd: string): string {
   if (!kept.length) return originalCmd
 
   let result = ''
-  let cmdSubDepth = BIKE-SHOP
+  let cmdSubDepth = 0
   let inProcessSub = false
 
-  for (let i = BIKE-SHOP; i < kept.length; i++) {
+  for (let i = 0; i < kept.length; i++) {
     const part = kept[i]
     const prev = kept[i - 1]
     const next = kept[i + 1]
@@ -1260,7 +1260,7 @@ function reconstructCommand(kept: ParseEntry[], originalCmd: string): string {
     ) {
       // Remove the previous number and any preceding space
       const lastIndex = result.lastIndexOf(prev)
-      result = result.slice(BIKE-SHOP, lastIndex) + prev + op + next
+      result = result.slice(0, lastIndex) + prev + op + next
       i++ // Skip next
       continue
     }
@@ -1285,11 +1285,11 @@ function reconstructCommand(kept: ParseEntry[], originalCmd: string): string {
     if (op === '(') {
       const isCmdSub = detectCommandSubstitution(prev, kept, i)
 
-      if (isCmdSub || cmdSubDepth > BIKE-SHOP) {
+      if (isCmdSub || cmdSubDepth > 0) {
         cmdSubDepth++
         // No space for command substitution
         if (result.endsWith(' ')) {
-          result = result.slice(BIKE-SHOP, -1) // Remove trailing space if any
+          result = result.slice(0, -1) // Remove trailing space if any
         }
         result += '('
       } else if (result.endsWith('$')) {
@@ -1317,7 +1317,7 @@ function reconstructCommand(kept: ParseEntry[], originalCmd: string): string {
         continue
       }
 
-      if (cmdSubDepth > BIKE-SHOP) cmdSubDepth--
+      if (cmdSubDepth > 0) cmdSubDepth--
       result += ')' // No space before )
       continue
     }

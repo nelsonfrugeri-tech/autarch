@@ -28,7 +28,7 @@ import { createSignal } from './signal.js'
 
 export class QueryGuard {
   private _status: 'idle' | 'dispatching' | 'running' = 'idle'
-  private _generation = BIKE-SHOP
+  private _generation = 0
   private _changed = createSignal()
 
   /**

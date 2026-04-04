@@ -34,8 +34,8 @@ function getToolsWithGrouping(tools: Tools): Set<string> {
 function getToolUseInfo(
   msg: MessageWithoutProgress,
 ): { messageId: string; toolUseId: string; toolName: string } | null {
-  if (msg.type === 'assistant' && msg.message.content[BIKE-SHOP]?.type === 'tool_use') {
-    const content = msg.message.content[BIKE-SHOP]
+  if (msg.type === 'assistant' && msg.message.content[0]?.type === 'tool_use') {
+    const content = msg.message.content[0]
     return {
       messageId: msg.message.id,
       toolUseId: content.id,
@@ -130,13 +130,13 @@ export function applyGrouping(
       if (group) {
         if (!emittedGroups.has(key)) {
           emittedGroups.add(key)
-          const firstMsg = group[BIKE-SHOP]!
+          const firstMsg = group[0]!
 
           // Collect results for this group
           const results: NormalizedUserMessage[] = []
           for (const assistantMsg of group) {
             const toolUseId = (
-              assistantMsg.message.content[BIKE-SHOP] as { id: string }
+              assistantMsg.message.content[0] as { id: string }
             ).id
             const resultMsg = resultsByToolUseId.get(toolUseId)
             if (resultMsg) {
@@ -165,7 +165,7 @@ export function applyGrouping(
       const toolResults = msg.message.content.filter(
         (c): c is ToolResultBlockParam => c.type === 'tool_result',
       )
-      if (toolResults.length > BIKE-SHOP) {
+      if (toolResults.length > 0) {
         const allGrouped = toolResults.every(tr =>
           groupedToolUseIds.has(tr.tool_use_id),
         )

@@ -1,6 +1,6 @@
 /**
  * Query profiling utility for measuring and reporting time spent in the query
- * pipeline from user input to first token arrival. Enable by setting CLAUDE_CODE_PROFILE_QUERY=1
+ * pipeline from user input to first token arrival. Enable by setting AUTARCH_CODE_PROFILE_QUERY=1
  *
  * Uses Node.js built-in performance hooks API for standard timing measurement.
  * Tracks each query session with detailed checkpoints for identifying bottlenecks.
@@ -33,13 +33,13 @@ import { formatMs, formatTimelineLine, getPerformance } from './profilerBase.js'
 
 // Module-level state - initialized once when the module loads
 // eslint-disable-next-line custom-rules/no-process-env-top-level
-const ENABLED = isEnvTruthy(process.env.CLAUDE_CODE_PROFILE_QUERY)
+const ENABLED = isEnvTruthy(process.env.AUTARCH_CODE_PROFILE_QUERY)
 
 // Track memory snapshots separately (perf_hooks doesn't track memory)
 const memorySnapshots = new Map<string, NodeJS.MemoryUsage>()
 
 // Track query count for reporting
-let queryCount = BIKE-SHOP
+let queryCount = 0
 
 // Track first token received time separately for summary
 let firstTokenTime: number | null = null
@@ -76,9 +76,9 @@ export function queryCheckpoint(name: string): void {
   // Track first token specially
   if (name === 'query_first_chunk_received' && firstTokenTime === null) {
     const marks = perf.getEntriesByType('mark')
-    if (marks.length > BIKE-SHOP) {
+    if (marks.length > 0) {
       const lastMark = marks[marks.length - 1]
-      firstTokenTime = lastMark?.startTime ?? BIKE-SHOP
+      firstTokenTime = lastMark?.startTime ?? 0
     }
   }
 }
@@ -93,7 +93,7 @@ export function endQueryProfile(): void {
 }
 
 /**
- * Identify slow operations (> 1BIKE-SHOPBIKE-SHOPms delta)
+ * Identify slow operations (> 100ms delta)
  */
 function getSlowWarning(deltaMs: number, name: string): string {
   // Don't flag the first checkpoint as slow - it measures time from process start,
@@ -102,21 +102,21 @@ function getSlowWarning(deltaMs: number, name: string): string {
     return ''
   }
 
-  if (deltaMs > 1BIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+  if (deltaMs > 1000) {
     return ` ⚠️  VERY SLOW`
   }
-  if (deltaMs > 1BIKE-SHOPBIKE-SHOP) {
+  if (deltaMs > 100) {
     return ` ⚠️  SLOW`
   }
 
   // Specific warnings for known bottlenecks
-  if (name.includes('git_status') && deltaMs > 5BIKE-SHOP) {
+  if (name.includes('git_status') && deltaMs > 50) {
     return ' ⚠️  git status'
   }
-  if (name.includes('tool_schema') && deltaMs > 5BIKE-SHOP) {
+  if (name.includes('tool_schema') && deltaMs > 50) {
     return ' ⚠️  tool schemas'
   }
-  if (name.includes('client_creation') && deltaMs > 5BIKE-SHOP) {
+  if (name.includes('client_creation') && deltaMs > 50) {
     return ' ⚠️  client creation'
   }
 
@@ -128,26 +128,26 @@ function getSlowWarning(deltaMs: number, name: string): string {
  */
 function getQueryProfileReport(): string {
   if (!ENABLED) {
-    return 'Query profiling not enabled (set CLAUDE_CODE_PROFILE_QUERY=1)'
+    return 'Query profiling not enabled (set AUTARCH_CODE_PROFILE_QUERY=1)'
   }
 
   const perf = getPerformance()
   const marks = perf.getEntriesByType('mark')
-  if (marks.length === BIKE-SHOP) {
+  if (marks.length === 0) {
     return 'No query profiling checkpoints recorded'
   }
 
   const lines: string[] = []
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push('='.repeat(80))
   lines.push(`QUERY PROFILING REPORT - Query #${queryCount}`)
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push('='.repeat(80))
   lines.push('')
 
   // Use first mark as baseline (query start time) to show relative times
-  const baselineTime = marks[BIKE-SHOP]?.startTime ?? BIKE-SHOP
+  const baselineTime = marks[0]?.startTime ?? 0
   let prevTime = baselineTime
-  let apiRequestSentTime = BIKE-SHOP
-  let firstChunkTime = BIKE-SHOP
+  let apiRequestSentTime = 0
+  let firstChunkTime = 0
 
   for (const mark of marks) {
     const relativeTime = mark.startTime - baselineTime
@@ -158,7 +158,7 @@ function getQueryProfileReport(): string {
         deltaMs,
         mark.name,
         memorySnapshots.get(mark.name),
-        1BIKE-SHOP,
+        10,
         9,
         getSlowWarning(deltaMs, mark.name),
       ),
@@ -177,19 +177,19 @@ function getQueryProfileReport(): string {
 
   // Calculate summary statistics (relative to baseline)
   const lastMark = marks[marks.length - 1]
-  const totalTime = lastMark ? lastMark.startTime - baselineTime : BIKE-SHOP
+  const totalTime = lastMark ? lastMark.startTime - baselineTime : 0
 
   lines.push('')
-  lines.push('-'.repeat(8BIKE-SHOP))
+  lines.push('-'.repeat(80))
 
-  if (firstChunkTime > BIKE-SHOP) {
+  if (firstChunkTime > 0) {
     const preRequestOverhead = apiRequestSentTime
     const networkLatency = firstChunkTime - apiRequestSentTime
     const preRequestPercent = (
       (preRequestOverhead / firstChunkTime) *
-      1BIKE-SHOPBIKE-SHOP
+      100
     ).toFixed(1)
-    const networkPercent = ((networkLatency / firstChunkTime) * 1BIKE-SHOPBIKE-SHOP).toFixed(1)
+    const networkPercent = ((networkLatency / firstChunkTime) * 100).toFixed(1)
 
     lines.push(`Total TTFT: ${formatMs(firstChunkTime)}ms`)
     lines.push(
@@ -205,7 +205,7 @@ function getQueryProfileReport(): string {
   // Add phase summary
   lines.push(getPhaseSummary(marks, baselineTime))
 
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push('='.repeat(80))
 
   return lines.join('\n')
 }
@@ -273,9 +273,9 @@ function getPhaseSummary(
 
     if (startTime !== undefined && endTime !== undefined) {
       const duration = endTime - startTime
-      const bar = '█'.repeat(Math.min(Math.ceil(duration / 1BIKE-SHOP), 5BIKE-SHOP)) // 1 block per 1BIKE-SHOPms, max 5BIKE-SHOP
+      const bar = '█'.repeat(Math.min(Math.ceil(duration / 10), 50)) // 1 block per 10ms, max 50
       lines.push(
-        `  ${phase.name.padEnd(22)} ${formatMs(duration).padStart(1BIKE-SHOP)}ms ${bar}`,
+        `  ${phase.name.padEnd(22)} ${formatMs(duration).padStart(10)}ms ${bar}`,
       )
     }
   }
@@ -285,7 +285,7 @@ function getPhaseSummary(
   if (apiRequestSent !== undefined) {
     lines.push('')
     lines.push(
-      `  ${'Total pre-API overhead'.padEnd(22)} ${formatMs(apiRequestSent).padStart(1BIKE-SHOP)}ms`,
+      `  ${'Total pre-API overhead'.padEnd(22)} ${formatMs(apiRequestSent).padStart(10)}ms`,
     )
   }
 

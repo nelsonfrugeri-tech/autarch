@@ -5,15 +5,15 @@ import { isEnvTruthy } from './envUtils.js'
 import { getCanonicalName } from './model/model.js'
 import { getModelCapability } from './model/modelCapabilities.js'
 
-// Model context window size (2BIKE-SHOPBIKE-SHOPk tokens for all models right now)
-export const MODEL_CONTEXT_WINDOW_DEFAULT = 2BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+// Model context window size (200k tokens for all models right now)
+export const MODEL_CONTEXT_WINDOW_DEFAULT = 200_000
 
 // Maximum output tokens for compact operations
-export const COMPACT_MAX_OUTPUT_TOKENS = 2BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const COMPACT_MAX_OUTPUT_TOKENS = 20_000
 
 // Default max output tokens
-const MAX_OUTPUT_TOKENS_DEFAULT = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const MAX_OUTPUT_TOKENS_UPPER_LIMIT = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_OUTPUT_TOKENS_DEFAULT = 32_000
+const MAX_OUTPUT_TOKENS_UPPER_LIMIT = 64_000
 
 // Capped default for slot-reservation optimization. BQ p99 output = 4,911
 // tokens, so 32k/64k defaults over-reserve 8-16× slot capacity. With the cap
@@ -21,15 +21,15 @@ const MAX_OUTPUT_TOKENS_UPPER_LIMIT = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
 // (see query.ts max_output_tokens_escalate). Cap is applied in
 // autarch.ts:getMaxOutputTokensForModel to avoid the growthbook→betas→context
 // import cycle.
-export const CAPPED_DEFAULT_MAX_TOKENS = 8_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-export const ESCALATED_MAX_TOKENS = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const CAPPED_DEFAULT_MAX_TOKENS = 8_000
+export const ESCALATED_MAX_TOKENS = 64_000
 
 /**
  * Check if 1M context is disabled via environment variable.
  * Used by C4E admins to disable 1M context for HIPAA compliance.
  */
 export function is1mContextDisabled(): boolean {
-  return isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_1M_CONTEXT)
+  return isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_1M_CONTEXT)
 }
 
 export function has1mContext(model: string): boolean {
@@ -58,21 +58,21 @@ export function getContextWindowForModel(
   // while still using a 1M-capable endpoint.
   if (
     process.env.USER_TYPE === 'ant' &&
-    process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS
+    process.env.AUTARCH_CODE_MAX_CONTEXT_TOKENS
   ) {
-    const override = parseInt(process.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS, 1BIKE-SHOP)
-    if (!isNaN(override) && override > BIKE-SHOP) {
+    const override = parseInt(process.env.AUTARCH_CODE_MAX_CONTEXT_TOKENS, 10)
+    if (!isNaN(override) && override > 0) {
       return override
     }
   }
 
   // [1m] suffix — explicit client-side opt-in, respected over all detection
   if (has1mContext(model)) {
-    return 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    return 1_000_000
   }
 
   const cap = getModelCapability(model)
-  if (cap?.max_input_tokens && cap.max_input_tokens >= 1BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+  if (cap?.max_input_tokens && cap.max_input_tokens >= 100_000) {
     if (
       cap.max_input_tokens > MODEL_CONTEXT_WINDOW_DEFAULT &&
       is1mContextDisabled()
@@ -83,10 +83,10 @@ export function getContextWindowForModel(
   }
 
   if (betas?.includes(CONTEXT_1M_BETA_HEADER) && modelSupports1M(model)) {
-    return 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    return 1_000_000
   }
   if (getSonnet1mExpTreatmentEnabled(model)) {
-    return 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    return 1_000_000
   }
   if (process.env.USER_TYPE === 'ant') {
     const antModel = resolveAntModel(model)
@@ -133,13 +133,13 @@ export function calculateContextPercentages(
     currentUsage.cache_read_input_tokens
 
   const usedPercentage = Math.round(
-    (totalInputTokens / contextWindowSize) * 1BIKE-SHOPBIKE-SHOP,
+    (totalInputTokens / contextWindowSize) * 100,
   )
-  const clampedUsed = Math.min(1BIKE-SHOPBIKE-SHOP, Math.max(BIKE-SHOP, usedPercentage))
+  const clampedUsed = Math.min(100, Math.max(0, usedPercentage))
 
   return {
     used: clampedUsed,
-    remaining: 1BIKE-SHOPBIKE-SHOP - clampedUsed,
+    remaining: 100 - clampedUsed,
   }
 }
 
@@ -165,43 +165,43 @@ export function getModelMaxOutputTokens(model: string): {
   const m = getCanonicalName(model)
 
   if (m.includes('opus-4-6')) {
-    defaultTokens = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    upperLimit = 128_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    defaultTokens = 64_000
+    upperLimit = 128_000
   } else if (m.includes('sonnet-4-6')) {
-    defaultTokens = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    upperLimit = 128_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    defaultTokens = 32_000
+    upperLimit = 128_000
   } else if (
     m.includes('opus-4-5') ||
     m.includes('sonnet-4') ||
     m.includes('haiku-4')
   ) {
-    defaultTokens = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    upperLimit = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    defaultTokens = 32_000
+    upperLimit = 64_000
   } else if (m.includes('opus-4-1') || m.includes('opus-4')) {
-    defaultTokens = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    upperLimit = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    defaultTokens = 32_000
+    upperLimit = 32_000
   } else if (m.includes('autarch-3-opus')) {
-    defaultTokens = 4_BIKE-SHOP96
-    upperLimit = 4_BIKE-SHOP96
+    defaultTokens = 4_096
+    upperLimit = 4_096
   } else if (m.includes('autarch-3-sonnet')) {
     defaultTokens = 8_192
     upperLimit = 8_192
   } else if (m.includes('autarch-3-haiku')) {
-    defaultTokens = 4_BIKE-SHOP96
-    upperLimit = 4_BIKE-SHOP96
+    defaultTokens = 4_096
+    upperLimit = 4_096
   } else if (m.includes('3-5-sonnet') || m.includes('3-5-haiku')) {
     defaultTokens = 8_192
     upperLimit = 8_192
   } else if (m.includes('3-7-sonnet')) {
-    defaultTokens = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    upperLimit = 64_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    defaultTokens = 32_000
+    upperLimit = 64_000
   } else {
     defaultTokens = MAX_OUTPUT_TOKENS_DEFAULT
     upperLimit = MAX_OUTPUT_TOKENS_UPPER_LIMIT
   }
 
   const cap = getModelCapability(model)
-  if (cap?.max_tokens && cap.max_tokens >= 4_BIKE-SHOP96) {
+  if (cap?.max_tokens && cap.max_tokens >= 4_096) {
     upperLimit = cap.max_tokens
     defaultTokens = Math.min(defaultTokens, upperLimit)
   }

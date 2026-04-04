@@ -22,14 +22,14 @@ export const getGlobalAutarchFile = memoize((): string => {
   }
 
   const filename = `.autarch${fileSuffixForOauthConfig()}.json`
-  return join(process.env.CLAUDE_CONFIG_DIR || homedir(), filename)
+  return join(process.env.AUTARCH_CONFIG_DIR || homedir(), filename)
 })
 
 const hasInternetAccess = memoize(async (): Promise<boolean> => {
   try {
     const { default: axiosClient } = await import('axios')
     await axiosClient.head('http://1.1.1.1', {
-      signal: AbortSignal.timeout(1BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+      signal: AbortSignal.timeout(1000),
     })
     return true
   } catch {
@@ -334,12 +334,12 @@ export const env = {
 
 /**
  * Returns the host platform for analytics reporting.
- * If CLAUDE_CODE_HOST_PLATFORM is set to a valid platform value, that overrides
+ * If AUTARCH_CODE_HOST_PLATFORM is set to a valid platform value, that overrides
  * the detected platform. This is useful for container/remote environments where
  * process.platform reports the container OS but the actual host platform differs.
  */
 export function getHostPlatformForAnalytics(): Platform {
-  const override = process.env.CLAUDE_CODE_HOST_PLATFORM
+  const override = process.env.AUTARCH_CODE_HOST_PLATFORM
   if (override === 'win32' || override === 'darwin' || override === 'linux') {
     return override
   }

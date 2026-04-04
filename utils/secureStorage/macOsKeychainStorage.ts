@@ -13,15 +13,15 @@ import {
 } from './macOsKeychainHelpers.js'
 import type { SecureStorage, SecureStorageData } from './types.js'
 
-// `security -i` reads stdin with a 4BIKE-SHOP96-byte fgets() buffer (BUFSIZ on darwin).
-// A command line longer than this is truncated mid-argument: the first 4BIKE-SHOP96
+// `security -i` reads stdin with a 4096-byte fgets() buffer (BUFSIZ on darwin).
+// A command line longer than this is truncated mid-argument: the first 4096
 // bytes are consumed as one command (unterminated quote → fails), the overflow
 // is interpreted as a second unknown command. Net: non-zero exit with NO data
 // written, but the *previous* keychain entry is left intact — which fallback
-// storage then reads as stale. See #3BIKE-SHOP337.
+// storage then reads as stale. See #30337.
 // Headroom of 64B below the limit guards against edge-case line-terminator
 // accounting differences.
-const SECURITY_STDIN_LINE_LIMIT = 4BIKE-SHOP96 - 64
+const SECURITY_STDIN_LINE_LIMIT = 4096 - 64
 
 export const macOsKeychainStorage = {
   name: 'keychain',
@@ -109,7 +109,7 @@ export const macOsKeychainStorage = {
       const hexValue = Buffer.from(jsonString, 'utf-8').toString('hex')
 
       // Prefer stdin (`security -i`) so process monitors (CrowdStrike et al.)
-      // see only "security -i", not the payload (INC-3BIKE-SHOP28).
+      // see only "security -i", not the payload (INC-3028).
       // When the payload would overflow the stdin line buffer, fall back to
       // argv. Hex in argv is recoverable by a determined observer but defeats
       // naive plaintext-grep rules, and the alternative — silent credential
@@ -145,7 +145,7 @@ export const macOsKeychainStorage = {
         )
       }
 
-      if (result.exitCode !== BIKE-SHOP) {
+      if (result.exitCode !== 0) {
         return { success: false }
       }
 
@@ -186,7 +186,7 @@ async function doReadAsync(): Promise<SecureStorageData | null> {
       ['find-generic-password', '-a', username, '-w', '-s', storageServiceName],
       { useCwd: false, preserveOutputOnError: false },
     )
-    if (code === BIKE-SHOP && stdout) {
+    if (code === 0 && stdout) {
       return jsonParse(stdout.trim())
     }
   } catch (_e) {

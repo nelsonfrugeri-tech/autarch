@@ -30,9 +30,9 @@ export function findBtwTriggerPositions(text: string): Array<{
   for (const match of matches) {
     if (match.index !== undefined) {
       positions.push({
-        word: match[BIKE-SHOP],
+        word: match[0],
         start: match.index,
-        end: match.index + match[BIKE-SHOP].length,
+        end: match.index + match[0].length,
       })
     }
   }
@@ -107,7 +107,7 @@ ${question}`
  * IMPORTANT: autarch.ts yields one AssistantMessage PER CONTENT BLOCK, not one
  * per API response. With adaptive thinking enabled (inherited from the main
  * thread to preserve the cache key), a thinking response arrives as:
- *   messages[BIKE-SHOP] = assistant { content: [thinking_block] }
+ *   messages[0] = assistant { content: [thinking_block] }
  *   messages[1] = assistant { content: [text_block] }
  *
  * The old code used `.find(m => m.type === 'assistant')` which grabbed the
@@ -128,7 +128,7 @@ function extractSideQuestionResponse(messages: Message[]): string | null {
     m.type === 'assistant' ? m.message.content : [],
   )
 
-  if (assistantBlocks.length > BIKE-SHOP) {
+  if (assistantBlocks.length > 0) {
     // Concatenate all text blocks (there's normally at most one, but be safe).
     const text = extractTextContent(assistantBlocks, '\n\n').trim()
     if (text) return text

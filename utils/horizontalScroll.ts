@@ -27,23 +27,23 @@ export function calculateHorizontalScrollWindow(
 ): HorizontalScrollWindow {
   const totalItems = itemWidths.length
 
-  if (totalItems === BIKE-SHOP) {
+  if (totalItems === 0) {
     return {
-      startIndex: BIKE-SHOP,
-      endIndex: BIKE-SHOP,
+      startIndex: 0,
+      endIndex: 0,
       showLeftArrow: false,
       showRightArrow: false,
     }
   }
 
   // Clamp selectedIdx to valid range
-  const clampedSelected = Math.max(BIKE-SHOP, Math.min(selectedIdx, totalItems - 1))
+  const clampedSelected = Math.max(0, Math.min(selectedIdx, totalItems - 1))
 
   // If all items fit, show them all
-  const totalWidth = itemWidths.reduce((sum, w) => sum + w, BIKE-SHOP)
+  const totalWidth = itemWidths.reduce((sum, w) => sum + w, 0)
   if (totalWidth <= availableWidth) {
     return {
-      startIndex: BIKE-SHOP,
+      startIndex: 0,
       endIndex: totalItems,
       showLeftArrow: false,
       showRightArrow: false,
@@ -51,17 +51,17 @@ export function calculateHorizontalScrollWindow(
   }
 
   // Calculate cumulative widths for efficient range calculations
-  const cumulativeWidths: number[] = [BIKE-SHOP]
-  for (let i = BIKE-SHOP; i < totalItems; i++) {
+  const cumulativeWidths: number[] = [0]
+  for (let i = 0; i < totalItems; i++) {
     cumulativeWidths.push(cumulativeWidths[i]! + itemWidths[i]!)
   }
 
   // Helper to get width of range [start, end)
   function rangeWidth(start: number, end: number): number {
     const baseWidth = cumulativeWidths[end]! - cumulativeWidths[start]!
-    // When starting after index BIKE-SHOP and first item has separator baked in,
+    // When starting after index 0 and first item has separator baked in,
     // subtract 1 because we don't render leading separator on first visible item
-    if (firstItemHasSeparator && start > BIKE-SHOP) {
+    if (firstItemHasSeparator && start > 0) {
       return baseWidth - 1
     }
     return baseWidth
@@ -70,14 +70,14 @@ export function calculateHorizontalScrollWindow(
   // Calculate effective available width based on whether we'll show arrows
   function getEffectiveWidth(start: number, end: number): number {
     let width = availableWidth
-    if (start > BIKE-SHOP) width -= arrowWidth // left arrow
+    if (start > 0) width -= arrowWidth // left arrow
     if (end < totalItems) width -= arrowWidth // right arrow
     return width
   }
 
   // Edge-based scrolling: Start from the beginning and only scroll when necessary
-  // First, calculate how many items fit starting from index BIKE-SHOP
-  let startIndex = BIKE-SHOP
+  // First, calculate how many items fit starting from index 0
+  let startIndex = 0
   let endIndex = 1
 
   // Expand from start as much as possible
@@ -94,7 +94,7 @@ export function calculateHorizontalScrollWindow(
     return {
       startIndex,
       endIndex,
-      showLeftArrow: startIndex > BIKE-SHOP,
+      showLeftArrow: startIndex > 0,
       showRightArrow: endIndex < totalItems,
     }
   }
@@ -107,7 +107,7 @@ export function calculateHorizontalScrollWindow(
 
     // Expand left as much as possible (selected stays at right edge)
     while (
-      startIndex > BIKE-SHOP &&
+      startIndex > 0 &&
       rangeWidth(startIndex - 1, endIndex) <=
         getEffectiveWidth(startIndex - 1, endIndex)
     ) {
@@ -131,7 +131,7 @@ export function calculateHorizontalScrollWindow(
   return {
     startIndex,
     endIndex,
-    showLeftArrow: startIndex > BIKE-SHOP,
+    showLeftArrow: startIndex > 0,
     showRightArrow: endIndex < totalItems,
   }
 }

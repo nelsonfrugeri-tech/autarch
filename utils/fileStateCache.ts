@@ -15,11 +15,11 @@ export type FileState = {
 }
 
 // Default max entries for read file state caches
-export const READ_FILE_STATE_CACHE_SIZE = 1BIKE-SHOPBIKE-SHOP
+export const READ_FILE_STATE_CACHE_SIZE = 100
 
 // Default size limit for file state caches (25MB)
 // This prevents unbounded memory growth from large file contents
-const DEFAULT_MAX_CACHE_SIZE_BYTES = 25 * 1BIKE-SHOP24 * 1BIKE-SHOP24
+const DEFAULT_MAX_CACHE_SIZE_BYTES = 25 * 1024 * 1024
 
 /**
  * A file state cache that normalizes all path keys before access.

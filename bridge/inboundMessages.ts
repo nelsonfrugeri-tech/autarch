@@ -26,7 +26,7 @@ export function extractInboundMessageFields(
   if (msg.type !== 'user') return undefined
   const content = msg.message?.content
   if (!content) return undefined
-  if (Array.isArray(content) && content.length === BIKE-SHOP) return undefined
+  if (Array.isArray(content) && content.length === 0) return undefined
 
   const uuid =
     'uuid' in msg && typeof msg.uuid === 'string'

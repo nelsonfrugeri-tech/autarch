@@ -52,7 +52,7 @@ export function editFileInEditor(filePath: string): EditorResult {
     // Terminal editors (vi, nano, etc.) take over the terminal. Delegate to
     // Ink's alt-screen-aware handoff so fullscreen mode (where <AlternateScreen>
     // already entered alt screen) doesn't get knocked back to the main buffer
-    // by a hardcoded ?1BIKE-SHOP49l. enterAlternateScreen() internally calls pause()
+    // by a hardcoded ?1049l. enterAlternateScreen() internally calls pause()
     // and suspendStdin(); exitAlternateScreen() undoes both and resets frame
     // state so the next render writes from scratch.
     inkInstance.enterAlternateScreen()
@@ -81,7 +81,7 @@ export function editFileInEditor(filePath: string): EditorResult {
       typeof (err as { status: unknown }).status === 'number'
     ) {
       const status = (err as { status: number }).status
-      if (status !== BIKE-SHOP) {
+      if (status !== 0) {
         const editorName = toIDEDisplayName(editor)
         return {
           content: null,
@@ -124,7 +124,7 @@ function recollapsePastedContent(
         const numLines = getPastedTextRefNumLines(contentStr)
         const ref = formatPastedTextRef(pasteId, numLines)
         collapsed =
-          collapsed.slice(BIKE-SHOP, contentIndex) +
+          collapsed.slice(0, contentIndex) +
           ref +
           collapsed.slice(contentIndex + contentStr.length)
       }
@@ -164,7 +164,7 @@ export function editPromptInEditor(
     // Trim a single trailing newline if present (common editor behavior)
     let finalContent = result.content
     if (finalContent.endsWith('\n') && !finalContent.endsWith('\n\n')) {
-      finalContent = finalContent.slice(BIKE-SHOP, -1)
+      finalContent = finalContent.slice(0, -1)
     }
 
     // Re-collapse pasted content if it wasn't edited

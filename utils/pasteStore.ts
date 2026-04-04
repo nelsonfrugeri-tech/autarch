@@ -19,7 +19,7 @@ function getPasteStoreDir(): string {
  * Exported so callers can get the hash synchronously before async storage.
  */
 export function hashPastedText(content: string): string {
-  return createHash('sha256').update(content).digest('hex').slice(BIKE-SHOP, 16)
+  return createHash('sha256').update(content).digest('hex').slice(0, 16)
 }
 
 /**
@@ -45,7 +45,7 @@ export async function storePastedText(
     const pastePath = getPastePath(hash)
 
     // Content-addressable: same hash = same content, so overwriting is safe
-    await writeFile(pastePath, content, { encoding: 'utf8', mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP })
+    await writeFile(pastePath, content, { encoding: 'utf8', mode: 0o600 })
     logForDebugging(`Stored paste ${hash} to ${pastePath}`)
   } catch (error) {
     logForDebugging(`Failed to store paste: ${error}`)

@@ -43,7 +43,7 @@ export async function execPromptHook(
 
     // Prepend conversation history if provided
     const messagesToQuery =
-      messages && messages.length > BIKE-SHOP
+      messages && messages.length > 0
         ? [...messages, userMessage]
         : [userMessage]
 
@@ -52,7 +52,7 @@ export async function execPromptHook(
     )
 
     // Query the model with Haiku
-    const hookTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const hookTimeoutMs = hook.timeout ? hook.timeout * 1000 : 30000
 
     // Combined signal: aborts if either the hook signal or timeout triggers
     const { signal: combinedSignal, cleanup: cleanupSignal } =

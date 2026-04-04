@@ -3,8 +3,8 @@
  * initialization phases.
  *
  * Two modes:
- * 1. Sampled logging: 1BIKE-SHOPBIKE-SHOP% of ant users, BIKE-SHOP.1% of external users - logs phases to Statsig
- * 2. Detailed profiling: CLAUDE_CODE_PROFILE_STARTUP=1 - full report with memory snapshots
+ * 1. Sampled logging: 100% of ant users, 0.1% of external users - logs phases to Statsig
+ * 2. Detailed profiling: AUTARCH_CODE_PROFILE_STARTUP=1 - full report with memory snapshots
  *
  * Uses Node.js built-in performance hooks API for standard timing measurement.
  */
@@ -23,11 +23,11 @@ import { writeFileSync_DEPRECATED } from './slowOperations.js'
 
 // Module-level state - decided once at module load
 // eslint-disable-next-line custom-rules/no-process-env-top-level
-const DETAILED_PROFILING = isEnvTruthy(process.env.CLAUDE_CODE_PROFILE_STARTUP)
+const DETAILED_PROFILING = isEnvTruthy(process.env.AUTARCH_CODE_PROFILE_STARTUP)
 
-// Sampling for Statsig logging: 1BIKE-SHOPBIKE-SHOP% ant, BIKE-SHOP.5% external
+// Sampling for Statsig logging: 100% ant, 0.5% external
 // Decision made once at startup - non-sampled users pay no profiling cost
-const STATSIG_SAMPLE_RATE = BIKE-SHOP.BIKE-SHOPBIKE-SHOP5
+const STATSIG_SAMPLE_RATE = 0.005
 // eslint-disable-next-line custom-rules/no-process-env-top-level
 const STATSIG_LOGGING_SAMPLED =
   process.env.USER_TYPE === 'ant' || Math.random() < STATSIG_SAMPLE_RATE
@@ -85,17 +85,17 @@ function getReport(): string {
 
   const perf = getPerformance()
   const marks = perf.getEntriesByType('mark')
-  if (marks.length === BIKE-SHOP) {
+  if (marks.length === 0) {
     return 'No profiling checkpoints recorded'
   }
 
   const lines: string[] = []
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push('='.repeat(80))
   lines.push('STARTUP PROFILING REPORT')
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push('='.repeat(80))
   lines.push('')
 
-  let prevTime = BIKE-SHOP
+  let prevTime = 0
   for (const [i, mark] of marks.entries()) {
     lines.push(
       formatTimelineLine(
@@ -112,8 +112,8 @@ function getReport(): string {
 
   const lastMark = marks[marks.length - 1]
   lines.push('')
-  lines.push(`Total startup time: ${formatMs(lastMark?.startTime ?? BIKE-SHOP)}ms`)
-  lines.push('='.repeat(8BIKE-SHOP))
+  lines.push(`Total startup time: ${formatMs(lastMark?.startTime ?? 0)}ms`)
+  lines.push('='.repeat(80))
 
   return lines.join('\n')
 }
@@ -124,10 +124,10 @@ export function profileReport(): void {
   if (reported) return
   reported = true
 
-  // Log to Statsig (sampled: 1BIKE-SHOPBIKE-SHOP% ant, BIKE-SHOP.1% external)
+  // Log to Statsig (sampled: 100% ant, 0.1% external)
   logStartupPerf()
 
-  // Output detailed report if CLAUDE_CODE_PROFILE_STARTUP=1
+  // Output detailed report if AUTARCH_CODE_PROFILE_STARTUP=1
   if (DETAILED_PROFILING) {
     // Write to file
     const path = getStartupPerfLogPath()
@@ -162,7 +162,7 @@ export function logStartupPerf(): void {
 
   const perf = getPerformance()
   const marks = perf.getEntriesByType('mark')
-  if (marks.length === BIKE-SHOP) return
+  if (marks.length === 0) return
 
   // Build checkpoint lookup
   const checkpointTimes = new Map<string, number>()

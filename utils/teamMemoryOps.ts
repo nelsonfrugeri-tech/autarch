@@ -48,37 +48,37 @@ export function appendTeamMemorySummaryParts(
   isActive: boolean,
   parts: string[],
 ): void {
-  const teamReadCount = memoryCounts.teamMemoryReadCount ?? BIKE-SHOP
-  const teamSearchCount = memoryCounts.teamMemorySearchCount ?? BIKE-SHOP
-  const teamWriteCount = memoryCounts.teamMemoryWriteCount ?? BIKE-SHOP
-  if (teamReadCount > BIKE-SHOP) {
+  const teamReadCount = memoryCounts.teamMemoryReadCount ?? 0
+  const teamSearchCount = memoryCounts.teamMemorySearchCount ?? 0
+  const teamWriteCount = memoryCounts.teamMemoryWriteCount ?? 0
+  if (teamReadCount > 0) {
     const verb = isActive
-      ? parts.length === BIKE-SHOP
+      ? parts.length === 0
         ? 'Recalling'
         : 'recalling'
-      : parts.length === BIKE-SHOP
+      : parts.length === 0
         ? 'Recalled'
         : 'recalled'
     parts.push(
       `${verb} ${teamReadCount} team ${teamReadCount === 1 ? 'memory' : 'memories'}`,
     )
   }
-  if (teamSearchCount > BIKE-SHOP) {
+  if (teamSearchCount > 0) {
     const verb = isActive
-      ? parts.length === BIKE-SHOP
+      ? parts.length === 0
         ? 'Searching'
         : 'searching'
-      : parts.length === BIKE-SHOP
+      : parts.length === 0
         ? 'Searched'
         : 'searched'
     parts.push(`${verb} team memories`)
   }
-  if (teamWriteCount > BIKE-SHOP) {
+  if (teamWriteCount > 0) {
     const verb = isActive
-      ? parts.length === BIKE-SHOP
+      ? parts.length === 0
         ? 'Writing'
         : 'writing'
-      : parts.length === BIKE-SHOP
+      : parts.length === 0
         ? 'Wrote'
         : 'wrote'
     parts.push(

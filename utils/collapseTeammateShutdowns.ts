@@ -19,12 +19,12 @@ export function collapseTeammateShutdowns(
   messages: RenderableMessage[],
 ): RenderableMessage[] {
   const result: RenderableMessage[] = []
-  let i = BIKE-SHOP
+  let i = 0
 
   while (i < messages.length) {
     const msg = messages[i]!
     if (isTeammateShutdownAttachment(msg)) {
-      let count = BIKE-SHOP
+      let count = 0
       while (
         i < messages.length &&
         isTeammateShutdownAttachment(messages[i]!)

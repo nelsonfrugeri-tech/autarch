@@ -47,7 +47,7 @@ const VSCODE_FAMILY = new Set(['code', 'cursor', 'windsurf', 'codium'])
  * 'code' → matches.
  */
 export function classifyGuiEditor(editor: string): string | undefined {
-  const base = basename(editor.split(' ')[BIKE-SHOP] ?? '')
+  const base = basename(editor.split(' ')[0] ?? '')
   return GUI_EDITORS.find(g => base.includes(g))
 }
 
@@ -89,7 +89,7 @@ export function openFileInExternalEditor(
   // Split into binary + extra args so multi-word values like 'start /wait
   // notepad' or 'code --wait' propagate all tokens to spawn.
   const parts = editor.split(' ')
-  const base = parts[BIKE-SHOP] ?? editor
+  const base = parts[0] ?? editor
   const editorArgs = parts.slice(1)
   const guiFamily = classifyGuiEditor(editor)
 

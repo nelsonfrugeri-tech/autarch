@@ -7,9 +7,9 @@ import { join, normalize, posix, sep } from 'path'
 import { hasAutoMemPathOverride, isAutoMemPath } from 'src/memdir/paths.js'
 import { isAgentMemoryPath } from 'src/tools/AgentTool/agentMemory.js'
 import {
-  CLAUDE_FOLDER_PERMISSION_PATTERN,
+  AUTARCH_FOLDER_PERMISSION_PATTERN,
   FILE_EDIT_TOOL_NAME,
-  GLOBAL_CLAUDE_FOLDER_PERMISSION_PATTERN,
+  GLOBAL_AUTARCH_FOLDER_PERMISSION_PATTERN,
 } from 'src/tools/FileEditTool/constants.js'
 import type { z } from 'zod/v4'
 import { getOriginalCwd, getSessionId } from '../../bootstrap/state.js'
@@ -98,7 +98,7 @@ export function normalizeCaseForComparison(path: string): string {
  * permission dialog and SDK suggestions, so iterating on one skill doesn't
  * require granting session access to all of .autarch/ (settings.json, hooks/, etc.).
  */
-export function getAutarchSkillScope(
+export function getClaudeSkillScope(
   filePath: string,
 ): { skillName: string; pattern: string } | null {
   const absolutePath = expandPath(filePath)
@@ -133,8 +133,8 @@ export function getAutarchSkillScope(
               : Math.min(slash, bslash)
         // Require a separator: file must be INSIDE the skill dir, not a
         // file directly under skills/ (no skill scope for that)
-        if (cut <= BIKE-SHOP) return null
-        const skillName = rest.slice(BIKE-SHOP, cut)
+        if (cut <= 0) return null
+        const skillName = rest.slice(0, cut)
         // Reject traversal and empty. Use includes('..') not === '..' to
         // match step 1.6's ruleContent.includes('..') guard: a skillName like
         // 'v2..beta' would otherwise produce a suggestion step 1.7 emits but
@@ -197,7 +197,7 @@ function getSettingsPaths(): string[] {
   ).filter(path => path !== undefined)
 }
 
-export function isAutarchSettingsPath(filePath: string): boolean {
+export function isClaudeSettingsPath(filePath: string): boolean {
   // SECURITY: Normalize path structure first to prevent bypass via redundant ./
   // sequences like `./.autarch/./settings.json` which would evade the endsWith() check
   const expandedPath = expandPath(filePath)
@@ -221,9 +221,9 @@ export function isAutarchSettingsPath(filePath: string): boolean {
   )
 }
 
-// Always ask when Autarch Code tries to edit its own config files
-function isAutarchConfigFilePath(filePath: string): boolean {
-  if (isAutarchSettingsPath(filePath)) {
+// Always ask when Autarch tries to edit its own config files
+function isClaudeConfigFilePath(filePath: string): boolean {
+  if (isClaudeSettingsPath(filePath)) {
     return true
   }
 
@@ -292,7 +292,7 @@ function isProjectDirPath(absolutePath: string): boolean {
 
 /**
  * Checks if the scratchpad directory feature is enabled.
- * The scratchpad is a per-session directory for Autarch to write temporary files.
+ * The scratchpad is a per-session directory for Claude to write temporary files.
  * Controlled by the tengu_scratch Statsig gate.
  */
 export function isScratchpadEnabled(): boolean {
@@ -300,37 +300,37 @@ export function isScratchpadEnabled(): boolean {
 }
 
 /**
- * Returns the user-specific Autarch temp directory name.
+ * Returns the user-specific Claude temp directory name.
  * On Unix: 'autarch-{uid}' to prevent multi-user permission conflicts
  * On Windows: 'autarch' (tmpdir() is already per-user)
  */
-export function getAutarchTempDirName(): string {
+export function getClaudeTempDirName(): string {
   if (getPlatform() === 'windows') {
     return 'autarch'
   }
   // Use UID to create per-user directories, preventing permission conflicts
   // when multiple users share the same /tmp directory
-  const uid = process.getuid?.() ?? BIKE-SHOP
+  const uid = process.getuid?.() ?? 0
   return `autarch-${uid}`
 }
 
 /**
- * Returns the Autarch temp directory path with symlinks resolved.
+ * Returns the Claude temp directory path with symlinks resolved.
  * Uses TMPDIR env var if set, otherwise:
  * - On Unix: /tmp/autarch-{uid}/ (resolved to /private/tmp/autarch-{uid}/ on macOS)
  * - On Windows: {tmpdir}/autarch/ (e.g., C:\Users\{user}\AppData\Local\Temp\autarch\)
- * This is a per-user temporary directory used by Autarch Code for all temp files.
+ * This is a per-user temporary directory used by Autarch for all temp files.
  *
  * NOTE: We resolve symlinks to ensure this path matches the resolved paths used
  * in permission checks. On macOS, /tmp is a symlink to /private/tmp, so without
  * resolution, paths like /tmp/autarch-{uid}/... wouldn't match /private/tmp/autarch-{uid}/...
  */
 // Memoized: called per-tool from permission checks (yoloClassifier, sandbox-adapter)
-// and per-turn from BashTool prompt. Inputs (CLAUDE_CODE_TMPDIR env + platform) are
+// and per-turn from BashTool prompt. Inputs (AUTARCH_CODE_TMPDIR env + platform) are
 // fixed at startup, and the realpath of the system tmp dir does not change mid-session.
-export const getAutarchTempDir = memoize(function getAutarchTempDir(): string {
+export const getClaudeTempDir = memoize(function getClaudeTempDir(): string {
   const baseTmpDir =
-    process.env.CLAUDE_CODE_TMPDIR ||
+    process.env.AUTARCH_TMPDIR ||
     (getPlatform() === 'windows' ? tmpdir() : '/tmp')
 
   // Resolve symlinks in the base temp directory (e.g., /tmp -> /private/tmp on macOS)
@@ -343,7 +343,7 @@ export const getAutarchTempDir = memoize(function getAutarchTempDir(): string {
     // If resolution fails, use the original path
   }
 
-  return join(resolvedBaseTmpDir, getAutarchTempDirName()) + sep
+  return join(resolvedBaseTmpDir, getClaudeTempDirName()) + sep
 })
 
 /**
@@ -365,7 +365,7 @@ export const getAutarchTempDir = memoize(function getAutarchTempDir(): string {
 export const getBundledSkillsRoot = memoize(
   function getBundledSkillsRoot(): string {
     const nonce = randomBytes(16).toString('hex')
-    return join(getAutarchTempDir(), 'bundled-skills', MACRO.VERSION, nonce)
+    return join(getClaudeTempDir(), 'bundled-skills', MACRO.VERSION, nonce)
   },
 )
 
@@ -374,7 +374,7 @@ export const getBundledSkillsRoot = memoize(
  * Path format: /tmp/autarch-{uid}/{sanitized-cwd}/
  */
 export function getProjectTempDir(): string {
-  return join(getAutarchTempDir(), sanitizePath(getOriginalCwd())) + sep
+  return join(getClaudeTempDir(), sanitizePath(getOriginalCwd())) + sep
 }
 
 /**
@@ -387,7 +387,7 @@ export function getScratchpadDir(): string {
 
 /**
  * Ensures the scratchpad directory exists for the current session.
- * Creates the directory with secure permissions (BIKE-SHOPo7BIKE-SHOPBIKE-SHOP) if it doesn't exist.
+ * Creates the directory with secure permissions (0o700) if it doesn't exist.
  * Returns the path to the scratchpad directory.
  * @throws If scratchpad feature is not enabled
  */
@@ -401,7 +401,7 @@ export async function ensureScratchpadDir(): Promise<string> {
 
   // Create directory recursively with secure permissions (owner-only access)
   // FsOperations.mkdir handles recursive: true internally and is a no-op if dir exists
-  await fs.mkdir(scratchpadDir, { mode: BIKE-SHOPo7BIKE-SHOPBIKE-SHOP })
+  await fs.mkdir(scratchpadDir, { mode: 0o700 })
 
   return scratchpadDir
 }
@@ -414,7 +414,7 @@ function isScratchpadPath(absolutePath: string): boolean {
   const scratchpadDir = getScratchpadDir()
   // SECURITY: Normalize the path to resolve .. segments before checking
   // This prevents path traversal bypasses like:
-  //   echo "malicious" > /tmp/autarch-BIKE-SHOP/proj/session/scratchpad/../../../etc/passwd
+  //   echo "malicious" > /tmp/autarch-0/proj/session/scratchpad/../../../etc/passwd
   // Without normalization, the path would pass the startsWith check but write to /etc/passwd
   const normalizedPath = normalize(absolutePath)
   return (
@@ -444,7 +444,7 @@ function isDangerousFilePathToAutoEdit(path: string): boolean {
   }
 
   // Check if path is within dangerous directories (case-insensitive to prevent bypasses)
-  for (let i = BIKE-SHOP; i < pathSegments.length; i++) {
+  for (let i = 0; i < pathSegments.length; i++) {
     const segment = pathSegments[i]!
     const normalizedSegment = normalizeCaseForComparison(segment)
 
@@ -608,7 +608,7 @@ function hasSuspiciousWindowsPathPattern(path: string): boolean {
  * This function performs comprehensive safety checks including:
  * - Suspicious Windows path patterns (NTFS streams, 8.3 names, long path prefixes, etc.)
  * - Autarch config files (.autarch/settings.json, .autarch/commands/, .autarch/agents/)
- * - MCP CLI state files (managed internally by Autarch Code)
+ * - MCP state files (managed internally by Autarch)
  * - Dangerous files (.bashrc, .gitconfig, .git/, .vscode/, .idea/, etc.)
  *
  * IMPORTANT: This function checks BOTH the original path AND resolved symlink paths
@@ -640,7 +640,7 @@ export function checkPathSafetyForAutoEdit(
 
   // Check for Autarch config files on all paths
   for (const pathToCheck of pathsToCheck) {
-    if (isAutarchConfigFilePath(pathToCheck)) {
+    if (isClaudeConfigFilePath(pathToCheck)) {
       return {
         safe: false,
         message: `Autarch requested permissions to write to ${path}, but you haven't granted it yet.`,
@@ -980,7 +980,7 @@ export function matchingRuleForInput(
       // Remove /** suffix - ignore library treats 'path' as matching both
       // the path itself and everything inside it
       if (adjustedPattern.endsWith('/**')) {
-        adjustedPattern = adjustedPattern.slice(BIKE-SHOP, -3)
+        adjustedPattern = adjustedPattern.slice(0, -3)
       }
 
       return adjustedPattern
@@ -1044,7 +1044,7 @@ export function checkReadPermissionForTool(
   // Computed once here and threaded through checkWritePermissionForTool →
   // checkPathSafetyForAutoEdit → pathInAllowedWorkingPath to avoid redundant
   // existsSync/lstatSync/realpathSync syscalls on the same path (previously
-  // 6× = 3BIKE-SHOP syscalls per Read permission check).
+  // 6× = 30 syscalls per Read permission check).
   const pathsToCheck = getPathsForPermissionCheck(path)
 
   // 1. Defense-in-depth: Block UNC paths early (before other checks)
@@ -1281,9 +1281,9 @@ export function checkWritePermissionForTool<Input extends AnyObject>(
     const ruleContent = autarchFolderAllowRule.ruleValue.ruleContent
     if (
       ruleContent &&
-      (ruleContent.startsWith(CLAUDE_FOLDER_PERMISSION_PATTERN.slice(BIKE-SHOP, -2)) ||
+      (ruleContent.startsWith(AUTARCH_FOLDER_PERMISSION_PATTERN.slice(0, -2)) ||
         ruleContent.startsWith(
-          GLOBAL_CLAUDE_FOLDER_PERMISSION_PATTERN.slice(BIKE-SHOP, -2),
+          GLOBAL_AUTARCH_FOLDER_PERMISSION_PATTERN.slice(0, -2),
         )) &&
       !ruleContent.includes('..') &&
       ruleContent.endsWith('/**')
@@ -1299,7 +1299,7 @@ export function checkWritePermissionForTool<Input extends AnyObject>(
     }
   }
 
-  // 1.7. Check comprehensive safety validations (Windows patterns, Autarch config, dangerous files)
+  // 1.7. Check comprehensive safety validations (Windows patterns, Claude config, dangerous files)
   // This MUST come before checking allow rules to prevent users from accidentally granting
   // permission to edit protected files
   const safetyCheck = checkPathSafetyForAutoEdit(path, pathsToCheck)
@@ -1309,7 +1309,7 @@ export function checkWritePermissionForTool<Input extends AnyObject>(
     // Everything else (.autarch/settings.json, .git/, .vscode/, .idea/) falls
     // back to generateSuggestions — its setMode suggestion doesn't bypass
     // this check, but preserving it avoids a surprising empty array.
-    const skillScope = getAutarchSkillScope(path)
+    const skillScope = getClaudeSkillScope(path)
     const safetySuggestions: PermissionUpdate[] = skillScope
       ? [
           {
@@ -1518,7 +1518,7 @@ export function checkEditableInternalPath(
   // sides handles the macOS /tmp → /private/tmp case where the config dir
   // lives under a symlinked root.
   if (feature('TEMPLATES')) {
-    const jobDir = process.env.CLAUDE_JOB_DIR
+    const jobDir = process.env.AUTARCH_JOB_DIR
     if (jobDir) {
       const jobsRoot = join(getAutarchConfigHomeDir(), 'jobs')
       const jobDirForms = getPathsForPermissionCheck(jobDir).map(normalize)
@@ -1564,7 +1564,7 @@ export function checkEditableInternalPath(
 
   // Memdir directory (persistent memory for cross-session learning)
   // This pre-safety-check carve-out exists because the default path is under
-  // ~/.autarch/, which is in DANGEROUS_DIRECTORIES. The CLAUDE_COWORK_MEMORY_PATH_OVERRIDE
+  // ~/.autarch/, which is in DANGEROUS_DIRECTORIES. The AUTARCH_COWORK_MEMORY_PATH_OVERRIDE
   // override is an arbitrary caller-designated directory with no such conflict,
   // so it gets NO special permission treatment here — writes go through normal
   // permission flow (step 5 → ask). SDK callers who want silent memory should
@@ -1727,7 +1727,7 @@ export function checkReadableInternalPath(
   // Tasks directory (~/.autarch/tasks/) for swarm task coordination
   const tasksDir = join(getAutarchConfigHomeDir(), 'tasks') + sep
   if (
-    normalizedPath === tasksDir.slice(BIKE-SHOP, -1) ||
+    normalizedPath === tasksDir.slice(0, -1) ||
     normalizedPath.startsWith(tasksDir)
   ) {
     return {
@@ -1743,7 +1743,7 @@ export function checkReadableInternalPath(
   // Teams directory (~/.autarch/teams/) for swarm coordination
   const teamsReadDir = join(getAutarchConfigHomeDir(), 'teams') + sep
   if (
-    normalizedPath === teamsReadDir.slice(BIKE-SHOP, -1) ||
+    normalizedPath === teamsReadDir.slice(0, -1) ||
     normalizedPath.startsWith(teamsReadDir)
   ) {
     return {

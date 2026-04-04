@@ -36,7 +36,7 @@ import { isPluginBlockedByPolicy } from './pluginPolicy.js'
  * plugin appends one slug; past this point we stop prompting (and stop
  * appending) rather than let the config grow without limit.
  */
-const MAX_SHOWN_PLUGINS = 1BIKE-SHOPBIKE-SHOP
+const MAX_SHOWN_PLUGINS = 100
 
 export type PluginHintRecommendation = {
   pluginId: string

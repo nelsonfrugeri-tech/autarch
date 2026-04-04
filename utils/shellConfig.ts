@@ -9,7 +9,7 @@ import { join } from 'path'
 import { isFsInaccessible } from './errors.js'
 import { getLocalAutarchPath } from './localInstaller.js'
 
-export const CLAUDE_ALIAS_REGEX = /^\s*alias\s+autarch\s*=/
+export const AUTARCH_ALIAS_REGEX = /^\s*alias\s+autarch\s*=/
 
 type EnvLike = Record<string, string | undefined>
 
@@ -49,7 +49,7 @@ export function filterAutarchAliases(lines: string[]): {
   let hadAlias = false
   const filtered = lines.filter(line => {
     // Check if this is a autarch alias
-    if (CLAUDE_ALIAS_REGEX.test(line)) {
+    if (AUTARCH_ALIAS_REGEX.test(line)) {
       // Extract the alias target - handle spaces, quotes, and various formats
       // First try with quotes
       let match = line.match(/alias\s+autarch\s*=\s*["']([^"']+)["']/)
@@ -121,7 +121,7 @@ export async function findAutarchAlias(
     if (!lines) continue
 
     for (const line of lines) {
-      if (CLAUDE_ALIAS_REGEX.test(line)) {
+      if (AUTARCH_ALIAS_REGEX.test(line)) {
         // Extract the alias target
         const match = line.match(/alias\s+autarch=["']?([^"'\s]+)/)
         if (match && match[1]) {

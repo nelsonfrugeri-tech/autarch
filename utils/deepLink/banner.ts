@@ -19,15 +19,15 @@ import { formatNumber, formatRelativeTimeAgo } from '../format.js'
 import { getCommonDir } from '../git/gitFilesystem.js'
 import { getGitDir } from '../git.js'
 
-const STALE_FETCH_WARN_MS = 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const STALE_FETCH_WARN_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
  * Above this length, a pre-filled prompt no longer fits on one screen
- * (~12-15 lines on an 8BIKE-SHOP-col terminal). The banner switches from "review
+ * (~12-15 lines on an 80-col terminal). The banner switches from "review
  * carefully" to an explicit "scroll to review the entire prompt" so a
- * malicious tail buried past line 6BIKE-SHOP isn't silently off-screen.
+ * malicious tail buried past line 60 isn't silently off-screen.
  */
-const LONG_PREFILL_THRESHOLD = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const LONG_PREFILL_THRESHOLD = 1000
 
 export type DeepLinkBannerInfo = {
   /** Resolved working directory the session launched in. */

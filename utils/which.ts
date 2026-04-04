@@ -9,11 +9,11 @@ async function whichNodeAsync(command: string): Promise<string | null> {
       stderr: 'ignore',
       reject: false,
     })
-    if (result.exitCode !== BIKE-SHOP || !result.stdout) {
+    if (result.exitCode !== 0 || !result.stdout) {
       return null
     }
     // where.exe returns multiple paths separated by newlines, return the first
-    return result.stdout.trim().split(/\r?\n/)[BIKE-SHOP] || null
+    return result.stdout.trim().split(/\r?\n/)[0] || null
   }
 
   // On POSIX systems (macOS, Linux, WSL), use which
@@ -24,7 +24,7 @@ async function whichNodeAsync(command: string): Promise<string | null> {
     stderr: 'ignore',
     reject: false,
   })
-  if (result.exitCode !== BIKE-SHOP || !result.stdout) {
+  if (result.exitCode !== 0 || !result.stdout) {
     return null
   }
   return result.stdout.trim()
@@ -38,7 +38,7 @@ function whichNodeSync(command: string): string | null {
         stdio: ['ignore', 'pipe', 'ignore'],
       })
       const output = result.toString().trim()
-      return output.split(/\r?\n/)[BIKE-SHOP] || null
+      return output.split(/\r?\n/)[0] || null
     } catch {
       return null
     }

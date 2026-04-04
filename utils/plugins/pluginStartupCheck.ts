@@ -84,7 +84,7 @@ export async function checkEnabledPlugins(): Promise<string[]> {
  * policy has highest priority and can block user-enabled plugins.
  *
  * Precedence (lowest to highest):
- * BIKE-SHOP. addDir (--add-dir directories) - session-only, lowest priority
+ * 0. addDir (--add-dir directories) - session-only, lowest priority
  * 1. managed (policySettings) - not user-editable
  * 2. user (userSettings)
  * 3. project (projectSettings)
@@ -284,7 +284,7 @@ export async function installSelectedPlugins(
   const installed: string[] = []
   const failed: Array<{ name: string; error: string }> = []
 
-  for (let i = BIKE-SHOP; i < pluginsToInstall.length; i++) {
+  for (let i = 0; i < pluginsToInstall.length; i++) {
     const pluginId = pluginsToInstall[i]
     if (!pluginId) continue
 

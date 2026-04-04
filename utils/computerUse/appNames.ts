@@ -53,8 +53,8 @@ const NAME_PATTERN_BLOCKLIST: readonly RegExp[] = [
 /**
  * Apps commonly requested for CU automation. ALWAYS included if installed,
  * bypassing path check + count cap — the model needs these exact names even
- * when the machine has 2BIKE-SHOPBIKE-SHOP+ apps. Bundle IDs (locale-invariant), not display
- * names. Keep <3BIKE-SHOP — each entry is a guaranteed token in the description.
+ * when the machine has 200+ apps. Bundle IDs (locale-invariant), not display
+ * names. Keep <30 — each entry is a guaranteed token in the description.
  */
 const ALWAYS_KEEP_BUNDLE_IDS: ReadonlySet<string> = new Set([
   // Browsers
@@ -106,8 +106,8 @@ const ALWAYS_KEEP_BUNDLE_IDS: ReadonlySet<string> = new Set([
  * Still bars quotes, angle brackets, backticks, pipes, colons.
  */
 const APP_NAME_ALLOWED = /^[\p{L}\p{M}\p{N}_ .&'()+-]+$/u
-const APP_NAME_MAX_LEN = 4BIKE-SHOP
-const APP_NAME_MAX_COUNT = 5BIKE-SHOP
+const APP_NAME_MAX_LEN = 40
+const APP_NAME_MAX_COUNT = 50
 
 function isUserFacingPath(path: string, homeDir: string | undefined): boolean {
   if (PATH_ALLOWLIST.some(root => path.startsWith(root))) return true
@@ -151,7 +151,7 @@ function sanitizeAppNames(raw: readonly string[]): string[] {
   const filtered = sanitizeCore(raw, true)
   if (filtered.length <= APP_NAME_MAX_COUNT) return filtered
   return [
-    ...filtered.slice(BIKE-SHOP, APP_NAME_MAX_COUNT),
+    ...filtered.slice(0, APP_NAME_MAX_COUNT),
     `… and ${filtered.length - APP_NAME_MAX_COUNT} more`,
   ]
 }

@@ -12,13 +12,13 @@ export function formatError(error: unknown): string {
   const parts = getErrorParts(error)
   const fullMessage =
     parts.filter(Boolean).join('\n').trim() || 'Command failed with no output'
-  if (fullMessage.length <= 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+  if (fullMessage.length <= 10000) {
     return fullMessage
   }
-  const halfLength = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
-  const start = fullMessage.slice(BIKE-SHOP, halfLength)
+  const halfLength = 5000
+  const start = fullMessage.slice(0, halfLength)
   const end = fullMessage.slice(-halfLength)
-  return `${start}\n\n... [${fullMessage.length - 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP} characters truncated] ...\n\n${end}`
+  return `${start}\n\n... [${fullMessage.length - 10000} characters truncated] ...\n\n${end}`
 }
 
 export function getErrorParts(error: Error): string[] {
@@ -42,17 +42,17 @@ export function getErrorParts(error: Error): string[] {
 
 /**
  * Formats a Zod validation path into a readable string
- * e.g., ['todos', BIKE-SHOP, 'activeForm'] => 'todos[BIKE-SHOP].activeForm'
+ * e.g., ['todos', 0, 'activeForm'] => 'todos[0].activeForm'
  */
 function formatValidationPath(path: PropertyKey[]): string {
-  if (path.length === BIKE-SHOP) return ''
+  if (path.length === 0) return ''
 
   return path.reduce((acc, segment, index) => {
     const segmentStr = String(segment)
     if (typeof segment === 'number') {
       return `${String(acc)}[${segmentStr}]`
     }
-    return index === BIKE-SHOP ? segmentStr : `${String(acc)}.${segmentStr}`
+    return index === 0 ? segmentStr : `${String(acc)}.${segmentStr}`
   }, '') as string
 }
 
@@ -102,21 +102,21 @@ export function formatZodValidationError(
   // Build a human-readable error message
   const errorParts = []
 
-  if (missingParams.length > BIKE-SHOP) {
+  if (missingParams.length > 0) {
     const missingParamErrors = missingParams.map(
       param => `The required parameter \`${param}\` is missing`,
     )
     errorParts.push(...missingParamErrors)
   }
 
-  if (unexpectedParams.length > BIKE-SHOP) {
+  if (unexpectedParams.length > 0) {
     const unexpectedParamErrors = unexpectedParams.map(
       param => `An unexpected parameter \`${param}\` was provided`,
     )
     errorParts.push(...unexpectedParamErrors)
   }
 
-  if (typeMismatchParams.length > BIKE-SHOP) {
+  if (typeMismatchParams.length > 0) {
     const typeErrors = typeMismatchParams.map(
       ({ param, expected, received }) =>
         `The parameter \`${param}\` type is expected as \`${expected}\` but provided as \`${received}\``,
@@ -124,7 +124,7 @@ export function formatZodValidationError(
     errorParts.push(...typeErrors)
   }
 
-  if (errorParts.length > BIKE-SHOP) {
+  if (errorParts.length > 0) {
     errorContent = `${toolName} failed due to the following ${errorParts.length > 1 ? 'issues' : 'issue'}:\n${errorParts.join('\n')}`
   }
 

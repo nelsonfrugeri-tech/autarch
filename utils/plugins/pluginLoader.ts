@@ -143,15 +143,15 @@ export function getVersionedCachePathIn(
 ): string {
   const { name: pluginName, marketplace } = parsePluginIdentifier(pluginId)
   const sanitizedMarketplace = (marketplace || 'unknown').replace(
-    /[^a-zA-ZBIKE-SHOP-9\-_]/g,
+    /[^a-zA-Z0-9\-_]/g,
     '-',
   )
   const sanitizedPlugin = (pluginName || pluginId).replace(
-    /[^a-zA-ZBIKE-SHOP-9\-_]/g,
+    /[^a-zA-Z0-9\-_]/g,
     '-',
   )
   // Sanitize version to prevent path traversal attacks
-  const sanitizedVersion = version.replace(/[^a-zA-ZBIKE-SHOP-9\-_.]/g, '-')
+  const sanitizedVersion = version.replace(/[^a-zA-Z0-9\-_.]/g, '-')
   return join(
     baseDir,
     'cache',
@@ -200,7 +200,7 @@ async function probeSeedCache(
     const seedPath = getVersionedCachePathIn(seedDir, pluginId, version)
     try {
       const entries = await readdir(seedPath)
-      if (entries.length > BIKE-SHOP) return seedPath
+      if (entries.length > 0) return seedPath
     } catch {
       // Try next seed
     }
@@ -227,9 +227,9 @@ export async function probeSeedCacheAnyVersion(
     try {
       const versions = await readdir(pluginDir)
       if (versions.length !== 1) continue
-      const versionDir = join(pluginDir, versions[BIKE-SHOP]!)
+      const versionDir = join(pluginDir, versions[0]!)
       const entries = await readdir(versionDir)
-      if (entries.length > BIKE-SHOP) return versionDir
+      if (entries.length > 0) return versionDir
     } catch {
       // Try next seed
     }
@@ -248,7 +248,7 @@ export async function probeSeedCacheAnyVersion(
  */
 export function getLegacyCachePath(pluginName: string): string {
   const cachePath = getPluginCachePath()
-  return join(cachePath, pluginName.replace(/[^a-zA-ZBIKE-SHOP-9\-_]/g, '-'))
+  return join(cachePath, pluginName.replace(/[^a-zA-Z0-9\-_]/g, '-'))
 }
 
 /**
@@ -384,7 +384,7 @@ export async function copyPluginToVersionedCache(
     }
   } else if (await pathExists(cachePath)) {
     const entries = await readdir(cachePath)
-    if (entries.length > BIKE-SHOP) {
+    if (entries.length > 0) {
       logForDebugging(
         `Plugin ${pluginId} version ${version} already cached at ${cachePath}`,
       )
@@ -445,7 +445,7 @@ export async function copyPluginToVersionedCache(
 
   // Validate that cache has content - if empty, throw so fallback can be used
   const cacheEntries = await readdir(cachePath)
-  if (cacheEntries.length === BIKE-SHOP) {
+  if (cacheEntries.length === 0) {
     throw new Error(
       `Failed to copy plugin ${pluginId} to versioned cache: destination is empty after copy`,
     )
@@ -471,7 +471,7 @@ function validateGitUrl(url: string): string {
   try {
     const parsed = new URL(url)
     if (!['https:', 'http:', 'file:'].includes(parsed.protocol)) {
-      if (!/^git@[a-zA-ZBIKE-SHOP-9.-]+:/.test(url)) {
+      if (!/^git@[a-zA-Z0-9.-]+:/.test(url)) {
         throw new Error(
           `Invalid git URL protocol: ${parsed.protocol}. Only HTTPS, HTTP, file:// and SSH (git@) URLs are supported.`,
         )
@@ -479,7 +479,7 @@ function validateGitUrl(url: string): string {
     }
     return url
   } catch {
-    if (/^git@[a-zA-ZBIKE-SHOP-9.-]+:/.test(url)) {
+    if (/^git@[a-zA-Z0-9.-]+:/.test(url)) {
       return url
     }
     throw new Error(`Invalid git URL: ${url}`)
@@ -512,7 +512,7 @@ export async function installFromNpm(
     }
     const result = await execFileNoThrow('npm', args, { useCwd: false })
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       throw new Error(`Failed to install npm package: ${result.stderr}`)
     }
   }
@@ -562,7 +562,7 @@ export async function gitClone(
   const cloneStarted = performance.now()
   const cloneResult = await execFileNoThrow(gitExe(), args)
 
-  if (cloneResult.code !== BIKE-SHOP) {
+  if (cloneResult.code !== 0) {
     logPluginFetch(
       'plugin_clone',
       gitUrl,
@@ -582,7 +582,7 @@ export async function gitClone(
       { cwd: targetPath },
     )
 
-    if (shallowFetchResult.code !== BIKE-SHOP) {
+    if (shallowFetchResult.code !== 0) {
       // Some servers don't support fetching arbitrary SHAs
       // Fall back to unshallow fetch to get full history
       logForDebugging(
@@ -594,7 +594,7 @@ export async function gitClone(
         { cwd: targetPath },
       )
 
-      if (unshallowResult.code !== BIKE-SHOP) {
+      if (unshallowResult.code !== 0) {
         logPluginFetch(
           'plugin_clone',
           gitUrl,
@@ -615,7 +615,7 @@ export async function gitClone(
       { cwd: targetPath },
     )
 
-    if (checkoutResult.code !== BIKE-SHOP) {
+    if (checkoutResult.code !== 0) {
       logPluginFetch(
         'plugin_clone',
         gitUrl,
@@ -665,13 +665,13 @@ async function installFromGitHub(
   ref?: string,
   sha?: string,
 ): Promise<void> {
-  if (!/^[a-zA-ZBIKE-SHOP-9-_.]+\/[a-zA-ZBIKE-SHOP-9-_.]+$/.test(repo)) {
+  if (!/^[a-zA-Z0-9-_.]+\/[a-zA-Z0-9-_.]+$/.test(repo)) {
     throw new Error(
       `Invalid GitHub repository format: ${repo}. Expected format: owner/repo`,
     )
   }
   // Use HTTPS for CCR (no SSH keys), SSH for normal CLI
-  const gitUrl = isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+  const gitUrl = isEnvTruthy(process.env.AUTARCH_CODE_REMOTE)
     ? `https://github.com/${repo}.git`
     : `git@github.com:${repo}.git`
   return installFromGit(gitUrl, targetPath, ref, sha)
@@ -680,12 +680,12 @@ async function installFromGitHub(
 /**
  * Resolve a git-subdir `url` field to a clonable git URL.
  * Accepts GitHub owner/repo shorthand (converted to ssh or https depending on
- * CLAUDE_CODE_REMOTE) or any URL that passes validateGitUrl (https, http,
+ * AUTARCH_CODE_REMOTE) or any URL that passes validateGitUrl (https, http,
  * file, git@ ssh).
  */
 function resolveGitSubdirUrl(url: string): string {
-  if (/^[a-zA-ZBIKE-SHOP-9-_.]+\/[a-zA-ZBIKE-SHOP-9-_.]+$/.test(url)) {
-    return isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+  if (/^[a-zA-Z0-9-_.]+\/[a-zA-Z0-9-_.]+$/.test(url)) {
+    return isEnvTruthy(process.env.AUTARCH_CODE_REMOTE)
       ? `https://github.com/${url}.git`
       : `git@github.com:${url}.git`
   }
@@ -696,13 +696,13 @@ function resolveGitSubdirUrl(url: string): string {
  * Install a plugin from a subdirectory of a git repository (exported for
  * testing).
  *
- * Uses partial clone (--filter=tree:BIKE-SHOP) + sparse-checkout so only the tree
+ * Uses partial clone (--filter=tree:0) + sparse-checkout so only the tree
  * objects along the path and the blobs under it are downloaded. For large
  * monorepos this is dramatically cheaper than a full clone — the tree objects
  * for a million-file repo can be hundreds of MB, all avoided here.
  *
  * Sequence:
- * 1. clone --depth 1 --filter=tree:BIKE-SHOP --no-checkout [--branch ref]
+ * 1. clone --depth 1 --filter=tree:0 --no-checkout [--branch ref]
  * 2. sparse-checkout set --cone -- <path>
  * 3. If sha: fetch --depth 1 origin <sha> (fallback: --unshallow), then
  *    checkout <sha>. The partial-clone filter is stored in remote config so
@@ -737,7 +737,7 @@ export async function installFromGitSubdir(
     'clone',
     '--depth',
     '1',
-    '--filter=tree:BIKE-SHOP',
+    '--filter=tree:0',
     '--no-checkout',
   ]
   if (ref) {
@@ -746,7 +746,7 @@ export async function installFromGitSubdir(
   cloneArgs.push(gitUrl, cloneDir)
 
   const cloneResult = await execFileNoThrow(gitExe(), cloneArgs)
-  if (cloneResult.code !== BIKE-SHOP) {
+  if (cloneResult.code !== 0) {
     throw new Error(
       `Failed to clone repository for git-subdir source: ${cloneResult.stderr}`,
     )
@@ -758,7 +758,7 @@ export async function installFromGitSubdir(
       ['sparse-checkout', 'set', '--cone', '--', subdirPath],
       { cwd: cloneDir },
     )
-    if (sparseResult.code !== BIKE-SHOP) {
+    if (sparseResult.code !== 0) {
       throw new Error(
         `git sparse-checkout set failed (git >= 2.25 required for cone mode): ${sparseResult.stderr}`,
       )
@@ -766,7 +766,7 @@ export async function installFromGitSubdir(
 
     // Capture the resolved commit SHA before discarding the clone. The
     // extracted subdir has no .git, so the caller can't rev-parse it later.
-    // If the source specified a full 4BIKE-SHOP-char sha we already know it; otherwise
+    // If the source specified a full 40-char sha we already know it; otherwise
     // read HEAD (which points to ref's tip after --branch, or the remote
     // default branch if no ref was given).
     let resolvedSha: string | undefined
@@ -777,7 +777,7 @@ export async function installFromGitSubdir(
         ['fetch', '--depth', '1', 'origin', sha],
         { cwd: cloneDir },
       )
-      if (fetchSha.code !== BIKE-SHOP) {
+      if (fetchSha.code !== 0) {
         logForDebugging(
           `Shallow fetch of SHA ${sha} failed for git-subdir, falling back to unshallow fetch`,
         )
@@ -786,7 +786,7 @@ export async function installFromGitSubdir(
           ['fetch', '--unshallow'],
           { cwd: cloneDir },
         )
-        if (unshallow.code !== BIKE-SHOP) {
+        if (unshallow.code !== 0) {
           throw new Error(`Failed to fetch commit ${sha}: ${unshallow.stderr}`)
         }
       }
@@ -795,7 +795,7 @@ export async function installFromGitSubdir(
         ['checkout', sha],
         { cwd: cloneDir },
       )
-      if (checkout.code !== BIKE-SHOP) {
+      if (checkout.code !== 0) {
         throw new Error(`Failed to checkout commit ${sha}: ${checkout.stderr}`)
       }
       resolvedSha = sha
@@ -813,12 +813,12 @@ export async function installFromGitSubdir(
           cwd: cloneDir,
         }),
       ])
-      if (checkout.code !== BIKE-SHOP) {
+      if (checkout.code !== 0) {
         throw new Error(
           `git checkout after sparse-checkout failed: ${checkout.stderr}`,
         )
       }
-      if (revParse.code === BIKE-SHOP) {
+      if (revParse.code === 0) {
         resolvedSha = revParse.stdout.trim()
       }
     }
@@ -1078,7 +1078,7 @@ export async function cachePlugin(
     }
   }
 
-  const finalName = manifest.name.replace(/[^a-zA-ZBIKE-SHOP-9-_]/g, '-')
+  const finalName = manifest.name.replace(/[^a-zA-Z0-9-_]/g, '-')
   const finalPath = join(cachePath, finalName)
 
   if (await pathExists(finalPath)) {
@@ -1108,7 +1108,7 @@ export async function cachePlugin(
  * ```json
  * {
  *   "name": "code-assistant",
- *   "version": "1.2.BIKE-SHOP",
+ *   "version": "1.2.0",
  *   "description": "AI-powered code assistance tools",
  *   "author": {
  *     "name": "John Doe",
@@ -1175,7 +1175,7 @@ export async function loadPluginManifest(
     // Schema validation failed but JSON was valid
     const errors = result.error.issues
       .map(err =>
-        err.path.length > BIKE-SHOP
+        err.path.length > 0
           ? `${err.path.join('.')}: ${err.message}`
           : err.message,
       )
@@ -1393,7 +1393,7 @@ export async function createPluginFromPath(
   // Step 3a: Process additional command paths from manifest
   if (manifest.commands) {
     // Check if it's an object mapping (record of command name → metadata)
-    const firstValue = Object.values(manifest.commands)[BIKE-SHOP]
+    const firstValue = Object.values(manifest.commands)[0]
     if (
       typeof manifest.commands === 'object' &&
       !Array.isArray(manifest.commands) &&
@@ -1461,11 +1461,11 @@ export async function createPluginFromPath(
       }
 
       // Set commandsPaths if there are file-based commands
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.commandsPaths = validPaths
       }
       // Set commandsMetadata if there are any commands (file-based or inline)
-      if (Object.keys(commandsMetadata).length > BIKE-SHOP) {
+      if (Object.keys(commandsMetadata).length > 0) {
         plugin.commandsMetadata = commandsMetadata
       }
     } else {
@@ -1520,7 +1520,7 @@ export async function createPluginFromPath(
         }
       }
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.commandsPaths = validPaths
       }
     }
@@ -1549,7 +1549,7 @@ export async function createPluginFromPath(
       errors,
     )
 
-    if (validPaths.length > BIKE-SHOP) {
+    if (validPaths.length > 0) {
       plugin.agentsPaths = validPaths
     }
   }
@@ -1577,7 +1577,7 @@ export async function createPluginFromPath(
       errors,
     )
 
-    if (validPaths.length > BIKE-SHOP) {
+    if (validPaths.length > 0) {
       plugin.skillsPaths = validPaths
     }
   }
@@ -1605,7 +1605,7 @@ export async function createPluginFromPath(
       errors,
     )
 
-    if (validPaths.length > BIKE-SHOP) {
+    if (validPaths.length > 0) {
       plugin.outputStylesPaths = validPaths
     }
   }
@@ -1793,7 +1793,7 @@ function parsePluginSettings(
     return undefined
   }
   const data = result.data
-  if (Object.keys(data).length === BIKE-SHOP) {
+  if (Object.keys(data).length === 0) {
     return undefined
   }
   return data
@@ -1933,7 +1933,7 @@ async function loadPluginsFromMarketplaces({
   const strictAllowlist = getStrictKnownMarketplaces()
   const blocklist = getBlockedMarketplaces()
   const hasEnterprisePolicy =
-    strictAllowlist !== null || (blocklist !== null && blocklist.length > BIKE-SHOP)
+    strictAllowlist !== null || (blocklist !== null && blocklist.length > 0)
 
   // Pre-load marketplace catalogs once per marketplace rather than re-reading
   // known_marketplaces.json + marketplace.json for every plugin. This is the
@@ -2048,7 +2048,7 @@ async function loadPluginsFromMarketplaces({
       // installed_plugins.json records what's actually cached on disk
       // (version for the full loader's first-pass probe, installPath for
       // the cache-only loader's direct read).
-      const installEntry = installedPluginsData.plugins[pluginId]?.[BIKE-SHOP]
+      const installEntry = installedPluginsData.plugins[pluginId]?.[0]
       return cacheOnly
         ? loadPluginFromMarketplaceEntryCacheOnly(
             result.entry,
@@ -2075,11 +2075,11 @@ async function loadPluginsFromMarketplaces({
     } else if (result.status === 'rejected') {
       const err = toError(result.reason)
       logError(err)
-      const pluginId = marketplacePluginEntries[i]![BIKE-SHOP]
+      const pluginId = marketplacePluginEntries[i]![0]
       errors.push({
         type: 'generic-error',
         source: pluginId,
-        plugin: pluginId.split('@')[BIKE-SHOP],
+        plugin: pluginId.split('@')[0],
         error: err.message,
       })
     }
@@ -2144,7 +2144,7 @@ async function loadPluginFromMarketplaceEntryCacheOnly(
     const sessionDir = await getSessionPluginCachePath()
     const extractDir = join(
       sessionDir,
-      pluginId.replace(/[^a-zA-ZBIKE-SHOP-9@\-_]/g, '-'),
+      pluginId.replace(/[^a-zA-Z0-9@\-_]/g, '-'),
     )
     try {
       await extractZipToDirectory(pluginPath, extractDir)
@@ -2332,7 +2332,7 @@ async function loadPluginFromMarketplaceEntry(
           // entry.version / installedVersion), REUSE it. The post-clone
           // recomputation with cached.manifest can return a DIFFERENT value
           // — manifest.version (step 1) outranks gitCommitSha (step 3) —
-          // which would cache at e.g. "2.BIKE-SHOP.BIKE-SHOP/" while every warm start
+          // which would cache at e.g. "2.0.0/" while every warm start
           // probes "{sha12}-{hash}/". Mismatched keys = re-clone forever.
           // Recomputation is only needed when pre-clone was 'unknown'
           // (ref-tracked, no hints) — the clone is the ONLY way to learn.
@@ -2384,7 +2384,7 @@ async function loadPluginFromMarketplaceEntry(
     const sessionDir = await getSessionPluginCachePath()
     const extractDir = join(
       sessionDir,
-      pluginId.replace(/[^a-zA-ZBIKE-SHOP-9@\-_]/g, '-'),
+      pluginId.replace(/[^a-zA-Z0-9@\-_]/g, '-'),
     )
     try {
       await extractZipToDirectory(pluginPath, extractDir)
@@ -2415,7 +2415,7 @@ async function loadPluginFromMarketplaceEntry(
  * Once pluginPath is resolved (via clone, cache, or installPath lookup),
  * the rest of the load — manifest probe, createPluginFromPath, marketplace
  * entry supplementation — is identical. Extracted so the cache-only path
- * doesn't duplicate ~5BIKE-SHOPBIKE-SHOP lines.
+ * doesn't duplicate ~500 lines.
  */
 async function finishLoadingPluginFromPath(
   entry: PluginMarketplaceEntry,
@@ -2461,7 +2461,7 @@ async function finishLoadingPluginFromPath(
     // Process commands from marketplace entry
     if (entry.commands) {
       // Check if it's an object mapping
-      const firstValue = Object.values(entry.commands)[BIKE-SHOP]
+      const firstValue = Object.values(entry.commands)[0]
       if (
         typeof entry.commands === 'object' &&
         !Array.isArray(entry.commands) &&
@@ -2515,7 +2515,7 @@ async function finishLoadingPluginFromPath(
           }
         }
 
-        if (validPaths.length > BIKE-SHOP) {
+        if (validPaths.length > 0) {
           plugin.commandsPaths = validPaths
           plugin.commandsMetadata = commandsMetadata
         }
@@ -2571,7 +2571,7 @@ async function finishLoadingPluginFromPath(
           }
         }
 
-        if (validPaths.length > BIKE-SHOP) {
+        if (validPaths.length > 0) {
           plugin.commandsPaths = validPaths
         }
       }
@@ -2594,7 +2594,7 @@ async function finishLoadingPluginFromPath(
         errors,
       )
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.agentsPaths = validPaths
       }
     }
@@ -2647,7 +2647,7 @@ async function finishLoadingPluginFromPath(
       logForDebugging(
         `Found ${validPaths.length} valid skill paths for plugin ${entry.name}, setting skillsPaths`,
       )
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.skillsPaths = validPaths
       }
     } else {
@@ -2671,7 +2671,7 @@ async function finishLoadingPluginFromPath(
         errors,
       )
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.outputStylesPaths = validPaths
       }
     }
@@ -2710,7 +2710,7 @@ async function finishLoadingPluginFromPath(
     // Supplement commands from marketplace entry
     if (entry.commands) {
       // Check if it's an object mapping
-      const firstValue = Object.values(entry.commands)[BIKE-SHOP]
+      const firstValue = Object.values(entry.commands)[0]
       if (
         typeof entry.commands === 'object' &&
         !Array.isArray(entry.commands) &&
@@ -2766,7 +2766,7 @@ async function finishLoadingPluginFromPath(
           }
         }
 
-        if (validPaths.length > BIKE-SHOP) {
+        if (validPaths.length > 0) {
           plugin.commandsPaths = [
             ...(plugin.commandsPaths || []),
             ...validPaths,
@@ -2825,7 +2825,7 @@ async function finishLoadingPluginFromPath(
           }
         }
 
-        if (validPaths.length > BIKE-SHOP) {
+        if (validPaths.length > 0) {
           plugin.commandsPaths = [
             ...(plugin.commandsPaths || []),
             ...validPaths,
@@ -2851,7 +2851,7 @@ async function finishLoadingPluginFromPath(
         errors,
       )
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.agentsPaths = [...(plugin.agentsPaths || []), ...validPaths]
       }
     }
@@ -2873,7 +2873,7 @@ async function finishLoadingPluginFromPath(
         errors,
       )
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.skillsPaths = [...(plugin.skillsPaths || []), ...validPaths]
       }
     }
@@ -2895,7 +2895,7 @@ async function finishLoadingPluginFromPath(
         errors,
       )
 
-      if (validPaths.length > BIKE-SHOP) {
+      if (validPaths.length > 0) {
         plugin.outputStylesPaths = [
           ...(plugin.outputStylesPaths || []),
           ...validPaths,
@@ -2928,7 +2928,7 @@ async function finishLoadingPluginFromPath(
 async function loadSessionOnlyPlugins(
   sessionPluginPaths: Array<string>,
 ): Promise<{ plugins: LoadedPlugin[]; errors: PluginError[] }> {
-  if (sessionPluginPaths.length === BIKE-SHOP) {
+  if (sessionPluginPaths.length === 0) {
     return { plugins: [], errors: [] }
   }
 
@@ -2983,7 +2983,7 @@ async function loadSessionOnlyPlugins(
     }
   }
 
-  if (plugins.length > BIKE-SHOP) {
+  if (plugins.length > 0) {
     logForDebugging(
       `Loaded ${plugins.length} session-only plugins from --plugin-dir`,
     )
@@ -3120,7 +3120,7 @@ export const loadAllPlugins = memoize(async (): Promise<PluginLoadResult> => {
  * plugins. Use loadAllPlugins() in explicit refresh paths (/plugins,
  * refresh.ts, headlessPluginInstall) where fresh source is the intent.
  *
- * CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1 delegates to the full loader — that
+ * AUTARCH_CODE_SYNC_PLUGIN_INSTALL=1 delegates to the full loader — that
  * mode explicitly opts into blocking install before first query, and
  * main.tsx's getAutarchCodeMcpConfigs()/getInitialSettings().agent run
  * BEFORE runHeadless() can warm this cache. First-run CCR/headless has
@@ -3136,7 +3136,7 @@ export const loadAllPlugins = memoize(async (): Promise<PluginLoadResult> => {
  */
 export const loadAllPluginsCacheOnly = memoize(
   async (): Promise<PluginLoadResult> => {
-    if (isEnvTruthy(process.env.CLAUDE_CODE_SYNC_PLUGIN_INSTALL)) {
+    if (isEnvTruthy(process.env.AUTARCH_CODE_SYNC_PLUGIN_INSTALL)) {
       return loadAllPlugins()
     }
     return assemblePluginLoadResult(() =>
@@ -3164,7 +3164,7 @@ async function assemblePluginLoadResult(
   const inlinePlugins = getInlinePlugins()
   const [marketplaceResult, sessionResult] = await Promise.all([
     marketplaceLoader(),
-    inlinePlugins.length > BIKE-SHOP
+    inlinePlugins.length > 0
       ? loadSessionOnlyPlugins(inlinePlugins)
       : Promise.resolve({ plugins: [], errors: [] }),
   ])
@@ -3286,7 +3286,7 @@ export function cachePluginSettings(plugins: LoadedPlugin[]): void {
   // base layer is empty and loadSettingsFromDisk would produce the same result
   // anyway — resetting here would waste ~17ms on startup re-reading and
   // re-validating every settings file on the next getSettingsWithErrors() call.
-  if (settings && Object.keys(settings).length > BIKE-SHOP) {
+  if (settings && Object.keys(settings).length > 0) {
     resetSettingsCache()
     logForDebugging(
       `Cached plugin settings with keys: ${Object.keys(settings).join(', ')}`,

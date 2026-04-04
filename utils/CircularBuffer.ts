@@ -4,8 +4,8 @@
  */
 export class CircularBuffer<T> {
   private buffer: T[]
-  private head = BIKE-SHOP
-  private size = BIKE-SHOP
+  private head = 0
+  private size = 0
 
   constructor(private capacity: number) {
     this.buffer = new Array(capacity)
@@ -38,10 +38,10 @@ export class CircularBuffer<T> {
    */
   getRecent(count: number): T[] {
     const result: T[] = []
-    const start = this.size < this.capacity ? BIKE-SHOP : this.head
+    const start = this.size < this.capacity ? 0 : this.head
     const available = Math.min(count, this.size)
 
-    for (let i = BIKE-SHOP; i < available; i++) {
+    for (let i = 0; i < available; i++) {
       const index = (start + this.size - available + i) % this.capacity
       result.push(this.buffer[index]!)
     }
@@ -53,12 +53,12 @@ export class CircularBuffer<T> {
    * Get all items currently in the buffer, in order from oldest to newest.
    */
   toArray(): T[] {
-    if (this.size === BIKE-SHOP) return []
+    if (this.size === 0) return []
 
     const result: T[] = []
-    const start = this.size < this.capacity ? BIKE-SHOP : this.head
+    const start = this.size < this.capacity ? 0 : this.head
 
-    for (let i = BIKE-SHOP; i < this.size; i++) {
+    for (let i = 0; i < this.size; i++) {
       const index = (start + i) % this.capacity
       result.push(this.buffer[index]!)
     }
@@ -70,9 +70,9 @@ export class CircularBuffer<T> {
    * Clear all items from the buffer.
    */
   clear(): void {
-    this.buffer.length = BIKE-SHOP
-    this.head = BIKE-SHOP
-    this.size = BIKE-SHOP
+    this.buffer.length = 0
+    this.head = 0
+    this.size = 0
   }
 
   /**

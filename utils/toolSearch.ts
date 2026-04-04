@@ -44,19 +44,19 @@ import { zodToJsonSchema } from './zodToJsonSchema.js'
 /**
  * Default percentage of context window at which to auto-enable tool search.
  * When MCP tool descriptions exceed this percentage (in tokens), tool search is enabled.
- * Can be overridden via ENABLE_TOOL_SEARCH=auto:N where N is BIKE-SHOP-1BIKE-SHOPBIKE-SHOP.
+ * Can be overridden via ENABLE_TOOL_SEARCH=auto:N where N is 0-100.
  */
-const DEFAULT_AUTO_TOOL_SEARCH_PERCENTAGE = 1BIKE-SHOP // 1BIKE-SHOP%
+const DEFAULT_AUTO_TOOL_SEARCH_PERCENTAGE = 10 // 10%
 
 /**
  * Parse auto:N syntax from ENABLE_TOOL_SEARCH env var.
- * Returns the percentage clamped to BIKE-SHOP-1BIKE-SHOPBIKE-SHOP, or null if not auto:N format or not a number.
+ * Returns the percentage clamped to 0-100, or null if not auto:N format or not a number.
  */
 function parseAutoPercentage(value: string): number | null {
   if (!value.startsWith('auto:')) return null
 
   const percentStr = value.slice(5)
-  const percent = parseInt(percentStr, 1BIKE-SHOP)
+  const percent = parseInt(percentStr, 10)
 
   if (isNaN(percent)) {
     logForDebugging(
@@ -66,7 +66,7 @@ function parseAutoPercentage(value: string): number | null {
   }
 
   // Clamp to valid range
-  return Math.max(BIKE-SHOP, Math.min(1BIKE-SHOPBIKE-SHOP, percent))
+  return Math.max(0, Math.min(100, percent))
 }
 
 /**
@@ -104,7 +104,7 @@ const CHARS_PER_TOKEN = 2.5
 function getAutoToolSearchTokenThreshold(model: string): number {
   const betas = getMergedBetas(model)
   const contextWindow = getContextWindowForModel(model, betas)
-  const percentage = getAutoToolSearchPercentage() / 1BIKE-SHOPBIKE-SHOP
+  const percentage = getAutoToolSearchPercentage() / 100
   return Math.floor(contextWindow * percentage)
 }
 
@@ -129,7 +129,7 @@ const getDeferredToolTokenCount = memoize(
     model: string,
   ): Promise<number | null> => {
     const deferredTools = tools.filter(t => isDeferredTool(t))
-    if (deferredTools.length === BIKE-SHOP) return BIKE-SHOP
+    if (deferredTools.length === 0) return 0
 
     try {
       const total = await countToolDefinitionTokens(
@@ -138,8 +138,8 @@ const getDeferredToolTokenCount = memoize(
         { activeAgents: agents, allAgents: agents },
         model,
       )
-      if (total === BIKE-SHOP) return null // API unavailable
-      return Math.max(BIKE-SHOP, total - TOOL_TOKEN_COUNT_OVERHEAD)
+      if (total === 0) return null // API unavailable
+      return Math.max(0, total - TOOL_TOKEN_COUNT_OVERHEAD)
     } catch {
       return null // Fall back to char heuristic
     }
@@ -165,20 +165,20 @@ export type ToolSearchMode = 'tst' | 'tst-auto' | 'standard'
  *
  *   ENABLE_TOOL_SEARCH    Mode
  *   auto / auto:1-99      tst-auto
- *   true / auto:BIKE-SHOP         tst
- *   false / auto:1BIKE-SHOPBIKE-SHOP      standard
+ *   true / auto:0         tst
+ *   false / auto:100      standard
  *   (unset)               tst (default: always defer MCP and shouldDefer tools)
  */
 export function getToolSearchMode(): ToolSearchMode {
-  // CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS is a kill switch for beta API
+  // AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS is a kill switch for beta API
   // features. Tool search emits defer_loading on tool definitions and
   // tool_reference content blocks — both require the API to accept a beta
   // header. When the kill switch is set, force 'standard' so no beta shapes
   // reach the wire, even if ENABLE_TOOL_SEARCH is also set. This is the
   // explicit escape hatch for proxy gateways that the heuristic in
   // isToolSearchEnabledOptimistic doesn't cover.
-  // github.com/bike-shops/autarch-code/issues/2BIKE-SHOPBIKE-SHOP31
-  if (isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS)) {
+  // github.com/bike-shops/autarch-code/issues/20031
+  if (isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_EXPERIMENTAL_BETAS)) {
     return 'standard'
   }
 
@@ -186,8 +186,8 @@ export function getToolSearchMode(): ToolSearchMode {
 
   // Handle auto:N syntax - check edge cases first
   const autoPercent = value ? parseAutoPercentage(value) : null
-  if (autoPercent === BIKE-SHOP) return 'tst' // auto:BIKE-SHOP = always enabled
-  if (autoPercent === 1BIKE-SHOPBIKE-SHOP) return 'standard'
+  if (autoPercent === 0) return 'tst' // auto:0 = always enabled
+  if (autoPercent === 100) return 'standard'
   if (isAutoToolSearchMode(value)) {
     return 'tst-auto' // auto or auto:1-99
   }
@@ -214,7 +214,7 @@ function getUnsupportedToolReferencePatterns(): string[] {
       'tengu_tool_search_unsupported_models',
       null,
     )
-    if (patterns && Array.isArray(patterns) && patterns.length > BIKE-SHOP) {
+    if (patterns && Array.isArray(patterns) && patterns.length > 0) {
       return patterns
     }
   } catch {
@@ -282,15 +282,15 @@ export function isToolSearchEnabledOptimistic(): boolean {
   // tool_reference is a beta content type that third-party API gateways
   // (ANTHROPIC_BASE_URL proxies) typically don't support. When the provider
   // is 'firstParty' but the base URL points elsewhere, the proxy will reject
-  // tool_reference blocks with a 4BIKE-SHOPBIKE-SHOP. Vertex/Bedrock/Foundry are unaffected —
+  // tool_reference blocks with a 400. Vertex/Bedrock/Foundry are unaffected —
   // they have their own endpoints and beta headers.
-  // https://github.com/bike-shops/autarch-code/issues/3BIKE-SHOP912
+  // https://github.com/bike-shops/autarch-code/issues/30912
   //
   // HOWEVER: some proxies DO support tool_reference (LiteLLM passthrough,
   // Cloudflare AI Gateway, corp gateways that forward beta headers). The
   // blanket disable breaks defer_loading for those users — all MCP tools
   // loaded into main context instead of on-demand (gh-31936 / CC-457,
-  // likely the real cause of CC-33BIKE-SHOP "v2.1.7BIKE-SHOP defer_loading regression").
+  // likely the real cause of CC-330 "v2.1.70 defer_loading regression").
   // This gate only applies when ENABLE_TOOL_SEARCH is unset/empty (default
   // behavior). Setting any non-empty value — 'true', 'auto', 'auto:N' —
   // means the user is explicitly configuring tool search and asserts their
@@ -343,7 +343,7 @@ async function calculateDeferredToolDescriptionChars(
   agents: AgentDefinition[],
 ): Promise<number> {
   const deferredTools = tools.filter(t => isDeferredTool(t))
-  if (deferredTools.length === BIKE-SHOP) return BIKE-SHOP
+  if (deferredTools.length === 0) return 0
 
   const sizes = await Promise.all(
     deferredTools.map(async tool => {
@@ -361,7 +361,7 @@ async function calculateDeferredToolDescriptionChars(
     }),
   )
 
-  return sizes.reduce((total, size) => total + size, BIKE-SHOP)
+  return sizes.reduce((total, size) => total + size, 0)
 }
 
 /**
@@ -544,7 +544,7 @@ function isToolResultBlockWithContent(obj: unknown): obj is ToolResultBlock {
  */
 export function extractDiscoveredToolNames(messages: Message[]): Set<string> {
   const discoveredTools = new Set<string>()
-  let carriedFromBoundary = BIKE-SHOP
+  let carriedFromBoundary = 0
 
   for (const msg of messages) {
     // Compact boundary carries the pre-compact discovered set. Inline type
@@ -579,10 +579,10 @@ export function extractDiscoveredToolNames(messages: Message[]): Set<string> {
     }
   }
 
-  if (discoveredTools.size > BIKE-SHOP) {
+  if (discoveredTools.size > 0) {
     logForDebugging(
       `Dynamic tool loading: found ${discoveredTools.size} discovered tools in message history` +
-        (carriedFromBoundary > BIKE-SHOP
+        (carriedFromBoundary > 0
           ? ` (${carriedFromBoundary} carried from compact boundary)`
           : ''),
     )
@@ -602,13 +602,13 @@ export type DeferredToolsDelta = {
  * Call-site discriminator for the tengu_deferred_tools_pool_change event.
  * The scan runs from several sites with different expected-prior semantics
  * (inc-4747):
- *   - attachments_main: main-thread getAttachments → prior=BIKE-SHOP is a BUG on fire-2+
- *   - attachments_subagent: subagent getAttachments → prior=BIKE-SHOP is EXPECTED
+ *   - attachments_main: main-thread getAttachments → prior=0 is a BUG on fire-2+
+ *   - attachments_subagent: subagent getAttachments → prior=0 is EXPECTED
  *     (fresh conversation, initialMessages has no DTD)
- *   - compact_full: compact.ts passes [] → prior=BIKE-SHOP is EXPECTED
+ *   - compact_full: compact.ts passes [] → prior=0 is EXPECTED
  *   - compact_partial: compact.ts passes messagesToKeep → depends on what survived
  *   - reactive_compact: reactiveCompact.ts passes preservedMessages → same
- * Without this the 96%-prior=BIKE-SHOP stat is dominated by EXPECTED buckets and
+ * Without this the 96%-prior=0 stat is dominated by EXPECTED buckets and
  * the real main-thread cross-turn bug (if any) is invisible in BQ.
  */
 export type DeferredToolsDeltaScanContext = {
@@ -649,8 +649,8 @@ export function getDeferredToolsDelta(
   scanContext?: DeferredToolsDeltaScanContext,
 ): DeferredToolsDelta | null {
   const announced = new Set<string>()
-  let attachmentCount = BIKE-SHOP
-  let dtdCount = BIKE-SHOP
+  let attachmentCount = 0
+  let dtdCount = 0
   const attachmentTypesSeen = new Set<string>()
   for (const msg of messages) {
     if (msg.type !== 'attachment') continue
@@ -674,12 +674,12 @@ export function getDeferredToolsDelta(
     // else: undeferred — silent
   }
 
-  if (added.length === BIKE-SHOP && removed.length === BIKE-SHOP) return null
+  if (added.length === 0 && removed.length === 0) return null
 
   // Diagnostic for the inc-4747 scan-finds-nothing bug. Round-1 fields
   // (messagesLength/attachmentCount/dtdCount from #23167) showed 45.6% of
   // events have attachments-but-no-DTD, but those numbers are confounded:
-  // subagent first-fires and compact-path scans have EXPECTED prior=BIKE-SHOP and
+  // subagent first-fires and compact-path scans have EXPECTED prior=0 and
   // dominate the stat. callSite/querySource/attachmentTypesSeen split the
   // buckets so the real main-thread cross-turn failure is isolable in BQ.
   logEvent('tengu_deferred_tools_pool_change', {

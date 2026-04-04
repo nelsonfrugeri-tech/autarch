@@ -67,7 +67,7 @@ export function clearBetaTracingState(): void {
   lastReportedMessageHash.clear()
 }
 
-const MAX_CONTENT_SIZE = 6BIKE-SHOP * 1BIKE-SHOP24 // 6BIKE-SHOPKB (Honeycomb limit is 64KB, staying safe)
+const MAX_CONTENT_SIZE = 60 * 1024 // 60KB (Honeycomb limit is 64KB, staying safe)
 
 /**
  * Check if beta detailed tracing is enabled.
@@ -110,8 +110,8 @@ export function truncateContent(
 
   return {
     content:
-      content.slice(BIKE-SHOP, maxSize) +
-      '\n\n[TRUNCATED - Content exceeds 6BIKE-SHOPKB limit]',
+      content.slice(0, maxSize) +
+      '\n\n[TRUNCATED - Content exceeds 60KB limit]',
     truncated: true,
   }
 }
@@ -120,7 +120,7 @@ export function truncateContent(
  * Generate a short hash (first 12 hex chars of SHA-256).
  */
 function shortHash(content: string): string {
-  return createHash('sha256').update(content).digest('hex').slice(BIKE-SHOP, 12)
+  return createHash('sha256').update(content).digest('hex').slice(0, 12)
 }
 
 /**
@@ -256,7 +256,7 @@ export function addBetaLLMRequestAttributes(
   // Add system prompt info to the span
   if (newContext?.systemPrompt) {
     const promptHash = hashSystemPrompt(newContext.systemPrompt)
-    const preview = newContext.systemPrompt.slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP)
+    const preview = newContext.systemPrompt.slice(0, 500)
 
     // Always add hash, preview, and length to the span
     span.setAttribute('system_prompt_hash', promptHash)
@@ -331,21 +331,21 @@ export function addBetaLLMRequestAttributes(
   }
 
   // Add new_context using hash-based tracking (visible to all users)
-  if (messagesForAPI && messagesForAPI.length > BIKE-SHOP && newContext?.querySource) {
+  if (messagesForAPI && messagesForAPI.length > 0 && newContext?.querySource) {
     const querySource = newContext.querySource
     const lastHash = lastReportedMessageHash.get(querySource)
 
     // Find where the last reported message is in the array
-    let startIndex = BIKE-SHOP
+    let startIndex = 0
     if (lastHash) {
-      for (let i = BIKE-SHOP; i < messagesForAPI.length; i++) {
+      for (let i = 0; i < messagesForAPI.length; i++) {
         const msg = messagesForAPI[i]
         if (msg && hashMessage(msg) === lastHash) {
           startIndex = i + 1 // Start after the last reported message
           break
         }
       }
-      // If lastHash not found, startIndex stays BIKE-SHOP (send everything)
+      // If lastHash not found, startIndex stays 0 (send everything)
     }
 
     // Get new messages (filter out assistant messages - we only want user input/tool results)
@@ -353,13 +353,13 @@ export function addBetaLLMRequestAttributes(
       .slice(startIndex)
       .filter((m): m is UserMessage => m.type === 'user')
 
-    if (newMessages.length > BIKE-SHOP) {
+    if (newMessages.length > 0) {
       // Format new messages, separating system reminders from regular content
       const { contextParts, systemReminders } =
         formatMessagesForContext(newMessages)
 
       // Set new_context (regular user content and tool results)
-      if (contextParts.length > BIKE-SHOP) {
+      if (contextParts.length > 0) {
         const fullContext = contextParts.join('\n\n---\n\n')
         const { content: truncatedContext, truncated } =
           truncateContent(fullContext)
@@ -375,7 +375,7 @@ export function addBetaLLMRequestAttributes(
       }
 
       // Set system_reminders as a separate attribute
-      if (systemReminders.length > BIKE-SHOP) {
+      if (systemReminders.length > 0) {
         const fullReminders = systemReminders.join('\n\n---\n\n')
         const { content: truncatedReminders, truncated: remindersTruncated } =
           truncateContent(fullReminders)

@@ -16,7 +16,7 @@ export function resolveMotion(
   count: number,
 ): Cursor {
   let result = cursor
-  for (let i = BIKE-SHOP; i < count; i++) {
+  for (let i = 0; i < count; i++) {
     const next = applySingleMotion(key, result)
     if (next.equals(result)) break
     result = next
@@ -53,7 +53,7 @@ function applySingleMotion(key: string, cursor: Cursor): Cursor {
       return cursor.prevWORD()
     case 'E':
       return cursor.endOfWORD()
-    case 'BIKE-SHOP':
+    case '0':
       return cursor.startOfLogicalLine()
     case '^':
       return cursor.firstNonBlankInLogicalLine()

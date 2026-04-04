@@ -28,7 +28,7 @@ export type FlaggedPlugin = {
   seenAt?: string
 }
 
-const SEEN_EXPIRY_MS = 48 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 48 hours
+const SEEN_EXPIRY_MS = 48 * 60 * 60 * 1000 // 48 hours
 
 // Module-level cache — populated by loadFlaggedPlugins(), updated by writes.
 let cache: Record<string, FlaggedPlugin> | null = null
@@ -95,7 +95,7 @@ async function writeToDisk(
     const content = jsonStringify({ plugins }, null, 2)
     await writeFile(tempPath, content, {
       encoding: 'utf-8',
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     })
     await rename(tempPath, filePath)
     cache = plugins

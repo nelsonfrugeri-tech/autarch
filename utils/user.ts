@@ -188,7 +188,7 @@ export const getGitEmail = memoize(async (): Promise<string | undefined> => {
     reject: false,
     cwd: getCwd(),
   })
-  return result.exitCode === BIKE-SHOP && result.stdout
+  return result.exitCode === 0 && result.stdout
     ? result.stdout.trim()
     : undefined
 })

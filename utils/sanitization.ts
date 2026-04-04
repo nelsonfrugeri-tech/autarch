@@ -7,11 +7,11 @@
  * private use areas, and noncharacters) to hide malicious instructions that are invisible
  * to users but processed by AI models.
  *
- * The vulnerability was demonstrated in HackerOne report #3BIKE-SHOP86545 targeting Autarch Desktop's
+ * The vulnerability was demonstrated in HackerOne report #3086545 targeting Autarch Desktop's
  * MCP (Model Context Protocol) implementation, where attackers could inject hidden instructions
  * using Unicode Tag characters that would be executed by Autarch but remain invisible to users.
  *
- * Reference: https://embracethered.com/blog/posts/2BIKE-SHOP24/hiding-and-finding-text-with-unicode-tags/
+ * Reference: https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/
  *
  * This implementation provides comprehensive protection by:
  * 1. Applying NFKC Unicode normalization to handle composed character sequences
@@ -25,8 +25,8 @@
 export function partiallySanitizeUnicode(prompt: string): string {
   let current = prompt
   let previous = ''
-  let iterations = BIKE-SHOP
-  const MAX_ITERATIONS = 1BIKE-SHOP // Safety limit to prevent infinite loops
+  let iterations = 0
+  const MAX_ITERATIONS = 10 // Safety limit to prevent infinite loops
 
   // Iteratively sanitize until no more changes occur or max iterations reached
   while (current !== previous && iterations < MAX_ITERATIONS) {
@@ -45,11 +45,11 @@ export function partiallySanitizeUnicode(prompt: string): string {
     // failing in certain environments that don't support regexes for unicode property classes,
     // so we also implement a fallback that strips out some specifically known dangerous ranges.
     current = current
-      .replace(/[\u2BIKE-SHOPBIKE-SHOPB-\u2BIKE-SHOPBIKE-SHOPF]/g, '') // Zero-width spaces, LTR/RTL marks
-      .replace(/[\u2BIKE-SHOP2A-\u2BIKE-SHOP2E]/g, '') // Directional formatting characters
-      .replace(/[\u2BIKE-SHOP66-\u2BIKE-SHOP69]/g, '') // Directional isolates
+      .replace(/[\u200B-\u200F]/g, '') // Zero-width spaces, LTR/RTL marks
+      .replace(/[\u202A-\u202E]/g, '') // Directional formatting characters
+      .replace(/[\u2066-\u2069]/g, '') // Directional isolates
       .replace(/[\uFEFF]/g, '') // Byte order mark
-      .replace(/[\uEBIKE-SHOPBIKE-SHOPBIKE-SHOP-\uF8FF]/g, '') // Basic Multilingual Plane private use
+      .replace(/[\uE000-\uF8FF]/g, '') // Basic Multilingual Plane private use
 
     iterations++
   }
@@ -57,7 +57,7 @@ export function partiallySanitizeUnicode(prompt: string): string {
   // If we hit max iterations, crash loudly. This should only ever happen if there is a bug or if someone purposefully created a deeply nested unicode string.
   if (iterations >= MAX_ITERATIONS) {
     throw new Error(
-      `Unicode sanitization reached maximum iterations (${MAX_ITERATIONS}) for input: ${prompt.slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)}`,
+      `Unicode sanitization reached maximum iterations (${MAX_ITERATIONS}) for input: ${prompt.slice(0, 100)}`,
     )
   }
 

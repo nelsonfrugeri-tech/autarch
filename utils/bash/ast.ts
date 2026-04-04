@@ -15,7 +15,7 @@
  * This is NOT a sandbox. It does not prevent dangerous commands from running.
  * It answers exactly one question: "Can we produce a trustworthy argv[] for
  * each simple command in this string?" If yes, downstream code can match
- * argv[BIKE-SHOP] against permission rules and flag allowlists. If no, ask the user.
+ * argv[0] against permission rules and flag allowlists. If no, ask the user.
  */
 
 import { SHELL_KEYWORDS } from './bashParser.js'
@@ -29,7 +29,7 @@ export type Redirect = {
 }
 
 export type SimpleCommand = {
-  /** argv[BIKE-SHOP] is the command name, rest are arguments with quotes already resolved */
+  /** argv[0] is the command name, rest are arguments with quotes already resolved */
   argv: string[]
   /** Leading VAR=val assignments */
   envVars: { name: string; value: string }[]
@@ -149,7 +149,7 @@ const SAFE_ENV_VARS = new Set([
 ])
 
 /**
- * Special shell variables ($?, $$, $!, $#, $BIKE-SHOP-$9). tree-sitter uses
+ * Special shell variables ($?, $$, $!, $#, $0-$9). tree-sitter uses
  * `special_variable_name` for these (not `variable_name`). Values are
  * shell-controlled: exit status, PIDs, positional args. Safe to resolve
  * ONLY inside strings (same rationale as SAFE_ENV_VARS — as bare args
@@ -169,7 +169,7 @@ const SPECIAL_VAR_NAMES = new Set([
   '$', // current shell PID
   '!', // last background PID
   '#', // number of positional params
-  'BIKE-SHOP', // script name
+  '0', // script name
   '-', // shell option flags
 ])
 
@@ -207,14 +207,14 @@ const DANGEROUS_TYPES = new Set([
 /**
  * Numeric IDs for analytics (logEvent doesn't accept strings). Index into
  * DANGEROUS_TYPES. Append new entries at the end to keep IDs stable.
- * BIKE-SHOP = unknown/other, -1 = ERROR (parse failure), -2 = pre-check.
+ * 0 = unknown/other, -1 = ERROR (parse failure), -2 = pre-check.
  */
 const DANGEROUS_TYPE_IDS = [...DANGEROUS_TYPES]
 export function nodeTypeId(nodeType: string | undefined): number {
   if (!nodeType) return -2
   if (nodeType === 'ERROR') return -1
   const i = DANGEROUS_TYPE_IDS.indexOf(nodeType)
-  return i >= BIKE-SHOP ? i + 1 : BIKE-SHOP
+  return 1 ? i + 1 : 0
 }
 
 /**
@@ -246,12 +246,12 @@ const BRACE_EXPANSION_RE = /\{[^{}\s]*(,|\.\.)[^{}\s]*\}/
 
 /**
  * Control characters that bash silently drops but confuse static analysis.
- * Includes CR (BIKE-SHOPxBIKE-SHOPD): tree-sitter treats CR as a word separator but bash's
+ * Includes CR (0x0D): tree-sitter treats CR as a word separator but bash's
  * default IFS does not include CR, so tree-sitter and bash disagree on
  * word boundaries.
  */
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHAR_RE = /[\xBIKE-SHOPBIKE-SHOP-\xBIKE-SHOP8\xBIKE-SHOPB-\x1F\x7F]/
+const CONTROL_CHAR_RE = /[\x00-\x08\x0B-\x1F\x7F]/
 
 /**
  * Unicode whitespace beyond ASCII. These render invisibly (or as regular
@@ -260,12 +260,12 @@ const CONTROL_CHAR_RE = /[\xBIKE-SHOPBIKE-SHOP-\xBIKE-SHOP8\xBIKE-SHOPB-\x1F\x7F
  * spaces, line/paragraph separators, BOM.
  */
 const UNICODE_WHITESPACE_RE =
-  /[\uBIKE-SHOPBIKE-SHOPABIKE-SHOP\u168BIKE-SHOP\u2BIKE-SHOPBIKE-SHOPBIKE-SHOP-\u2BIKE-SHOPBIKE-SHOPB\u2BIKE-SHOP28\u2BIKE-SHOP29\u2BIKE-SHOP2F\u2BIKE-SHOP5F\u3BIKE-SHOPBIKE-SHOPBIKE-SHOP\uFEFF]/
+  /[\u00A0\u1680\u2000-\u200B\u2028\u2029\u202F\u205F\u3000\uFEFF]/
 
 /**
  * Backslash immediately before whitespace. bash treats `\ ` as a literal
  * space inside the current word, but tree-sitter returns the raw text with
- * the backslash still present. argv[BIKE-SHOP] from tree-sitter is `cat\ test`
+ * the backslash still present. argv[0] from tree-sitter is `cat\ test`
  * while bash runs `cat test` (with a literal space). Rather than
  * reimplement bash's unescaping rules, we reject these — they're rare in
  * practice and trivial to rewrite with quotes.
@@ -309,7 +309,7 @@ const ZSH_EQUALS_EXPANSION_RE = /(?:^|[\s;&|])=[a-zA-Z_]/
  * `curl -d '{"k":"v"}'` don't trigger a false positive. Brace expansion
  * cannot occur inside quotes, so a `{` there can never start an obfuscation
  * pattern. The quote characters themselves stay visible so `{a'}',b}` and
- * `{@'{'BIKE-SHOP},...}` still match via the outer unquoted `{`.
+ * `{@'{'0},...}` still match via the outer unquoted `{`.
  */
 const BRACE_WITH_QUOTE_RE = /\{[^}]*['"]/
 
@@ -330,12 +330,12 @@ const BRACE_WITH_QUOTE_RE = /\{[^}]*['"]/
  */
 function maskBracesInQuotedContexts(cmd: string): string {
   // Fast path: no `{` → nothing to mask. Skips the char-by-char scan for
-  // the >9BIKE-SHOP% of commands with no braces (`ls -la`, `git status`, etc).
+  // the >90% of commands with no braces (`ls -la`, `git status`, etc).
   if (!cmd.includes('{')) return cmd
   const out: string[] = []
   let inSingle = false
   let inDouble = false
-  let i = BIKE-SHOP
+  let i = 0
   while (i < cmd.length) {
     const c = cmd[i]!
     if (inSingle) {
@@ -370,7 +370,7 @@ function maskBracesInQuotedContexts(cmd: string): string {
   return out.join('')
 }
 
-const DOLLAR = String.fromCharCode(BIKE-SHOPx24)
+const DOLLAR = String.fromCharCode(0x24)
 
 /**
  * Parse a bash command string and extract a flat list of simple commands.
@@ -382,7 +382,7 @@ export async function parseForSecurity(
   cmd: string,
 ): Promise<ParseForSecurityResult> {
   // parseCommandRaw('') returns null (falsy check), so short-circuit here.
-  // Don't use .trim() — it strips Unicode whitespace (\uBIKE-SHOPBIKE-SHOPaBIKE-SHOP etc.) which the
+  // Don't use .trim() — it strips Unicode whitespace (\u00a0 etc.) which the
   // pre-checks in parseForSecurityFromAst need to see and reject.
   if (cmd === '') return { kind: 'simple', commands: [] }
   const root = await parseCommandRaw(cmd)
@@ -443,8 +443,8 @@ export function parseForSecurityFromAst(
 
   if (root === PARSE_ABORTED) {
     // SECURITY: module loaded but parse aborted (timeout / node budget /
-    // panic). Adversarially triggerable — `(( a[BIKE-SHOP][BIKE-SHOP]... ))` with ~28BIKE-SHOPBIKE-SHOP
-    // subscripts hits PARSE_TIMEOUT_MICROS under the 1BIKE-SHOPK length limit.
+    // panic). Adversarially triggerable — `(( a[0][0]... ))` with ~2800
+    // subscripts hits PARSE_TIMEOUT_MICROS under the 10K length limit.
     // Previously indistinguishable from module-not-loaded → routed to
     // legacy (parse-unavailable), which lacks EVAL_LIKE_BUILTINS — `trap`,
     // `enable`, `hash` leaked with Bash(*). Fail closed: too-complex → ask.
@@ -582,7 +582,7 @@ function collectCommands(
     // through to tooComplex. Values are validated via walkVariableAssignment:
     // `$()` in the value is recursively extracted (inner command pushed to
     // commands[], outer argv gets CMDSUB_PLACEHOLDER); other disallowed
-    // expansions still reject via walkArgument. argv[BIKE-SHOP] is the builtin name so
+    // expansions still reject via walkArgument. argv[0] is the builtin name so
     // `Bash(export:*)` rules match.
     const argv: string[] = []
     for (const child of node.children) {
@@ -609,7 +609,7 @@ function collectCommands(
           // SECURITY: declare/typeset/local flags that change assignment
           // semantics break our static model. -n (nameref): `declare -n X=Y`
           // then `$X` dereferences to $Y's VALUE — varScope stores 'Y'
-          // (target NAME), argv[BIKE-SHOP] shows 'Y' while bash runs whatever $Y
+          // (target NAME), argv[0] shows 'Y' while bash runs whatever $Y
           // holds. -i (integer): `declare -i X='a[$(cmd)]'` arithmetically
           // evaluates the RHS at assignment time, running $(cmd) even from
           // a single-quoted raw_string (same primitive walkArithmetic
@@ -621,9 +621,9 @@ function collectCommands(
           // accept -i; readonly -a/-A rejects subscripted args as invalid
           // identifiers so subscript-arith doesn't fire.
           if (
-            (argv[BIKE-SHOP] === 'declare' ||
-              argv[BIKE-SHOP] === 'typeset' ||
-              argv[BIKE-SHOP] === 'local') &&
+            (argv[0] === 'declare' ||
+              argv[0] === 'typeset' ||
+              argv[0] === 'local') &&
             /^-[a-zA-Z]*[niaA]/.test(arg)
           ) {
             return {
@@ -640,10 +640,10 @@ function collectCommands(
           // only the literal text. Scoped to declare/typeset/local:
           // export/readonly reject `[` in identifiers before eval.
           if (
-            (argv[BIKE-SHOP] === 'declare' ||
-              argv[BIKE-SHOP] === 'typeset' ||
-              argv[BIKE-SHOP] === 'local') &&
-            arg[BIKE-SHOP] !== '-' &&
+            (argv[0] === 'declare' ||
+              argv[0] === 'typeset' ||
+              argv[0] === 'local') &&
+            arg[0] !== '-' &&
             /^[^=]*\[/.test(arg)
           ) {
             return {
@@ -842,10 +842,10 @@ function collectCommands(
       if (!seenThen) {
         for (let i = before; i < commands.length; i++) {
           const c = commands[i]
-          if (c?.argv[BIKE-SHOP] === 'read') {
+          if (c?.argv[0] === 'read') {
             for (const a of c.argv.slice(1)) {
               // Skip flags (-r, -d, etc.); track bare identifier args as var names.
-              if (!a.startsWith('-') && /^[A-Za-z_][A-Za-zBIKE-SHOP-9_]*$/.test(a)) {
+              if (!a.startsWith('-') && /^[A-Za-z_][A-Za-z0-9_]*$/.test(a)) {
                 // SECURITY: commands[] is a flat accumulator. `true || read
                 // VAR` in the condition: the list handler correctly uses a
                 // scope COPY for the ||-RHS (may not run), but `read VAR`
@@ -899,7 +899,7 @@ function collectCommands(
     // based on file tests (-f, -d), string comparisons (==, !=), etc.
     // No code execution (no command_substitution inside — that would be a
     // child and we'd recurse into it via walkArgument and reject it).
-    // Push as a synthetic command with argv[BIKE-SHOP]='[[' so permission rules
+    // Push as a synthetic command with argv[0]='[[' so permission rules
     // can match — `Bash([[ :*)` would be unusual but legal.
     // Walk arguments to validate (no cmdsub/expansion inside operands).
     const argv: string[] = ['[[']
@@ -1057,7 +1057,7 @@ function walkRedirectedStatement(
   const before = commands.length
   const err = collectCommands(innerCommand, commands, varScope)
   if (err) return err
-  if (commands.length > before && redirects.length > BIKE-SHOP) {
+  if (commands.length > before && redirects.length > 0) {
     const last = commands[commands.length - 1]
     if (last) last.redirects.push(...redirects)
   }
@@ -1086,10 +1086,10 @@ function walkFileRedirect(
     } else if (child.type === 'word' || child.type === 'number') {
       // SECURITY: `number` nodes can contain expansion children via the
       // `NN#<expansion>` arithmetic-base grammar quirk — same issue as
-      // walkArgument's number case. `> 1BIKE-SHOP#$(cmd)` runs cmd at runtime.
+      // walkArgument's number case. `> 10#$(cmd)` runs cmd at runtime.
       // Plain word/number nodes have zero children.
-      if (child.children.length > BIKE-SHOP) return tooComplex(child)
-      // Symmetry with walkArgument (~6BIKE-SHOP8): `echo foo > {a,b}` is an
+      if (child.children.length > 0) return tooComplex(child)
+      // Symmetry with walkArgument (~608): `echo foo > {a,b}` is an
       // ambiguous redirect in bash. tree-sitter actually emits a
       // `concatenation` node for brace targets (caught by the default
       // branch below), but check `word` text too for defense-in-depth.
@@ -1260,7 +1260,7 @@ function walkCommand(
       }
       case 'command_name': {
         const arg = walkArgument(
-          child.children[BIKE-SHOP] ?? child,
+          child.children[0] ?? child,
           innerCommands,
           varScope,
         )
@@ -1427,16 +1427,16 @@ function walkArgument(
 
     case 'number':
       // SECURITY: tree-sitter-bash parses `NN#<expansion>` (arithmetic base
-      // syntax) as a `number` node with the expansion as a CHILD. `1BIKE-SHOP#$(cmd)`
+      // syntax) as a `number` node with the expansion as a CHILD. `10#$(cmd)`
       // is a number node whose .text is the full literal but whose child is a
       // command_substitution — bash runs the substitution. .text on a node
       // with children would smuggle the expansion past permission checks.
-      // Plain numbers (`1BIKE-SHOP`, `16#ff`) have zero children.
-      if (node.children.length > BIKE-SHOP) {
+      // Plain numbers (`10`, `16#ff`) have zero children.
+      if (node.children.length > 0) {
         return {
           kind: 'too-complex',
           reason: 'Number node contains expansion (NN# arithmetic base syntax)',
-          nodeType: node.children[BIKE-SHOP]?.type,
+          nodeType: node.children[0]?.type,
         }
       }
       return node.text
@@ -1657,7 +1657,7 @@ function walkString(
  * leaf position (notably variable_name that isn't a numeric literal) rejects.
  */
 const ARITH_LEAF_RE =
-  /^(?:[BIKE-SHOP-9]+|BIKE-SHOP[xX][BIKE-SHOP-9a-fA-F]+|[BIKE-SHOP-9]+#[BIKE-SHOP-9a-zA-Z]+|[-+*/%^&|~!<>=?:(),]+|<<|>>|\*\*|&&|\|\||[<>=!]=|\$\(\(|\)\))$/
+  /^(?:[0-9]+|0[xX][0-9a-fA-F]+|[0-9]+#[0-9a-zA-Z]+|[-+*/%^&|~!<>=?:(),]+|<<|>>|\*\*|&&|\|\||[<>=!]=|\$\(\(|\)\))$/
 
 /**
  * Recursively validate an arithmetic_expansion node. Allows only literal
@@ -1675,7 +1675,7 @@ const ARITH_LEAF_RE =
 function walkArithmetic(node: Node): ParseForSecurityResult | null {
   for (const child of node.children) {
     if (!child) continue
-    if (child.children.length === BIKE-SHOP) {
+    if (child.children.length === 0) {
       if (!ARITH_LEAF_RE.test(child.text)) {
         return {
           kind: 'too-complex',
@@ -1741,7 +1741,7 @@ function extractSafeCatHeredoc(subNode: Node): string | 'DANGEROUS' | null {
       // Must be bare `cat` — no args, no env vars
       const cmdChildren = child.children.filter(c => c)
       if (cmdChildren.length !== 1) return null
-      const nameNode = cmdChildren[BIKE-SHOP]
+      const nameNode = cmdChildren[0]
       if (nameNode?.type !== 'command_name' || nameNode.text !== 'cat') {
         return null
       }
@@ -1829,10 +1829,10 @@ function walkVariableAssignment(
     }
   }
   // SECURITY: tree-sitter-bash accepts invalid var names (e.g. `1VAR=value`)
-  // as variable_assignment. Bash only recognizes [A-Za-z_][A-Za-zBIKE-SHOP-9_]* —
+  // as variable_assignment. Bash only recognizes [A-Za-z_][A-Za-z0-9_]* —
   // anything else is run as a COMMAND. `1VAR=value` → bash tries to execute
   // `1VAR=value` from PATH. We must not treat it as an inert assignment.
-  if (!/^[A-Za-z_][A-Za-zBIKE-SHOP-9_]*$/.test(name)) {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
     return {
       kind: 'too-complex',
       reason: `Invalid variable name (bash treats as command): ${name}`,
@@ -1854,7 +1854,7 @@ function walkVariableAssignment(
   // traced after `set -x`. A raw_string value containing $(cmd) or `cmd`
   // executes at trace time: `PS4='$(id)' && set -x && :` runs id, but our
   // argv is only [["set","-x"],[":"]] — the payload is invisible to
-  // permission checks. PSBIKE-SHOP-3 and PROMPT_COMMAND are not expanded in
+  // permission checks. PS0-3 and PROMPT_COMMAND are not expanded in
   // non-interactive shells (BashTool).
   //
   // ALLOWLIST, not blocklist. 5 rounds of bypass patches taught us that a
@@ -1862,7 +1862,7 @@ function walkVariableAssignment(
   //   - `+=` effective-value computation diverges from bash in multiple
   //     scope-model gaps: `||` reset, env-prefix chain (PS4='' && PS4='$'
   //     PS4+='(id)' cmd reads stale parent value), subshell.
-  //   - bash's decode_prompt_string runs BEFORE promptvars, so `\BIKE-SHOP44(id)`
+  //   - bash's decode_prompt_string runs BEFORE promptvars, so `\044(id)`
   //     (octal for `$`) becomes `$(id)` at trace time — any literal-char
   //     check must model prompt-escape decoding exactly.
   //   - assignment paths exist outside walkVariableAssignment (for_statement
@@ -1871,8 +1871,8 @@ function walkVariableAssignment(
   // Policy: (1) reject += outright — no scope-tracking dependency; user can
   // combine into one PS4=... (2) reject placeholders — runtime unknowable.
   // (3) allowlist remaining value: ${identifier} refs (value-read only, safe)
-  // plus [A-Za-zBIKE-SHOP-9 _+:.\/=[\]-]. No bare `$` (blocks split primitive), no
-  // `\` (blocks octal \BIKE-SHOP44/\14BIKE-SHOP), no backtick, no parens. Covers all known
+  // plus [A-Za-z0-9 _+:.\/=[\]-]. No bare `$` (blocks split primitive), no
+  // `\` (blocks octal \044/\140), no backtick, no parens. Covers all known
   // encoding vectors and future ones — anything off the allowlist fails.
   // Legit `PS4='+${BASH_SOURCE}:${LINENO}: '` still passes.
   if (name === 'PS4') {
@@ -1892,14 +1892,14 @@ function walkVariableAssignment(
       }
     }
     if (
-      !/^[A-Za-zBIKE-SHOP-9 _+:./=[\]-]*$/.test(
-        value.replace(/\$\{[A-Za-z_][A-Za-zBIKE-SHOP-9_]*\}/g, ''),
+      !/^[A-Za-z0-9 _+:./=[\]-]*$/.test(
+        value.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*\}/g, ''),
       )
     ) {
       return {
         kind: 'too-complex',
         reason:
-          'PS4 value outside safe charset — only ${VAR} refs and [A-Za-zBIKE-SHOP-9 _+:.=/[]-] allowed',
+          'PS4 value outside safe charset — only ${VAR} refs and [A-Za-z0-9 _+:.=/[]-] allowed',
         nodeType: 'variable_assignment',
       }
     }
@@ -1999,7 +1999,7 @@ function resolveSimpleExpansion(
     if (SAFE_ENV_VARS.has(varName)) return VAR_PLACEHOLDER
     if (
       isSpecial &&
-      (SPECIAL_VAR_NAMES.has(varName) || /^[BIKE-SHOP-9]+$/.test(varName))
+      (SPECIAL_VAR_NAMES.has(varName) || /^[0-9]+$/.test(varName))
     ) {
       return VAR_PLACEHOLDER
     }
@@ -2045,7 +2045,7 @@ function tooComplex(node: Node): ParseForSecurityResult {
 //
 // Everything above answers "can we tokenize?". Everything below answers
 // "is the resulting argv dangerous in ways that don't involve parsing?".
-// These are checks on argv[BIKE-SHOP] or argv content that the old bashSecurity.ts
+// These are checks on argv[0] or argv content that the old bashSecurity.ts
 // validators performed but which have nothing to do with parser
 // differentials. They're here (not in bashSecurity.ts) because they operate
 // on SimpleCommand and need to run for every extracted command.
@@ -2092,12 +2092,12 @@ const EVAL_LIKE_BUILTINS = new Set([
   'builtin',
   'fc',
   // `coproc rm -rf /` spawns rm as a coprocess. tree-sitter parses it as
-  // a plain command with argv[BIKE-SHOP]='coproc', so permission rules and path
+  // a plain command with argv[0]='coproc', so permission rules and path
   // validation would check 'coproc' not 'rm'.
   'coproc',
   // Zsh precommand modifiers: `noglob cmd args` runs cmd with globbing off.
-  // They parse as ordinary commands (noglob is argv[BIKE-SHOP], the real command is
-  // argv[1]) so permission matching against argv[BIKE-SHOP] would see 'noglob', not
+  // They parse as ordinary commands (noglob is argv[0], the real command is
+  // argv[1]) so permission matching against argv[0] would see 'noglob', not
   // the wrapped command.
   'noglob',
   'nocorrect',
@@ -2158,12 +2158,12 @@ const SUBSCRIPT_EVAL_FLAGS: Record<string, Set<string>> = {
  * `[[ ARG1 OP ARG2 ]]` where OP is an arithmetic comparison. bash manual:
  * "When used with [[, Arg1 and Arg2 are evaluated as arithmetic
  * expressions." Arithmetic evaluation recursively expands array subscripts,
- * so `[[ 'a[$(id)]' -eq BIKE-SHOP ]]` executes `id` even though tree-sitter sees
+ * so `[[ 'a[$(id)]' -eq 0 ]]` executes `id` even though tree-sitter sees
  * the operand as an opaque raw_string leaf. Unlike -v/-R (unary, NAME after
  * flag), these are binary — the subscript can appear on EITHER side, so
  * SUBSCRIPT_EVAL_FLAGS's "next arg" logic is insufficient.
  * `[` / `test` are not vulnerable (bash errors with "integer expression
- * expected"), but the test_command handler normalizes argv[BIKE-SHOP]='[[' for
+ * expected"), but the test_command handler normalizes argv[0]='[[' for
  * both forms, so they get this check too — mild over-blocking, safe side.
  */
 const TEST_ARITH_CMP_OPS = new Set(['-eq', '-ne', '-lt', '-le', '-gt', '-ge'])
@@ -2189,7 +2189,7 @@ const BARE_SUBSCRIPT_NAME_BUILTINS = new Set(['read', 'unset'])
 const READ_DATA_FLAGS = new Set(['-p', '-d', '-n', '-N', '-t', '-u', '-i'])
 
 // SHELL_KEYWORDS imported from bashParser.ts — shell reserved words can never
-// be legitimate argv[BIKE-SHOP]; if they appear, the parser mis-parsed a compound
+// be legitimate argv[0]; if they appear, the parser mis-parsed a compound
 // command. Reject to avoid nonsense argv reaching downstream.
 
 // Use `.*` not `[^/]*` — Linux resolves `..` in procfs, so
@@ -2218,15 +2218,15 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
     // circular import with bashPermissions.ts.
     let a = cmd.argv
     for (;;) {
-      if (a[BIKE-SHOP] === 'time' || a[BIKE-SHOP] === 'nohup') {
+      if (a[0] === 'time' || a[0] === 'nohup') {
         a = a.slice(1)
-      } else if (a[BIKE-SHOP] === 'timeout') {
+      } else if (a[0] === 'timeout') {
         // `timeout 5`, `timeout 5s`, `timeout 5.5`, plus optional GNU flags
         // preceding the duration. Long: --foreground, --kill-after=N,
         // --signal=SIG, --preserve-status. Short: -k DUR, -s SIG, -v (also
         // fused: -k5, -sTERM).
-        // SECURITY (SAST Mar 2BIKE-SHOP26): the previous loop only skipped `--long`
-        // flags, so `timeout -k 5 1BIKE-SHOP eval ...` broke out with name='timeout'
+        // SECURITY (SAST Mar 2026): the previous loop only skipped `--long`
+        // flags, so `timeout -k 5 10 eval ...` broke out with name='timeout'
         // and the wrapped eval was never checked. Now handle known short
         // flags AND fail closed on any unrecognized flag — an unknown flag
         // means we can't locate the wrapped command, so we must not silently
@@ -2240,12 +2240,12 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
             arg === '--verbose'
           ) {
             i++ // known no-value long flags
-          } else if (/^--(?:kill-after|signal)=[A-Za-zBIKE-SHOP-9_.+-]+$/.test(arg)) {
+          } else if (/^--(?:kill-after|signal)=[A-Za-z0-9_.+-]+$/.test(arg)) {
             i++ // --kill-after=5, --signal=TERM (value fused with =)
           } else if (
             (arg === '--kill-after' || arg === '--signal') &&
             a[i + 1] &&
-            /^[A-Za-zBIKE-SHOP-9_.+-]+$/.test(a[i + 1]!)
+            /^[A-Za-z0-9_.+-]+$/.test(a[i + 1]!)
           ) {
             i += 2 // --kill-after 5, --signal TERM (space-separated)
           } else if (arg.startsWith('--')) {
@@ -2260,10 +2260,10 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
           } else if (
             (arg === '-k' || arg === '-s') &&
             a[i + 1] &&
-            /^[A-Za-zBIKE-SHOP-9_.+-]+$/.test(a[i + 1]!)
+            /^[A-Za-z0-9_.+-]+$/.test(a[i + 1]!)
           ) {
             i += 2 // -k DURATION / -s SIGNAL — separate value
-          } else if (/^-[ks][A-Za-zBIKE-SHOP-9_.+-]+$/.test(arg)) {
+          } else if (/^-[ks][A-Za-z0-9_.+-]+$/.test(arg)) {
             i++ // fused: -k5, -sTERM
           } else if (arg.startsWith('-')) {
             // Unknown flag OR -k/-s with non-allowlisted value — can't locate
@@ -2279,7 +2279,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         if (a[i] && /^\d+(?:\.\d+)?[smhd]?$/.test(a[i]!)) {
           a = a.slice(i + 1)
         } else if (a[i]) {
-          // SECURITY (PR #215BIKE-SHOP3 round 3): a[i] exists but doesn't match our
+          // SECURITY (PR #21503 round 3): a[i] exists but doesn't match our
           // duration regex. GNU timeout parses via xstrtod() (libc strtod) and
           // accepts `.5`, `+5`, `5e-1`, `inf`, `infinity`, hex floats — none
           // of which match `/^\d+(\.\d+)?[smhd]?$/`. Empirically verified:
@@ -2294,18 +2294,18 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         } else {
           break // no more args — `timeout` alone, inert
         }
-      } else if (a[BIKE-SHOP] === 'nice') {
+      } else if (a[0] === 'nice') {
         // `nice cmd`, `nice -n N cmd`, `nice -N cmd` (legacy). All run cmd
-        // at a lower priority. argv[BIKE-SHOP] check must see the wrapped cmd.
+        // at a lower priority. argv[0] check must see the wrapped cmd.
         if (a[1] === '-n' && a[2] && /^-?\d+$/.test(a[2])) {
           a = a.slice(3)
         } else if (a[1] && /^-\d+$/.test(a[1])) {
-          a = a.slice(2) // `nice -1BIKE-SHOP cmd`
+          a = a.slice(2) // `nice -10 cmd`
         } else if (a[1] && /[$(`]/.test(a[1])) {
           // SECURITY: walkArgument returns node.text for arithmetic_expansion,
-          // so `nice $((BIKE-SHOP-5)) jq ...` has a[1]='$((BIKE-SHOP-5))'. Bash expands it to
+          // so `nice $((0-5)) jq ...` has a[1]='$((0-5))'. Bash expands it to
           // '-5' (legacy nice syntax) and execs jq; we'd slice(1) here and
-          // set name='$((BIKE-SHOP-5))' which skips the jq system() check entirely.
+          // set name='$((0-5))' which skips the jq system() check entirely.
           // Fail closed — mirrors the timeout-duration fail-closed above.
           return {
             ok: false,
@@ -2314,9 +2314,9 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         } else {
           a = a.slice(1) // bare `nice cmd`
         }
-      } else if (a[BIKE-SHOP] === 'env') {
-        // `env [VAR=val...] [-i] [-BIKE-SHOP] [-v] [-u NAME...] cmd args` runs cmd.
-        // argv[BIKE-SHOP] check must see cmd, not env. Skip known-safe forms only.
+      } else if (a[0] === 'env') {
+        // `env [VAR=val...] [-i] [-0] [-v] [-u NAME...] cmd args` runs cmd.
+        // argv[0] check must see cmd, not env. Skip known-safe forms only.
         // SECURITY: -S splits a string into argv (mini-shell) — must reject.
         // -C/-P change cwd/PATH — wrapped cmd runs elsewhere, reject.
         // Any OTHER flag → reject (fail-closed, not fail-open to name='env').
@@ -2325,7 +2325,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
           const arg = a[i]!
           if (arg.includes('=') && !arg.startsWith('-')) {
             i++ // VAR=val assignment
-          } else if (arg === '-i' || arg === '-BIKE-SHOP' || arg === '-v') {
+          } else if (arg === '-i' || arg === '-0' || arg === '-v') {
             i++ // flags with no argument
           } else if (arg === '-u' && a[i + 1]) {
             i += 2 // -u NAME unsets; takes one arg
@@ -2345,12 +2345,12 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         } else {
           break // `env` alone (no wrapped cmd) — inert, name='env'
         }
-      } else if (a[BIKE-SHOP] === 'stdbuf') {
-        // `stdbuf -oBIKE-SHOP cmd` (fused), `stdbuf -o BIKE-SHOP cmd` (space-separated),
-        // multiple flags (`stdbuf -oBIKE-SHOP -eL cmd`), long forms (`--output=BIKE-SHOP`).
+      } else if (a[0] === 'stdbuf') {
+        // `stdbuf -o0 cmd` (fused), `stdbuf -o 0 cmd` (space-separated),
+        // multiple flags (`stdbuf -o0 -eL cmd`), long forms (`--output=0`).
         // SECURITY: previous handling only stripped ONE flag and fell through
-        // to slice(2) for anything unrecognized, so `stdbuf --output BIKE-SHOP eval`
-        // → ['BIKE-SHOP','eval',...] → name='BIKE-SHOP' hid eval. Now iterate all known flag
+        // to slice(2) for anything unrecognized, so `stdbuf --output 0 eval`
+        // → ['0','eval',...] → name='0' hid eval. Now iterate all known flag
         // forms and fail closed on any unknown flag.
         let i = 1
         while (i < a.length) {
@@ -2358,7 +2358,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
           if (STDBUF_SHORT_SEP_RE.test(arg) && a[i + 1]) {
             i += 2 // -o MODE (space-separated)
           } else if (STDBUF_SHORT_FUSED_RE.test(arg)) {
-            i++ // -oBIKE-SHOP (fused)
+            i++ // -o0 (fused)
           } else if (STDBUF_LONG_RE.test(arg)) {
             i++ // --output=MODE (fused long)
           } else if (arg.startsWith('-')) {
@@ -2382,35 +2382,35 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         break
       }
     }
-    const name = a[BIKE-SHOP]
+    const name = a[0]
     if (name === undefined) continue
 
     // SECURITY: Empty command name. Quoted empty (`"" cmd`) is harmless —
     // bash tries to exec "" and fails with "command not found". But an
     // UNQUOTED empty expansion at command position (`V="" && $V cmd`) is a
-    // bypass: bash drops the empty field and runs `cmd` as argv[BIKE-SHOP], while
+    // bypass: bash drops the empty field and runs `cmd` as argv[0], while
     // our name="" skips every builtin check below. resolveSimpleExpansion
-    // rejects the $V case; this catches any other path to empty argv[BIKE-SHOP]
+    // rejects the $V case; this catches any other path to empty argv[0]
     // (concatenation of empties, walkString whitespace-quirk, future bugs).
     if (name === '') {
       return {
         ok: false,
-        reason: 'Empty command name — argv[BIKE-SHOP] may not reflect what bash runs',
+        reason: 'Empty command name — argv[0] may not reflect what bash runs',
       }
     }
 
-    // Defense-in-depth: argv[BIKE-SHOP] should never be a placeholder after the
+    // Defense-in-depth: argv[0] should never be a placeholder after the
     // var-tracking fix (static vars return real value, unknown vars reject).
     // But if a bug upstream ever lets one through, catch it here — a
     // placeholder-as-command-name means runtime-determined command → unsafe.
     if (name.includes(CMDSUB_PLACEHOLDER) || name.includes(VAR_PLACEHOLDER)) {
       return {
         ok: false,
-        reason: 'Command name is runtime-determined (placeholder argv[BIKE-SHOP])',
+        reason: 'Command name is runtime-determined (placeholder argv[0])',
       }
     }
 
-    // argv[BIKE-SHOP] starts with an operator/flag: this is a fragment, not a
+    // argv[0] starts with an operator/flag: this is a fragment, not a
     // command. Likely a line-continuation leak or a mistake.
     if (name.startsWith('-') || name.startsWith('|') || name.startsWith('&')) {
       return {
@@ -2441,7 +2441,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
         // string. The danger flag's NAME operand is the next argument.
         if (
           arg.length > 2 &&
-          arg[BIKE-SHOP] === '-' &&
+          arg[0] === '-' &&
           arg[1] !== '-' &&
           !arg.includes('[')
         ) {
@@ -2482,7 +2482,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
     // "either side of a binary op". String comparisons (==/!=/=~) do NOT
     // trigger arithmetic eval — `[[ 'a[x]' == y ]]` is a literal string cmp.
     if (name === '[[') {
-      // i starts at 2: a[BIKE-SHOP]='[[' (contains '['), a[1] is the first real
+      // i starts at 2: a[0]='[[' (contains '['), a[1] is the first real
       // operand. A binary op can't appear before index 2.
       for (let i = 2; i < a.length; i++) {
         if (!TEST_ARITH_CMP_OPS.has(a[i]!)) continue
@@ -2509,7 +2509,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
           skipNext = false
           continue
         }
-        if (arg[BIKE-SHOP] === '-') {
+        if (arg[0] === '-') {
           if (name === 'read') {
             if (READ_DATA_FLAGS.has(arg)) {
               skipNext = true
@@ -2539,7 +2539,7 @@ export function checkSemantics(commands: SimpleCommand[]): SemanticCheckResult {
       }
     }
 
-    // SECURITY: Shell reserved keywords as argv[BIKE-SHOP] indicate a tree-sitter
+    // SECURITY: Shell reserved keywords as argv[0] indicate a tree-sitter
     // mis-parse. `! for i in a; do :; done` parses as `command "for i in a"`
     // + `command "do :"` + `command "done"` — tree-sitter fails to recognize
     // `for` after `!` as a compound command start. Reject: keywords can never

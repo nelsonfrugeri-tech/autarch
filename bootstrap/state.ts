@@ -143,7 +143,7 @@ type State = {
   sessionCronTasks: SessionCronTask[]
   // Teams created this session via TeamCreate. cleanupSessionTeams()
   // removes these on gracefulShutdown so subagent-created teams don't
-  // persist on disk forever (gh-3273BIKE-SHOP). TeamDelete removes entries to
+  // persist on disk forever (gh-32730). TeamDelete removes entries to
   // avoid double-cleanup. Lives here (not teamHelpers.ts) so
   // resetStateForTests() clears it between tests.
   sessionCreatedTeams: Set<string>
@@ -191,7 +191,7 @@ type State = {
     durationMs: number
     timestamp: number
   }>
-  // SDK-provided betas (e.g., context-1m-2BIKE-SHOP25-BIKE-SHOP8-BIKE-SHOP7)
+  // SDK-provided betas (e.g., context-1m-2025-08-07)
   sdkBetas: string[] | undefined
   // Main thread agent type (from --agent flag or settings)
   mainThreadAgentType: string | undefined
@@ -225,7 +225,7 @@ type State = {
   promptCache1hEligible: boolean | null
   // Sticky-on latch for AFK_MODE_BETA_HEADER. Once auto mode is first
   // activated, keep sending the header for the rest of the session so
-  // Shift+Tab toggles don't bust the ~5BIKE-SHOP-7BIKE-SHOPK token prompt cache.
+  // Shift+Tab toggles don't bust the ~50-70K token prompt cache.
   afkModeHeaderLatched: boolean | null
   // Sticky-on latch for FAST_MODE_BETA_HEADER. Once fast mode is first
   // enabled, keep sending the header so cooldown enter/exit doesn't
@@ -277,20 +277,20 @@ function getInitialState(): State {
   const state: State = {
     originalCwd: resolvedCwd,
     projectRoot: resolvedCwd,
-    totalCostUSD: BIKE-SHOP,
-    totalAPIDuration: BIKE-SHOP,
-    totalAPIDurationWithoutRetries: BIKE-SHOP,
-    totalToolDuration: BIKE-SHOP,
-    turnHookDurationMs: BIKE-SHOP,
-    turnToolDurationMs: BIKE-SHOP,
-    turnClassifierDurationMs: BIKE-SHOP,
-    turnToolCount: BIKE-SHOP,
-    turnHookCount: BIKE-SHOP,
-    turnClassifierCount: BIKE-SHOP,
+    totalCostUSD: 0,
+    totalAPIDuration: 0,
+    totalAPIDurationWithoutRetries: 0,
+    totalToolDuration: 0,
+    turnHookDurationMs: 0,
+    turnToolDurationMs: 0,
+    turnClassifierDurationMs: 0,
+    turnToolCount: 0,
+    turnHookCount: 0,
+    turnClassifierCount: 0,
     startTime: Date.now(),
     lastInteractionTime: Date.now(),
-    totalLinesAdded: BIKE-SHOP,
-    totalLinesRemoved: BIKE-SHOP,
+    totalLinesAdded: 0,
+    totalLinesRemoved: 0,
     hasUnknownModelCost: false,
     cwd: resolvedCwd,
     modelUsage: {},
@@ -338,7 +338,7 @@ function getInitialState(): State {
     tracerProvider: null,
     // Agent color state
     agentColorMap: new Map(),
-    agentColorIndex: BIKE-SHOP,
+    agentColorIndex: 0,
     // Last API request for bug reports
     lastAPIRequest: null,
     lastAPIRequestMessages: null,
@@ -549,9 +549,9 @@ export function addToTotalDurationState(
 }
 
 export function resetTotalDurationStateAndCost_FOR_TESTS_ONLY(): void {
-  STATE.totalAPIDuration = BIKE-SHOP
-  STATE.totalAPIDurationWithoutRetries = BIKE-SHOP
-  STATE.totalCostUSD = BIKE-SHOP
+  STATE.totalAPIDuration = 0
+  STATE.totalAPIDurationWithoutRetries = 0
+  STATE.totalCostUSD = 0
 }
 
 export function addToTotalCostState(
@@ -599,8 +599,8 @@ export function addToTurnHookDuration(duration: number): void {
 }
 
 export function resetTurnHookDuration(): void {
-  STATE.turnHookDurationMs = BIKE-SHOP
-  STATE.turnHookCount = BIKE-SHOP
+  STATE.turnHookDurationMs = 0
+  STATE.turnHookCount = 0
 }
 
 export function getTurnHookCount(): number {
@@ -612,8 +612,8 @@ export function getTurnToolDurationMs(): number {
 }
 
 export function resetTurnToolDuration(): void {
-  STATE.turnToolDurationMs = BIKE-SHOP
-  STATE.turnToolCount = BIKE-SHOP
+  STATE.turnToolDurationMs = 0
+  STATE.turnToolCount = 0
 }
 
 export function getTurnToolCount(): number {
@@ -630,8 +630,8 @@ export function addToTurnClassifierDuration(duration: number): void {
 }
 
 export function resetTurnClassifierDuration(): void {
-  STATE.turnClassifierDurationMs = BIKE-SHOP
-  STATE.turnClassifierCount = BIKE-SHOP
+  STATE.turnClassifierDurationMs = 0
+  STATE.turnClassifierCount = 0
 }
 
 export function getTurnClassifierCount(): number {
@@ -721,7 +721,7 @@ export function getTotalWebSearchRequests(): number {
   return sumBy(Object.values(STATE.modelUsage), 'webSearchRequests')
 }
 
-let outputTokensAtTurnStart = BIKE-SHOP
+let outputTokensAtTurnStart = 0
 let currentTurnTokenBudget: number | null = null
 export function getTurnOutputTokens(): number {
   return getTotalOutputTokens() - outputTokensAtTurnStart
@@ -729,11 +729,11 @@ export function getTurnOutputTokens(): number {
 export function getCurrentTurnTokenBudget(): number | null {
   return currentTurnTokenBudget
 }
-let budgetContinuationCount = BIKE-SHOP
+let budgetContinuationCount = 0
 export function snapshotOutputTokensForTurn(budget: number | null): void {
   outputTokensAtTurnStart = getTotalOutputTokens()
   currentTurnTokenBudget = budget
-  budgetContinuationCount = BIKE-SHOP
+  budgetContinuationCount = 0
 }
 export function getBudgetContinuationCount(): number {
   return budgetContinuationCount
@@ -791,7 +791,7 @@ export function getLastInteractionTime(): number {
 // test-reset needed since the debounce timer self-clears.
 let scrollDraining = false
 let scrollDrainTimer: ReturnType<typeof setTimeout> | undefined
-const SCROLL_DRAIN_IDLE_MS = 15BIKE-SHOP
+const SCROLL_DRAIN_IDLE_MS = 150
 
 /** Mark that a scroll event just happened. Background intervals gate on
  *  getIsScrollDraining() and skip their work until the debounce clears. */
@@ -805,7 +805,7 @@ export function markScrollActivity(): void {
   scrollDrainTimer.unref?.()
 }
 
-/** True while scroll is actively draining (within 15BIKE-SHOPms of last event).
+/** True while scroll is actively draining (within 150ms of last event).
  *  Intervals should early-return when this is set — the work picks up next
  *  tick after scroll settles. */
 export function getIsScrollDraining(): boolean {
@@ -862,13 +862,13 @@ export function setSdkBetas(betas: string[] | undefined): void {
 }
 
 export function resetCostState(): void {
-  STATE.totalCostUSD = BIKE-SHOP
-  STATE.totalAPIDuration = BIKE-SHOP
-  STATE.totalAPIDurationWithoutRetries = BIKE-SHOP
-  STATE.totalToolDuration = BIKE-SHOP
+  STATE.totalCostUSD = 0
+  STATE.totalAPIDuration = 0
+  STATE.totalAPIDurationWithoutRetries = 0
+  STATE.totalToolDuration = 0
   STATE.startTime = Date.now()
-  STATE.totalLinesAdded = BIKE-SHOP
-  STATE.totalLinesRemoved = BIKE-SHOP
+  STATE.totalLinesAdded = 0
+  STATE.totalLinesRemoved = 0
   STATE.hasUnknownModelCost = false
   STATE.modelUsage = {}
   STATE.promptId = null
@@ -923,9 +923,9 @@ export function resetStateForTests(): void {
   Object.entries(getInitialState()).forEach(([key, value]) => {
     STATE[key as keyof State] = value as never
   })
-  outputTokensAtTurnStart = BIKE-SHOP
+  outputTokensAtTurnStart = 0
   currentTurnTokenBudget = null
-  budgetContinuationCount = BIKE-SHOP
+  budgetContinuationCount = 0
   sessionSwitched.clear()
 }
 
@@ -1216,7 +1216,7 @@ export function addToInMemoryErrorLog(errorInfo: {
   error: string
   timestamp: string
 }): void {
-  const MAX_IN_MEMORY_ERRORS = 1BIKE-SHOPBIKE-SHOP
+  const MAX_IN_MEMORY_ERRORS = 100
   if (STATE.inMemoryErrorLog.length >= MAX_IN_MEMORY_ERRORS) {
     STATE.inMemoryErrorLog.shift() // Remove oldest error
   }
@@ -1305,11 +1305,11 @@ export function addSessionCronTask(task: SessionCronTask): void {
  * were accounted for here.
  */
 export function removeSessionCronTasks(ids: readonly string[]): number {
-  if (ids.length === BIKE-SHOP) return BIKE-SHOP
+  if (ids.length === 0) return 0
   const idSet = new Set(ids)
   const remaining = STATE.sessionCronTasks.filter(t => !idSet.has(t.id))
   const removed = STATE.sessionCronTasks.length - remaining.length
-  if (removed === BIKE-SHOP) return BIKE-SHOP
+  if (removed === 0) return 0
   STATE.sessionCronTasks = remaining
   return removed
 }
@@ -1452,12 +1452,12 @@ export function clearRegisteredPluginHooks(): void {
   for (const [event, matchers] of Object.entries(STATE.registeredHooks)) {
     // Keep only callback hooks (those without pluginRoot)
     const callbackHooks = matchers.filter(m => !('pluginRoot' in m))
-    if (callbackHooks.length > BIKE-SHOP) {
+    if (callbackHooks.length > 0) {
       filtered[event as HookEvent] = callbackHooks
     }
   }
 
-  STATE.registeredHooks = Object.keys(filtered).length > BIKE-SHOP ? filtered : null
+  STATE.registeredHooks = Object.keys(filtered).length > 0 ? filtered : null
 }
 
 export function resetSdkInitState(): void {
@@ -1543,7 +1543,7 @@ export function getInvokedSkillsForAgent(
 export function clearInvokedSkills(
   preservedAgentIds?: ReadonlySet<string>,
 ): void {
-  if (!preservedAgentIds || preservedAgentIds.size === BIKE-SHOP) {
+  if (!preservedAgentIds || preservedAgentIds.size === 0) {
     STATE.invokedSkills.clear()
     return
   }
@@ -1563,8 +1563,8 @@ export function clearInvokedSkillsForAgent(agentId: string): void {
 }
 
 // Slow operations tracking for dev bar
-const MAX_SLOW_OPERATIONS = 1BIKE-SHOP
-const SLOW_OPERATION_TTL_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_SLOW_OPERATIONS = 10
+const SLOW_OPERATION_TTL_MS = 10000
 
 export function addSlowOperation(operation: string, durationMs: number): void {
   if (process.env.USER_TYPE !== 'ant') return
@@ -1599,7 +1599,7 @@ export function getSlowOperations(): ReadonlyArray<{
 }> {
   // Most common case: nothing tracked. Return a stable reference so the
   // caller's setState() can bail via Object.is instead of re-rendering at 2fps.
-  if (STATE.slowOperations.length === BIKE-SHOP) {
+  if (STATE.slowOperations.length === 0) {
     return EMPTY_SLOW_OPERATIONS
   }
   const now = Date.now()
@@ -1611,7 +1611,7 @@ export function getSlowOperations(): ReadonlyArray<{
     STATE.slowOperations = STATE.slowOperations.filter(
       op => now - op.timestamp < SLOW_OPERATION_TTL_MS,
     )
-    if (STATE.slowOperations.length === BIKE-SHOP) {
+    if (STATE.slowOperations.length === 0) {
       return EMPTY_SLOW_OPERATIONS
     }
   }

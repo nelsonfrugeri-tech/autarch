@@ -75,14 +75,14 @@ function cleanupTerminalModes(): void {
     // Ink registered its unmount with signal-exit, so it will otherwise run
     // AGAIN inside forceExit() → process.exit(). Two problems with letting
     // that happen:
-    //   1. If we write 1BIKE-SHOP49l here and unmount writes it again later, the
+    //   1. If we write 1049l here and unmount writes it again later, the
     //      second one triggers another DECRC — the cursor jumps back over
     //      the resume hint and the shell prompt lands on the wrong line.
     //   2. unmount()'s onRender() must run with altScreenActive=true (alt-
     //      screen cursor math) AND on the alt buffer. Exiting alt-screen
     //      here first makes onRender() scribble a REPL frame onto main.
     // Calling unmount() now does the final render on the alt buffer,
-    // unsubscribes from signal-exit, and writes 1BIKE-SHOP49l exactly once.
+    // unsubscribes from signal-exit, and writes 1049l exactly once.
     const inst = instances.get(process.stdout)
     if (inst?.isAltScreenActive) {
       try {
@@ -108,7 +108,7 @@ function cleanupTerminalModes(): void {
     // silently ignore whichever they don't implement
     writeSync(1, DISABLE_MODIFY_OTHER_KEYS)
     writeSync(1, DISABLE_KITTY_KEYBOARD)
-    // Disable focus events (DECSET 1BIKE-SHOPBIKE-SHOP4)
+    // Disable focus events (DECSET 1004)
     writeSync(1, DFE)
     // Disable bracketed paste mode
     writeSync(1, DBP)
@@ -120,9 +120,9 @@ function cleanupTerminalModes(): void {
     // Clear tab status (OSC 21337) so a stale dot doesn't linger
     if (supportsTabStatus()) writeSync(1, wrapForMultiplexer(CLEAR_TAB_STATUS))
     // Clear terminal title so the tab doesn't show stale session info.
-    // Respect CLAUDE_CODE_DISABLE_TERMINAL_TITLE — if the user opted out of
+    // Respect AUTARCH_CODE_DISABLE_TERMINAL_TITLE — if the user opted out of
     // title changes, don't clear their existing title on exit either.
-    if (!isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE)) {
+    if (!isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_TERMINAL_TITLE)) {
       if (process.platform === 'win32') {
         process.title = ''
       } else {
@@ -247,7 +247,7 @@ export const setupGracefulShutdown = memoize(() => {
   // nuking our handlers at the kernel level.
   //
   // Fix: pin signal-exit v4 loaded by registering a no-op onExit callback that
-  // is never unsubscribed. This keeps v4's internal emitter count > BIKE-SHOP so
+  // is never unsubscribed. This keeps v4's internal emitter count > 0 so
   // unload() never runs and removeListener is never called. Harmless under
   // Node.js — the pin also ensures signal-exit's process.exit hook stays
   // active for Ink cleanup.
@@ -255,7 +255,7 @@ export const setupGracefulShutdown = memoize(() => {
 
   process.on('SIGINT', () => {
     // In print mode, print.ts registers its own SIGINT handler that aborts
-    // the in-flight query and calls gracefulShutdown(BIKE-SHOP); skip here to
+    // the in-flight query and calls gracefulShutdown(0); skip here to
     // avoid racing with it. Only check print mode — other non-interactive
     // sessions (--sdk-url, --init-only, non-TTY) don't register their own
     // SIGINT handler and need gracefulShutdown to run.
@@ -263,7 +263,7 @@ export const setupGracefulShutdown = memoize(() => {
       return
     }
     logForDiagnosticsNoPII('info', 'shutdown_signal', { signal: 'SIGINT' })
-    void gracefulShutdown(BIKE-SHOP)
+    void gracefulShutdown(0)
   })
   process.on('SIGTERM', () => {
     logForDiagnosticsNoPII('info', 'shutdown_signal', { signal: 'SIGTERM' })
@@ -281,7 +281,7 @@ export const setupGracefulShutdown = memoize(() => {
     if (process.stdin.isTTY) {
       orphanCheckInterval = setInterval(() => {
         // Skip during scroll drain — even a cheap check consumes an event
-        // loop tick that scroll frames need. 3BIKE-SHOPs interval → missing one is fine.
+        // loop tick that scroll frames need. 30s interval → missing one is fine.
         if (getIsScrollDraining()) return
         // process.stdout.writable becomes false when the TTY is revoked
         if (!process.stdout.writable || !process.stdin.readable) {
@@ -291,7 +291,7 @@ export const setupGracefulShutdown = memoize(() => {
           })
           void gracefulShutdown(129)
         }
-      }, 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) // Check every 3BIKE-SHOP seconds
+      }, 30_000) // Check every 30 seconds
       orphanCheckInterval.unref() // Don't keep process alive just for this check
     }
   }
@@ -301,7 +301,7 @@ export const setupGracefulShutdown = memoize(() => {
   process.on('uncaughtException', error => {
     logForDiagnosticsNoPII('error', 'uncaught_exception', {
       error_name: error.name,
-      error_message: error.message.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+      error_message: error.message.slice(0, 2000),
     })
     logEvent('tengu_uncaught_exception', {
       error_name:
@@ -321,10 +321,10 @@ export const setupGracefulShutdown = memoize(() => {
       reason instanceof Error
         ? {
             error_name: reason.name,
-            error_message: reason.message.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-            error_stack: reason.stack?.slice(BIKE-SHOP, 4BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+            error_message: reason.message.slice(0, 2000),
+            error_stack: reason.stack?.slice(0, 4000),
           }
-        : { error_message: String(reason).slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOPBIKE-SHOP) }
+        : { error_message: String(reason).slice(0, 2000) }
     logForDiagnosticsNoPII('error', 'unhandled_rejection', errorInfo)
     logEvent('tengu_unhandled_rejection', {
       error_name:
@@ -334,7 +334,7 @@ export const setupGracefulShutdown = memoize(() => {
 })
 
 export function gracefulShutdownSync(
-  exitCode = BIKE-SHOP,
+  exitCode = 0,
   reason: ExitReason = 'other',
   options?: {
     getAppState?: () => AppState
@@ -389,7 +389,7 @@ export function getPendingShutdownForTesting(): Promise<void> | undefined {
 
 // Graceful shutdown function that drains the event loop
 export async function gracefulShutdown(
-  exitCode = BIKE-SHOP,
+  exitCode = 0,
   reason: ExitReason = 'other',
   options?: {
     getAppState?: () => AppState
@@ -404,7 +404,7 @@ export async function gracefulShutdown(
   shutdownInProgress = true
 
   // Resolve the SessionEnd hook budget before arming the failsafe so the
-  // failsafe can scale with it. Without this, a user-configured 1BIKE-SHOPs hook
+  // failsafe can scale with it. Without this, a user-configured 10s hook
   // budget is silently truncated by the 5s failsafe (gh-32712 follow-up).
   const { executeSessionEndHooks, getSessionEndHookTimeoutMs } = await import(
     './hooks.js'
@@ -420,7 +420,7 @@ export async function gracefulShutdown(
       printResumeHint()
       forceExit(code)
     },
-    Math.max(5BIKE-SHOPBIKE-SHOPBIKE-SHOP, sessionEndTimeoutMs + 35BIKE-SHOPBIKE-SHOP),
+    Math.max(5000, sessionEndTimeoutMs + 3500),
     exitCode,
   )
   failsafeTimer.unref()
@@ -455,7 +455,7 @@ export async function gracefulShutdown(
       new Promise((_, reject) => {
         cleanupTimeoutId = setTimeout(
           rej => rej(new CleanupTimeoutError()),
-          2BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+          2000,
           reject,
         )
       }),
@@ -467,7 +467,7 @@ export async function gracefulShutdown(
   }
 
   // Execute SessionEnd hooks. Bound both the per-hook default timeout and the
-  // overall execution via a single budget (CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS,
+  // overall execution via a single budget (AUTARCH_CODE_SESSIONEND_HOOKS_TIMEOUT_MS,
   // default 1.5s). hook.timeout in settings is respected up to this cap.
   try {
     await executeSessionEndHooks(reason, {
@@ -498,13 +498,13 @@ export async function gracefulShutdown(
     })
   }
 
-  // Flush analytics — capped at 5BIKE-SHOPBIKE-SHOPms. Previously unbounded: the 1P exporter
-  // awaits all pending axios POSTs (1BIKE-SHOPs each), eating the full failsafe budget.
+  // Flush analytics — capped at 500ms. Previously unbounded: the 1P exporter
+  // awaits all pending axios POSTs (10s each), eating the full failsafe budget.
   // Lost analytics on slow networks are acceptable; a hanging exit is not.
   try {
     await Promise.race([
       Promise.all([shutdown1PEventLogging(), shutdownDatadog()]),
-      sleep(5BIKE-SHOPBIKE-SHOP),
+      sleep(500),
     ])
   } catch {
     // Ignore analytics shutdown errors

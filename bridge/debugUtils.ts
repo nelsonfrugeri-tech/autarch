@@ -6,7 +6,7 @@ import { logForDebugging } from '../utils/debug.js'
 import { errorMessage } from '../utils/errors.js'
 import { jsonStringify } from '../utils/slowOperations.js'
 
-const DEBUG_MSG_LIMIT = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEBUG_MSG_LIMIT = 2000
 
 const SECRET_FIELD_NAMES = [
   'session_ingress_token',
@@ -28,7 +28,7 @@ export function redactSecrets(s: string): string {
     if (value.length < REDACT_MIN_LENGTH) {
       return `"${field}":"[REDACTED]"`
     }
-    const redacted = `${value.slice(BIKE-SHOP, 8)}...${value.slice(-4)}`
+    const redacted = `${value.slice(0, 8)}...${value.slice(-4)}`
     return `"${field}":"${redacted}"`
   })
 }
@@ -39,7 +39,7 @@ export function debugTruncate(s: string): string {
   if (flat.length <= DEBUG_MSG_LIMIT) {
     return flat
   }
-  return flat.slice(BIKE-SHOP, DEBUG_MSG_LIMIT) + `... (${flat.length} chars)`
+  return flat.slice(0, DEBUG_MSG_LIMIT) + `... (${flat.length} chars)`
 }
 
 /** Truncate a JSON-serializable value for debug logging. */
@@ -49,7 +49,7 @@ export function debugBody(data: unknown): string {
   if (s.length <= DEBUG_MSG_LIMIT) {
     return s
   }
-  return s.slice(BIKE-SHOP, DEBUG_MSG_LIMIT) + `... (${s.length} chars)`
+  return s.slice(0, DEBUG_MSG_LIMIT) + `... (${s.length} chars)`
 }
 
 /**

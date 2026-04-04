@@ -45,7 +45,7 @@ import {
 import { sleep } from './sleep.js'
 import { isInITerm2 } from './swarm/backends/detection.js'
 
-const VALID_WORKTREE_SLUG_SEGMENT = /^[a-zA-ZBIKE-SHOP-9._-]+$/
+const VALID_WORKTREE_SLUG_SEGMENT = /^[a-zA-Z0-9._-]+$/
 const MAX_WORKTREE_SLUG_LENGTH = 64
 
 /**
@@ -193,11 +193,11 @@ type WorktreeCreateResult =
     }
 
 // Env vars to prevent git/SSH from prompting for credentials (which hangs the CLI).
-// GIT_TERMINAL_PROMPT=BIKE-SHOP prevents git from opening /dev/tty for credential prompts.
+// GIT_TERMINAL_PROMPT=0 prevents git from opening /dev/tty for credential prompts.
 // GIT_ASKPASS='' disables askpass GUI programs.
 // stdin: 'ignore' closes stdin so interactive prompts can't block.
 const GIT_NO_PROMPT_ENV = {
-  GIT_TERMINAL_PROMPT: 'BIKE-SHOP',
+  GIT_TERMINAL_PROMPT: '0',
   GIT_ASKPASS: '',
 }
 
@@ -213,7 +213,7 @@ function worktreesDir(repoRoot: string): string {
 //     worktree; `git worktree remove` on the parent deletes children with
 //     uncommitted work.
 // `+` is valid in git branch names and filesystem paths but NOT in the
-// slug-segment allowlist ([a-zA-ZBIKE-SHOP-9._-]), so the mapping is injective.
+// slug-segment allowlist ([a-zA-Z0-9._-]), so the mapping is injective.
 function flattenSlug(slug: string): string {
   return slug.replaceAll('/', '+')
 }
@@ -268,7 +268,7 @@ async function getOrCreateWorktree(
         ['fetch', 'origin', `pull/${options.prNumber}/head`],
         { cwd: repoRoot, stdin: 'ignore', env: fetchEnv },
       )
-    if (prFetchCode !== BIKE-SHOP) {
+    if (prFetchCode !== 0) {
       throw new Error(
         `Failed to fetch PR #${options.prNumber}: ${prFetchStderr.trim() || 'PR may not exist or the repository may not have a remote named "origin"'}`,
       )
@@ -276,7 +276,7 @@ async function getOrCreateWorktree(
     baseBranch = 'FETCH_HEAD'
   } else {
     // If origin/<branch> already exists locally, skip fetch. In large repos
-    // (21BIKE-SHOPk files, 16M objects) fetch burns ~6-8s on a local commit-graph
+    // (210k files, 16M objects) fetch burns ~6-8s on a local commit-graph
     // scan before even hitting the network. A slightly stale base is fine —
     // the user can pull in the worktree if they want latest.
     // resolveRef reads the loose/packed ref directly; when it succeeds we
@@ -298,7 +298,7 @@ async function getOrCreateWorktree(
         ['fetch', 'origin', defaultBranch],
         { cwd: repoRoot, stdin: 'ignore', env: fetchEnv },
       )
-      baseBranch = fetchCode === BIKE-SHOP ? originRef : 'HEAD'
+      baseBranch = fetchCode === 0 ? originRef : 'HEAD'
     }
   }
 
@@ -310,7 +310,7 @@ async function getOrCreateWorktree(
       ['rev-parse', baseBranch],
       { cwd: repoRoot },
     )
-    if (shaCode !== BIKE-SHOP) {
+    if (shaCode !== 0) {
       throw new Error(
         `Failed to resolve base branch "${baseBranch}": git rev-parse failed`,
       )
@@ -329,7 +329,7 @@ async function getOrCreateWorktree(
 
   const { code: createCode, stderr: createStderr } =
     await execFileNoThrowWithCwd(gitExe(), addArgs, { cwd: repoRoot })
-  if (createCode !== BIKE-SHOP) {
+  if (createCode !== 0) {
     throw new Error(`Failed to create worktree: ${createStderr}`)
   }
 
@@ -352,7 +352,7 @@ async function getOrCreateWorktree(
         ['sparse-checkout', 'set', '--cone', '--', ...sparsePaths],
         { cwd: worktreePath },
       )
-    if (sparseCode !== BIKE-SHOP) {
+    if (sparseCode !== 0) {
       await tearDown(`Failed to configure sparse-checkout: ${sparseErr}`)
     }
     const { code: coCode, stderr: coErr } = await execFileNoThrowWithCwd(
@@ -360,7 +360,7 @@ async function getOrCreateWorktree(
       ['checkout', 'HEAD'],
       { cwd: worktreePath },
     )
-    if (coCode !== BIKE-SHOP) {
+    if (coCode !== 0) {
       await tearDown(`Failed to checkout sparse worktree: ${coErr}`)
     }
   }
@@ -402,20 +402,20 @@ export async function copyWorktreeIncludeFiles(
   const patterns = includeContent
     .split(/\r?\n/)
     .map(line => line.trim())
-    .filter(line => line.length > BIKE-SHOP && !line.startsWith('#'))
-  if (patterns.length === BIKE-SHOP) {
+    .filter(line => line.length > 0 && !line.startsWith('#'))
+  if (patterns.length === 0) {
     return []
   }
 
   // Single pass with --directory: collapses fully-gitignored dirs (node_modules/,
   // .turbo/, etc.) into single entries instead of listing every file inside.
-  // In a large repo this cuts ~5BIKE-SHOPBIKE-SHOPk entries/~7s down to ~hundreds of entries/~1BIKE-SHOPBIKE-SHOPms.
+  // In a large repo this cuts ~500k entries/~7s down to ~hundreds of entries/~100ms.
   const gitignored = await execFileNoThrowWithCwd(
     gitExe(),
     ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'],
     { cwd: repoRoot },
   )
-  if (gitignored.code !== BIKE-SHOP || !gitignored.stdout.trim()) {
+  if (gitignored.code !== 0 || !gitignored.stdout.trim()) {
     return []
   }
 
@@ -445,18 +445,18 @@ export async function copyWorktreeIncludeFiles(
         // Anchored glob: dir falls under the pattern's literal (non-glob) prefix
         // e.g. `config/**/*.key` has literal prefix `config/` → expand `config/secrets/`
         const globIdx = normalized.search(/[*?[]/)
-        if (globIdx > BIKE-SHOP) {
-          const literalPrefix = normalized.slice(BIKE-SHOP, globIdx)
+        if (globIdx > 0) {
+          const literalPrefix = normalized.slice(0, globIdx)
           if (dir.startsWith(literalPrefix)) return true
         }
         return false
       })
     )
       return true
-    if (matcher.ignores(dir.slice(BIKE-SHOP, -1))) return true
+    if (matcher.ignores(dir.slice(0, -1))) return true
     return false
   })
-  if (dirsToExpand.length > BIKE-SHOP) {
+  if (dirsToExpand.length > 0) {
     const expanded = await execFileNoThrowWithCwd(
       gitExe(),
       [
@@ -469,7 +469,7 @@ export async function copyWorktreeIncludeFiles(
       ],
       { cwd: repoRoot },
     )
-    if (expanded.code === BIKE-SHOP && expanded.stdout.trim()) {
+    if (expanded.code === 0 && expanded.stdout.trim()) {
       for (const f of expanded.stdout.trim().split('\n').filter(Boolean)) {
         if (matcher.ignores(f)) {
           files.push(f)
@@ -494,7 +494,7 @@ export async function copyWorktreeIncludeFiles(
     }
   }
 
-  if (copied.length > BIKE-SHOP) {
+  if (copied.length > 0) {
     logForDebugging(
       `Copied ${copied.length} files from .worktreeinclude: ${copied.join(', ')}`,
     )
@@ -565,7 +565,7 @@ async function performPostCreationSetup(
           ['config', 'core.hooksPath', hooksPath],
           { cwd: worktreePath },
         )
-      if (configCode === BIKE-SHOP) {
+      if (configCode === 0) {
         logForDebugging(
           `Configured worktree to use hooks from main repository: ${hooksPath}`,
         )
@@ -580,7 +580,7 @@ async function performPostCreationSetup(
   // Symlink directories to avoid disk bloat (opt-in via settings)
   const settings = getInitialSettings()
   const dirsToSymlink = settings.worktree?.symlinkDirectories ?? []
-  if (dirsToSymlink.length > BIKE-SHOP) {
+  if (dirsToSymlink.length > 0) {
     await symlinkDirectories(repoRoot, worktreePath, dirsToSymlink)
   }
 
@@ -638,13 +638,13 @@ export function parsePRReference(input: string): number | null {
     /^https?:\/\/[^/]+\/[^/]+\/[^/]+\/pull\/(\d+)\/?(?:[?#].*)?$/i,
   )
   if (urlMatch?.[1]) {
-    return parseInt(urlMatch[1], 1BIKE-SHOP)
+    return parseInt(urlMatch[1], 10)
   }
 
   // #N format
   const hashMatch = input.match(/^#(\d+)$/)
   if (hashMatch?.[1]) {
-    return parseInt(hashMatch[1], 1BIKE-SHOP)
+    return parseInt(hashMatch[1], 10)
   }
 
   return null
@@ -652,7 +652,7 @@ export function parsePRReference(input: string): number | null {
 
 export async function isTmuxAvailable(): Promise<boolean> {
   const { code } = await execFileNoThrow('tmux', ['-V'])
-  return code === BIKE-SHOP
+  return code === 0
 }
 
 export function getTmuxInstallInstructions(): string {
@@ -683,7 +683,7 @@ export async function createTmuxSessionForWorktree(
     worktreePath,
   ])
 
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     return { created: false, error: stderr }
   }
 
@@ -696,7 +696,7 @@ export async function killTmuxSession(sessionName: string): Promise<boolean> {
     '-t',
     sessionName,
   ])
-  return code === BIKE-SHOP
+  return code === 0
 }
 
 export async function createWorktreeForSession(
@@ -764,7 +764,7 @@ export async function createWorktreeForSession(
       tmuxSessionName,
       creationDurationMs,
       usedSparsePaths:
-        (getInitialSettings().worktree?.sparsePaths?.length ?? BIKE-SHOP) > BIKE-SHOP,
+        (getInitialSettings().worktree?.sparsePaths?.length ?? 0) > 0,
     }
   }
 
@@ -845,7 +845,7 @@ export async function cleanupWorktree(): Promise<void> {
           { cwd: originalCwd },
         )
 
-      if (removeCode !== BIKE-SHOP) {
+      if (removeCode !== 0) {
         logForDebugging(`Failed to remove linked worktree: ${removeError}`, {
           level: 'error',
         })
@@ -866,7 +866,7 @@ export async function cleanupWorktree(): Promise<void> {
     // Delete the temporary worktree branch (git-based only)
     if (!hookBased && worktreeBranch) {
       // Wait a bit to ensure git has released all locks
-      await sleep(1BIKE-SHOPBIKE-SHOP)
+      await sleep(100)
 
       const { code: deleteBranchCode, stderr: deleteBranchError } =
         await execFileNoThrowWithCwd(
@@ -875,7 +875,7 @@ export async function cleanupWorktree(): Promise<void> {
           { cwd: originalCwd },
         )
 
-      if (deleteBranchCode !== BIKE-SHOP) {
+      if (deleteBranchCode !== 0) {
         logForDebugging(
           `Could not delete worktree branch: ${deleteBranchError}`,
           { level: 'error' },
@@ -942,7 +942,7 @@ export async function createAgentWorktree(slug: string): Promise<{
   } else {
     // Bump mtime so the periodic stale-worktree cleanup doesn't consider this
     // worktree stale — the fast-resume path is read-only and leaves the original
-    // creation-time mtime intact, which can be past the 3BIKE-SHOP-day cutoff.
+    // creation-time mtime intact, which can be past the 30-day cutoff.
     const now = new Date()
     await utimes(worktreePath, now, now)
     logForDebugging(`Resuming existing agent worktree at: ${worktreePath}`)
@@ -992,7 +992,7 @@ export async function removeAgentWorktree(
       { cwd: gitRoot },
     )
 
-  if (removeCode !== BIKE-SHOP) {
+  if (removeCode !== 0) {
     logForDebugging(`Failed to remove agent worktree: ${removeError}`, {
       level: 'error',
     })
@@ -1010,7 +1010,7 @@ export async function removeAgentWorktree(
       cwd: gitRoot,
     })
 
-  if (deleteBranchCode !== BIKE-SHOP) {
+  if (deleteBranchCode !== 0) {
     logForDebugging(
       `Could not delete agent worktree branch: ${deleteBranchError}`,
       { level: 'error' },
@@ -1021,23 +1021,23 @@ export async function removeAgentWorktree(
 
 /**
  * Slug patterns for throwaway worktrees created by AgentTool (`agent-a<7hex>`,
- * from earlyAgentId.slice(BIKE-SHOP,8)), WorkflowTool (`wf_<runId>-<idx>` where runId
- * is randomUUID().slice(BIKE-SHOP,12) = 8 hex + `-` + 3 hex), and bridgeMain
+ * from earlyAgentId.slice(0,8)), WorkflowTool (`wf_<runId>-<idx>` where runId
+ * is randomUUID().slice(0,12) = 8 hex + `-` + 3 hex), and bridgeMain
  * (`bridge-<safeFilenameId>`). These leak when the parent process is killed
  * (Ctrl+C, ESC, crash) before their in-process cleanup runs. Exact-shape
  * patterns avoid sweeping user-named EnterWorktree slugs like `wf-myfeature`.
  */
 const EPHEMERAL_WORKTREE_PATTERNS = [
-  /^agent-a[BIKE-SHOP-9a-f]{7}$/,
-  /^wf_[BIKE-SHOP-9a-f]{8}-[BIKE-SHOP-9a-f]{3}-\d+$/,
+  /^agent-a[0-9a-f]{7}$/,
+  /^wf_[0-9a-f]{8}-[0-9a-f]{3}-\d+$/,
   // Legacy wf-<idx> slugs from before workflowRunId disambiguation — kept so
-  // the 3BIKE-SHOP-day sweep still cleans up worktrees leaked by older builds.
+  // the 30-day sweep still cleans up worktrees leaked by older builds.
   /^wf-\d+$/,
   // Real bridge slugs are `bridge-${safeFilenameId(sessionId)}`.
-  /^bridge-[A-Za-zBIKE-SHOP-9_]+(-[A-Za-zBIKE-SHOP-9_]+)*$/,
+  /^bridge-[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*$/,
   // Template job worktrees: job-<templateName>-<8hex>. Prefix distinguishes
   // from user-named EnterWorktree slugs that happen to end in 8 hex.
-  /^job-[a-zA-ZBIKE-SHOP-9._-]{1,55}-[BIKE-SHOP-9a-f]{8}$/,
+  /^job-[a-zA-Z0-9._-]{1,55}-[0-9a-f]{8}$/,
 ]
 
 /**
@@ -1047,8 +1047,8 @@ const EPHEMERAL_WORKTREE_PATTERNS = [
  * - Only touches slugs matching ephemeral patterns (never user-named worktrees)
  * - Skips the current session's worktree
  * - Fail-closed: skips if git status fails or shows tracked changes
- *   (-uno: untracked files in a 3BIKE-SHOP-day-old crashed agent worktree are build
- *   artifacts; skipping the untracked scan is 5-1BIKE-SHOP× faster on large repos)
+ *   (-uno: untracked files in a 30-day-old crashed agent worktree are build
+ *   artifacts; skipping the untracked scan is 5-10× faster on large repos)
  * - Fail-closed: skips if any commits aren't reachable from a remote
  *
  * `git worktree remove --force` handles both the directory and git's internal
@@ -1060,7 +1060,7 @@ export async function cleanupStaleAgentWorktrees(
 ): Promise<number> {
   const gitRoot = findCanonicalGitRoot(getCwd())
   if (!gitRoot) {
-    return BIKE-SHOP
+    return 0
   }
 
   const dir = worktreesDir(gitRoot)
@@ -1068,12 +1068,12 @@ export async function cleanupStaleAgentWorktrees(
   try {
     entries = await readdir(dir)
   } catch {
-    return BIKE-SHOP
+    return 0
   }
 
   const cutoffMs = cutoffDate.getTime()
   const currentPath = currentWorktreeSession?.worktreePath
-  let removed = BIKE-SHOP
+  let removed = 0
 
   for (const slug of entries) {
     if (!EPHEMERAL_WORKTREE_PATTERNS.some(p => p.test(slug))) {
@@ -1110,10 +1110,10 @@ export async function cleanupStaleAgentWorktrees(
         { cwd: worktreePath },
       ),
     ])
-    if (status.code !== BIKE-SHOP || status.stdout.trim().length > BIKE-SHOP) {
+    if (status.code !== 0 || status.stdout.trim().length > 0) {
       continue
     }
-    if (unpushed.code !== BIKE-SHOP || unpushed.stdout.trim().length > BIKE-SHOP) {
+    if (unpushed.code !== 0 || unpushed.stdout.trim().length > 0) {
       continue
     }
 
@@ -1124,7 +1124,7 @@ export async function cleanupStaleAgentWorktrees(
     }
   }
 
-  if (removed > BIKE-SHOP) {
+  if (removed > 0) {
     await execFileNoThrowWithCwd(gitExe(), ['worktree', 'prune'], {
       cwd: gitRoot,
     })
@@ -1149,10 +1149,10 @@ export async function hasWorktreeChanges(
     await execFileNoThrowWithCwd(gitExe(), ['status', '--porcelain'], {
       cwd: worktreePath,
     })
-  if (statusCode !== BIKE-SHOP) {
+  if (statusCode !== 0) {
     return true
   }
-  if (statusOutput.trim().length > BIKE-SHOP) {
+  if (statusOutput.trim().length > 0) {
     return true
   }
 
@@ -1162,10 +1162,10 @@ export async function hasWorktreeChanges(
       ['rev-list', '--count', `${headCommit}..HEAD`],
       { cwd: worktreePath },
     )
-  if (revListCode !== BIKE-SHOP) {
+  if (revListCode !== 0) {
     return true
   }
-  if (parseInt(revListOutput.trim(), 1BIKE-SHOP) > BIKE-SHOP) {
+  if (parseInt(revListOutput.trim(), 10) > 0) {
     return true
   }
 
@@ -1191,7 +1191,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
 
   // Check if tmux is available
   const tmuxCheck = spawnSync('tmux', ['-V'], { encoding: 'utf-8' })
-  if (tmuxCheck.status !== BIKE-SHOP) {
+  if (tmuxCheck.status !== 0) {
     const installHint =
       process.platform === 'darwin'
         ? 'Install tmux with: brew install tmux'
@@ -1205,7 +1205,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
   // Parse worktree name and tmux mode from args
   let worktreeName: string | undefined
   let forceClassicTmux = false
-  for (let i = BIKE-SHOP; i < args.length; i++) {
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (!arg) continue
     if (arg === '-w' || arg === '--worktree') {
@@ -1311,7 +1311,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
 
   // Build new args without --tmux and --worktree (we're already in the worktree)
   const newArgs: string[] = []
-  for (let i = BIKE-SHOP; i < args.length; i++) {
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (!arg) continue
     if (arg === '--tmux' || arg === '--tmux=classic') continue
@@ -1332,7 +1332,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
   const prefixResult = spawnSync('tmux', ['show-options', '-g', 'prefix'], {
     encoding: 'utf-8',
   })
-  if (prefixResult.status === BIKE-SHOP && prefixResult.stdout) {
+  if (prefixResult.status === 0 && prefixResult.stdout) {
     const match = prefixResult.stdout.match(/prefix\s+(\S+)/)
     if (match?.[1]) {
       tmuxPrefix = match[1]
@@ -1357,9 +1357,9 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
   // Set env vars for the inner Autarch to display tmux info in welcome message
   const tmuxEnv = {
     ...process.env,
-    CLAUDE_CODE_TMUX_SESSION: tmuxSessionName,
-    CLAUDE_CODE_TMUX_PREFIX: tmuxPrefix,
-    CLAUDE_CODE_TMUX_PREFIX_CONFLICTS: prefixConflicts ? '1' : '',
+    AUTARCH_CODE_TMUX_SESSION: tmuxSessionName,
+    AUTARCH_CODE_TMUX_PREFIX: tmuxPrefix,
+    AUTARCH_CODE_TMUX_PREFIX_CONFLICTS: prefixConflicts ? '1' : '',
   }
 
   // Check if session already exists
@@ -1368,7 +1368,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
     ['has-session', '-t', tmuxSessionName],
     { encoding: 'utf-8' },
   )
-  const sessionExists = hasSessionResult.status === BIKE-SHOP
+  const sessionExists = hasSessionResult.status === 0
 
   // Check if we're already inside a tmux session
   const isAlreadyInTmux = Boolean(process.env.TMUX)
@@ -1438,7 +1438,7 @@ export async function execIntoTmuxWorktree(args: string[]): Promise<{
     })
 
     // Select the first pane (Autarch)
-    spawnSync('tmux', ['select-pane', '-t', `${tmuxSessionName}:BIKE-SHOP.BIKE-SHOP`], {
+    spawnSync('tmux', ['select-pane', '-t', `${tmuxSessionName}:0.0`], {
       cwd: worktreeDir,
     })
 

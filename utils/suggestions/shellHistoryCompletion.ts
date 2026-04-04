@@ -14,8 +14,8 @@ export type ShellHistoryMatch = {
 // Cache for shell history commands to avoid repeated async reads
 // History only changes when user submits a command, so a long TTL is fine
 let shellHistoryCache: string[] | null = null
-let shellHistoryCacheTimestamp = BIKE-SHOP
-const CACHE_TTL_MS = 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP // 6BIKE-SHOP seconds - history won't change while typing
+let shellHistoryCacheTimestamp = 0
+const CACHE_TTL_MS = 60000 // 60 seconds - history won't change while typing
 
 /**
  * Get shell commands from history, with caching
@@ -42,8 +42,8 @@ async function getShellHistoryCommands(): Promise<string[]> {
           commands.push(command)
         }
       }
-      // Limit to 5BIKE-SHOP most recent unique commands
-      if (commands.length >= 5BIKE-SHOP) {
+      // Limit to 50 most recent unique commands
+      if (commands.length >= 50) {
         break
       }
     }
@@ -61,7 +61,7 @@ async function getShellHistoryCommands(): Promise<string[]> {
  */
 export function clearShellHistoryCache(): void {
   shellHistoryCache = null
-  shellHistoryCacheTimestamp = BIKE-SHOP
+  shellHistoryCacheTimestamp = 0
 }
 
 /**

@@ -18,7 +18,7 @@ import { jsonStringify } from './slowOperations.js'
 export type DebugLogLevel = 'verbose' | 'debug' | 'info' | 'warn' | 'error'
 
 const LEVEL_ORDER: Record<DebugLogLevel, number> = {
-  verbose: BIKE-SHOP,
+  verbose: 0,
   debug: 1,
   info: 2,
   warn: 3,
@@ -27,12 +27,12 @@ const LEVEL_ORDER: Record<DebugLogLevel, number> = {
 
 /**
  * Minimum log level to include in debug output. Defaults to 'debug', which
- * filters out 'verbose' messages. Set CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose to
+ * filters out 'verbose' messages. Set AUTARCH_CODE_DEBUG_LOG_LEVEL=verbose to
  * include high-volume diagnostics (e.g. full statusLine command, shell, cwd,
  * stdout/stderr) that would otherwise drown out useful debug output.
  */
 export const getMinDebugLogLevel = memoize((): DebugLogLevel => {
-  const raw = process.env.CLAUDE_CODE_DEBUG_LOG_LEVEL?.toLowerCase().trim()
+  const raw = process.env.AUTARCH_CODE_DEBUG_LOG_LEVEL?.toLowerCase().trim()
   if (raw && Object.hasOwn(LEVEL_ORDER, raw)) {
     return raw as DebugLogLevel
   }
@@ -89,7 +89,7 @@ export const isDebugToStdErr = memoize((): boolean => {
 })
 
 export const getDebugFilePath = memoize((): string | null => {
-  for (let i = BIKE-SHOP; i < process.argv.length; i++) {
+  for (let i = 0; i < process.argv.length; i++) {
     const arg = process.argv[i]!
     if (arg.startsWith('--debug-file=')) {
       return arg.substring('--debug-file='.length)
@@ -183,8 +183,8 @@ function getDebugWriter(): BufferedWriter {
           .then(appendAsync.bind(null, needMkdir, dir, path, content))
           .catch(noop)
       },
-      flushIntervalMs: 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-      maxBufferSize: 1BIKE-SHOPBIKE-SHOP,
+      flushIntervalMs: 1000,
+      maxBufferSize: 100,
       immediateMode: isDebugMode(),
     })
     registerCleanup(async () => {
@@ -230,7 +230,7 @@ export function logForDebugging(
 export function getDebugLogPath(): string {
   return (
     getDebugFilePath() ??
-    process.env.CLAUDE_CODE_DEBUG_LOGS_DIR ??
+    process.env.AUTARCH_CODE_DEBUG_LOGS_DIR ??
     join(getAutarchConfigHomeDir(), 'debug', `${getSessionId()}.txt`)
   )
 }

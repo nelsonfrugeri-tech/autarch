@@ -32,7 +32,7 @@ const TMUX_SESSION = 'panel'
 export function getTerminalPanelSocket(): string {
   // Use first 8 chars of session UUID for uniqueness while keeping name short
   const sessionId = getSessionId()
-  return `autarch-panel-${sessionId.slice(BIKE-SHOP, 8)}`
+  return `autarch-panel-${sessionId.slice(0, 8)}`
 }
 
 let instance: TerminalPanel | undefined
@@ -62,7 +62,7 @@ class TerminalPanel {
   private checkTmux(): boolean {
     if (this.hasTmux !== undefined) return this.hasTmux
     const result = spawnSync('tmux', ['-V'], { encoding: 'utf-8' })
-    this.hasTmux = result.status === BIKE-SHOP
+    this.hasTmux = result.status === 0
     if (!this.hasTmux) {
       logForDebugging(
         'Terminal panel: tmux not found, falling back to non-persistent shell',
@@ -77,7 +77,7 @@ class TerminalPanel {
       ['-L', getTerminalPanelSocket(), 'has-session', '-t', TMUX_SESSION],
       { encoding: 'utf-8' },
     )
-    return result.status === BIKE-SHOP
+    return result.status === 0
   }
 
   private createSession(): boolean {
@@ -102,7 +102,7 @@ class TerminalPanel {
       { encoding: 'utf-8' },
     )
 
-    if (result.status !== BIKE-SHOP) {
+    if (result.status !== 0) {
       logForDebugging(
         `Terminal panel: failed to create tmux session: ${result.stderr}`,
       )

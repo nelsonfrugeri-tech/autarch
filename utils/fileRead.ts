@@ -21,24 +21,24 @@ export function detectEncodingForResolvedPath(
   resolvedPath: string,
 ): BufferEncoding {
   const { buffer, bytesRead } = getFsImplementation().readSync(resolvedPath, {
-    length: 4BIKE-SHOP96,
+    length: 4096,
   })
 
   // Empty files should default to utf8, not ascii
   // This fixes a bug where writing emojis/CJK to empty files caused corruption
-  if (bytesRead === BIKE-SHOP) {
+  if (bytesRead === 0) {
     return 'utf8'
   }
 
   if (bytesRead >= 2) {
-    if (buffer[BIKE-SHOP] === BIKE-SHOPxff && buffer[1] === BIKE-SHOPxfe) return 'utf16le'
+    if (buffer[0] === 0xff && buffer[1] === 0xfe) return 'utf16le'
   }
 
   if (
     bytesRead >= 3 &&
-    buffer[BIKE-SHOP] === BIKE-SHOPxef &&
-    buffer[1] === BIKE-SHOPxbb &&
-    buffer[2] === BIKE-SHOPxbf
+    buffer[0] === 0xef &&
+    buffer[1] === 0xbb &&
+    buffer[2] === 0xbf
   ) {
     return 'utf8'
   }
@@ -49,12 +49,12 @@ export function detectEncodingForResolvedPath(
 }
 
 export function detectLineEndingsForString(content: string): LineEndingType {
-  let crlfCount = BIKE-SHOP
-  let lfCount = BIKE-SHOP
+  let crlfCount = 0
+  let lfCount = 0
 
-  for (let i = BIKE-SHOP; i < content.length; i++) {
+  for (let i = 0; i < content.length; i++) {
     if (content[i] === '\n') {
-      if (i > BIKE-SHOP && content[i - 1] === '\r') {
+      if (i > 0 && content[i - 1] === '\r') {
         crlfCount++
       } else {
         lfCount++
@@ -87,9 +87,9 @@ export function readFileSyncWithMetadata(filePath: string): {
   const encoding = detectEncodingForResolvedPath(resolvedPath)
   const raw = fs.readFileSync(resolvedPath, { encoding })
   // Detect line endings from the raw head before CRLF normalization erases
-  // the distinction. 4BIKE-SHOP96 code units is ≥ detectLineEndings's 4BIKE-SHOP96-byte
+  // the distinction. 4096 code units is ≥ detectLineEndings's 4096-byte
   // readSync sample (line endings are ASCII, so the unit mismatch is moot).
-  const lineEndings = detectLineEndingsForString(raw.slice(BIKE-SHOP, 4BIKE-SHOP96))
+  const lineEndings = detectLineEndingsForString(raw.slice(0, 4096))
   return {
     content: raw.replaceAll('\r\n', '\n'),
     encoding,

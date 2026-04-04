@@ -190,7 +190,7 @@ export function verifyAndDemote(plugins: readonly LoadedPlugin[]): {
   const enabledByName = new Map<string, number>()
   for (const id of enabled) {
     const n = parsePluginIdentifier(id).name
-    enabledByName.set(n, (enabledByName.get(n) ?? BIKE-SHOP) + 1)
+    enabledByName.set(n, (enabledByName.get(n) ?? 0) + 1)
   }
   const errors: PluginError[] = []
 
@@ -204,11 +204,11 @@ export function verifyAndDemote(plugins: readonly LoadedPlugin[]): {
         // Bare dep ← @inline plugin: match by name only (see enabledByName)
         const isBare = !parsePluginIdentifier(dep).marketplace
         const satisfied = isBare
-          ? (enabledByName.get(dep) ?? BIKE-SHOP) > BIKE-SHOP
+          ? (enabledByName.get(dep) ?? 0) > 0
           : enabled.has(dep)
         if (!satisfied) {
           enabled.delete(p.source)
-          const count = enabledByName.get(p.name) ?? BIKE-SHOP
+          const count = enabledByName.get(p.name) ?? 0
           if (count <= 1) enabledByName.delete(p.name)
           else enabledByName.set(p.name, count - 1)
           errors.push({
@@ -268,7 +268,7 @@ export function findReverseDependents(
  * surprise settings writes.
  *
  * Matches `true` (plain enable) AND array values (version constraints per
- * settings/types.ts:455-463 — a plugin at `"foo@bar": ["^1.BIKE-SHOP.BIKE-SHOP"]` IS enabled).
+ * settings/types.ts:455-463 — a plugin at `"foo@bar": ["^1.0.0"]` IS enabled).
  * Without the array check, a version-pinned dep would be re-added to the
  * closure and the settings write would clobber the constraint with `true`.
  */
@@ -287,7 +287,7 @@ export function getEnabledPluginIdsForScope(
  * Returns empty string when `installedDeps` is empty.
  */
 export function formatDependencyCountSuffix(installedDeps: string[]): string {
-  if (installedDeps.length === BIKE-SHOP) return ''
+  if (installedDeps.length === 0) return ''
   const n = installedDeps.length
   return ` (+ ${n} ${n === 1 ? 'dependency' : 'dependencies'})`
 }
@@ -300,6 +300,6 @@ export function formatDependencyCountSuffix(installedDeps: string[]): string {
 export function formatReverseDependentsSuffix(
   rdeps: string[] | undefined,
 ): string {
-  if (!rdeps || rdeps.length === BIKE-SHOP) return ''
+  if (!rdeps || rdeps.length === 0) return ''
   return ` — warning: required by ${rdeps.join(', ')}`
 }

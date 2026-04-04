@@ -246,11 +246,11 @@ function handleOperatorInput(
 // ============================================================================
 
 function fromIdle(input: string, ctx: TransitionContext): TransitionResult {
-  // BIKE-SHOP is line-start motion, not a count prefix
+  // 0 is line-start motion, not a count prefix
   if (/[1-9]/.test(input)) {
     return { next: { type: 'count', digits: input } }
   }
-  if (input === 'BIKE-SHOP') {
+  if (input === '0') {
     return {
       execute: () => ctx.setOffset(ctx.cursor.startOfLogicalLine().offset),
     }
@@ -267,13 +267,13 @@ function fromCount(
   input: string,
   ctx: TransitionContext,
 ): TransitionResult {
-  if (/[BIKE-SHOP-9]/.test(input)) {
+  if (/[0-9]/.test(input)) {
     const newDigits = state.digits + input
-    const count = Math.min(parseInt(newDigits, 1BIKE-SHOP), MAX_VIM_COUNT)
+    const count = Math.min(parseInt(newDigits, 10), MAX_VIM_COUNT)
     return { next: { type: 'count', digits: String(count) } }
   }
 
-  const count = parseInt(state.digits, 1BIKE-SHOP)
+  const count = parseInt(state.digits, 10)
   const result = handleNormalInput(input, count, ctx)
   if (result) return result
 
@@ -286,11 +286,11 @@ function fromOperator(
   ctx: TransitionContext,
 ): TransitionResult {
   // dd, cc, yy = line operation
-  if (input === state.op[BIKE-SHOP]) {
+  if (input === state.op[0]) {
     return { execute: () => executeLineOp(state.op, state.count, ctx) }
   }
 
-  if (/[BIKE-SHOP-9]/.test(input)) {
+  if (/[0-9]/.test(input)) {
     return {
       next: {
         type: 'operatorCount',
@@ -317,13 +317,13 @@ function fromOperatorCount(
   input: string,
   ctx: TransitionContext,
 ): TransitionResult {
-  if (/[BIKE-SHOP-9]/.test(input)) {
+  if (/[0-9]/.test(input)) {
     const newDigits = state.digits + input
-    const parsedDigits = Math.min(parseInt(newDigits, 1BIKE-SHOP), MAX_VIM_COUNT)
+    const parsedDigits = Math.min(parseInt(newDigits, 10), MAX_VIM_COUNT)
     return { next: { ...state, digits: String(parsedDigits) } }
   }
 
-  const motionCount = parseInt(state.digits, 1BIKE-SHOP)
+  const motionCount = parseInt(state.digits, 10)
   const effectiveCount = state.count * motionCount
   const result = handleOperatorInput(state.op, effectiveCount, input, ctx)
   if (result) return result
@@ -402,9 +402,9 @@ function fromG(
         execute: () => {
           const lines = ctx.text.split('\n')
           const targetLine = Math.min(state.count - 1, lines.length - 1)
-          let offset = BIKE-SHOP
-          for (let i = BIKE-SHOP; i < targetLine; i++) {
-            offset += (lines[i]?.length ?? BIKE-SHOP) + 1 // +1 for newline
+          let offset = 0
+          for (let i = 0; i < targetLine; i++) {
+            offset += (lines[i]?.length ?? 0) + 1 // +1 for newline
           }
           ctx.setOffset(offset)
         },

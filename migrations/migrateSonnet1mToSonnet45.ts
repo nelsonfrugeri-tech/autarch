@@ -9,7 +9,7 @@ import {
 } from '../utils/settings/settings.js'
 
 /**
- * Migrate users who had "sonnet[1m]" saved to the explicit "sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929[1m]".
+ * Migrate users who had "sonnet[1m]" saved to the explicit "sonnet-4-5-20250929[1m]".
  *
  * The "sonnet" alias now resolves to Sonnet 4.6, so users who previously set
  * "sonnet[1m]" (targeting Sonnet 4.5 with 1M context) need to be pinned to the
@@ -31,14 +31,14 @@ export function migrateSonnet1mToSonnet45(): void {
   const model = getSettingsForSource('userSettings')?.model
   if (model === 'sonnet[1m]') {
     updateSettingsForSource('userSettings', {
-      model: 'sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929[1m]',
+      model: 'sonnet-4-5-20250929[1m]',
     })
   }
 
   // Also migrate the in-memory override if already set
   const override = getMainLoopModelOverride()
   if (override === 'sonnet[1m]') {
-    setMainLoopModelOverride('sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929[1m]')
+    setMainLoopModelOverride('sonnet-4-5-20250929[1m]')
   }
 
   saveGlobalConfig(current => ({

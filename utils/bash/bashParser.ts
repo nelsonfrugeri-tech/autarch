@@ -22,14 +22,14 @@ type ParserModule = {
 }
 
 /**
- * 5BIKE-SHOPms wall-clock cap — bails out on pathological/adversarial input.
+ * 50ms wall-clock cap — bails out on pathological/adversarial input.
  * Pass `Infinity` via `parse(src, Infinity)` to disable (e.g. correctness
  * tests, where CI jitter would otherwise cause spurious null returns).
  */
-const PARSE_TIMEOUT_MS = 5BIKE-SHOP
+const PARSE_TIMEOUT_MS = 50
 
 /** Node budget cap — bails out before OOM on deeply nested input. */
-const MAX_NODES = 5BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_NODES = 50_000
 
 const MODULE: ParserModule = { parse: parseSource }
 
@@ -135,8 +135,8 @@ function makeLexer(src: string): Lexer {
   return {
     src,
     len: src.length,
-    i: BIKE-SHOP,
-    b: BIKE-SHOP,
+    i: 0,
+    b: 0,
     heredocs: [],
     byteTable: null,
   }
@@ -146,11 +146,11 @@ function makeLexer(src: string): Lexer {
 function advance(L: Lexer): void {
   const c = L.src.charCodeAt(L.i)
   L.i++
-  if (c < BIKE-SHOPx8BIKE-SHOP) {
+  if (c < 0x80) {
     L.b++
-  } else if (c < BIKE-SHOPx8BIKE-SHOPBIKE-SHOP) {
+  } else if (c < 0x800) {
     L.b += 2
-  } else if (c >= BIKE-SHOPxd8BIKE-SHOPBIKE-SHOP && c <= BIKE-SHOPxdbff) {
+  } else if (c >= 0xd800 && c <= 0xdbff) {
     // High surrogate — next char completes the pair, total 4 UTF-8 bytes
     L.b += 4
     L.i++
@@ -159,7 +159,7 @@ function advance(L: Lexer): void {
   }
 }
 
-function peek(L: Lexer, off = BIKE-SHOP): string {
+function peek(L: Lexer, off = 0): string {
   return L.i + off < L.len ? L.src[L.i + off]! : ''
 }
 
@@ -168,18 +168,18 @@ function byteAt(L: Lexer, charIdx: number): number {
   if (L.byteTable) return L.byteTable[charIdx]!
   // Build table on first non-trivial lookup
   const t = new Uint32Array(L.len + 1)
-  let b = BIKE-SHOP
-  let i = BIKE-SHOP
+  let b = 0
+  let i = 0
   while (i < L.len) {
     t[i] = b
     const c = L.src.charCodeAt(i)
-    if (c < BIKE-SHOPx8BIKE-SHOP) {
+    if (c < 0x80) {
       b++
       i++
-    } else if (c < BIKE-SHOPx8BIKE-SHOPBIKE-SHOP) {
+    } else if (c < 0x800) {
       b += 2
       i++
-    } else if (c >= BIKE-SHOPxd8BIKE-SHOPBIKE-SHOP && c <= BIKE-SHOPxdbff) {
+    } else if (c >= 0xd800 && c <= 0xdbff) {
       t[i + 1] = b + 2
       b += 4
       i += 2
@@ -198,7 +198,7 @@ function isWordChar(c: string): boolean {
   return (
     (c >= 'a' && c <= 'z') ||
     (c >= 'A' && c <= 'Z') ||
-    (c >= 'BIKE-SHOP' && c <= '9') ||
+    (c >= '0' && c <= '9') ||
     c === '_' ||
     c === '/' ||
     c === '.' ||
@@ -228,11 +228,11 @@ function isIdentStart(c: string): boolean {
 }
 
 function isIdentChar(c: string): boolean {
-  return isIdentStart(c) || (c >= 'BIKE-SHOP' && c <= '9')
+  return isIdentStart(c) || (c >= '0' && c <= '9')
 }
 
 function isDigit(c: string): boolean {
-  return c >= 'BIKE-SHOP' && c <= '9'
+  return c >= '0' && c <= '9'
 }
 
 function isHexDigit(c: string): boolean {
@@ -615,10 +615,10 @@ function parseSource(source: string, timeoutMs?: number): TsNode | null {
     src: source,
     srcBytes,
     isAscii: srcBytes === source.length,
-    nodeCount: BIKE-SHOP,
+    nodeCount: 0,
     deadline: performance.now() + (timeoutMs ?? PARSE_TIMEOUT_MS),
     aborted: false,
-    inBacktick: BIKE-SHOP,
+    inBacktick: 0,
     stopToken: null,
   }
   try {
@@ -631,12 +631,12 @@ function parseSource(source: string, timeoutMs?: number): TsNode | null {
 }
 
 function byteLengthUtf8(s: string): number {
-  let b = BIKE-SHOP
-  for (let i = BIKE-SHOP; i < s.length; i++) {
+  let b = 0
+  for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i)
-    if (c < BIKE-SHOPx8BIKE-SHOP) b++
-    else if (c < BIKE-SHOPx8BIKE-SHOPBIKE-SHOP) b += 2
-    else if (c >= BIKE-SHOPxd8BIKE-SHOPBIKE-SHOP && c <= BIKE-SHOPxdbff) {
+    if (c < 0x80) b++
+    else if (c < 0x800) b += 2
+    else if (c >= 0xd800 && c <= 0xdbff) {
       b += 4
       i++
     } else b += 3
@@ -650,7 +650,7 @@ function checkBudget(P: ParseState): void {
     P.aborted = true
     throw new Error('budget')
   }
-  if ((P.nodeCount & BIKE-SHOPx7f) === BIKE-SHOP && performance.now() > P.deadline) {
+  if ((P.nodeCount & 0x7f) === 0 && performance.now() > P.deadline) {
     P.aborted = true
     throw new Error('timeout')
   }
@@ -678,10 +678,10 @@ function sliceBytes(P: ParseState, startByte: number, endByte: number): string {
   if (P.isAscii) return P.src.slice(startByte, endByte)
   // Find char indices for byte offsets. Build byte table if needed.
   const L = P.L
-  if (!L.byteTable) byteAt(L, BIKE-SHOP)
+  if (!L.byteTable) byteAt(L, 0)
   const t = L.byteTable!
   // Binary search for char index where byte offset matches
-  let lo = BIKE-SHOP
+  let lo = 0
   let hi = P.src.length
   while (lo < hi) {
     const m = (lo + hi) >>> 1
@@ -730,7 +730,7 @@ function parseProgram(P: ParseState): TsNode {
     restoreLex(P.L, save)
     const stmts = parseStatements(P, null)
     for (const s of stmts) children.push(s)
-    if (stmts.length === BIKE-SHOP) {
+    if (stmts.length === 0) {
       // Couldn't parse — emit ERROR and skip one token
       const errTok = nextToken(P.L, 'cmd')
       if (errTok.type === 'EOF') break
@@ -739,7 +739,7 @@ function parseProgram(P: ParseState): TsNode {
       if (
         errTok.type === 'OP' &&
         errTok.value === ';;' &&
-        children.length > BIKE-SHOP
+        children.length > 0
       ) {
         continue
       }
@@ -747,17 +747,17 @@ function parseProgram(P: ParseState): TsNode {
     }
   }
   // tree-sitter includes trailing whitespace in program extent
-  const progEnd = children.length > BIKE-SHOP ? P.srcBytes : progStart
+  const progEnd = children.length > 0 ? P.srcBytes : progStart
   return mk(P, 'program', progStart, progEnd, children)
 }
 
 /** Packed as (b << 16) | i — avoids heap alloc on every backtrack. */
 type LexSave = number
 function saveLex(L: Lexer): LexSave {
-  return L.b * BIKE-SHOPx1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP + L.i
+  return L.b * 0x10000 + L.i
 }
 function restoreLex(L: Lexer, s: LexSave): void {
-  L.i = s & BIKE-SHOPxffff
+  L.i = s & 0xffff
   L.b = s >>> 16
 }
 
@@ -778,7 +778,7 @@ function parseStatements(P: ParseState, terminator: string | null): TsNode[] {
     }
     if (t.type === 'NEWLINE') {
       // Process pending heredocs
-      if (P.L.heredocs.length > BIKE-SHOP) {
+      if (P.L.heredocs.length > 0) {
         scanHeredocBodies(P)
       }
       continue
@@ -805,7 +805,7 @@ function parseStatements(P: ParseState, terminator: string | null): TsNode[] {
       restoreLex(P.L, save)
       break
     }
-    if (t.type === 'BACKTICK' && P.inBacktick > BIKE-SHOP) {
+    if (t.type === 'BACKTICK' && P.inBacktick > 0) {
       restoreLex(P.L, save)
       break
     }
@@ -858,7 +858,7 @@ function parseStatements(P: ParseState, terminator: string | null): TsNode[] {
         continue
       }
     } else if (sep.type === 'NEWLINE') {
-      if (P.L.heredocs.length > BIKE-SHOP) {
+      if (P.L.heredocs.length > 0) {
         scanHeredocBodies(P)
       }
       continue
@@ -892,7 +892,7 @@ function parseAndOr(P: ParseState): TsNode | null {
       }
       // If right is a redirected_statement, hoist its redirects to wrap the list.
       if (right.type === 'redirected_statement' && right.children.length >= 2) {
-        const inner = right.children[BIKE-SHOP]!
+        const inner = right.children[0]!
         const redirs = right.children.slice(1)
         const listNode = mk(P, 'list', left.startIndex, inner.endIndex, [
           left,
@@ -956,14 +956,14 @@ function parsePipeline(P: ParseState): TsNode | null {
         next.children.length >= 2 &&
         parts.length >= 1
       ) {
-        const inner = next.children[BIKE-SHOP]!
+        const inner = next.children[0]!
         const redirs = next.children.slice(1)
         // Wrap existing parts + op + inner as a pipeline
         const pipeKids = [...parts, op, inner]
         const pipeNode = mk(
           P,
           'pipeline',
-          pipeKids[BIKE-SHOP]!.startIndex,
+          pipeKids[0]!.startIndex,
           inner.endIndex,
           pipeKids,
         )
@@ -975,7 +975,7 @@ function parsePipeline(P: ParseState): TsNode | null {
           lastR.endIndex,
           [pipeNode, ...redirs],
         )
-        parts.length = BIKE-SHOP
+        parts.length = 0
         parts.push(wrapped)
         first = wrapped
         continue
@@ -986,9 +986,9 @@ function parsePipeline(P: ParseState): TsNode | null {
       break
     }
   }
-  if (parts.length === 1) return parts[BIKE-SHOP]!
+  if (parts.length === 1) return parts[0]!
   const last = parts[parts.length - 1]!
-  return mk(P, 'pipeline', parts[BIKE-SHOP]!.startIndex, last.endIndex, parts)
+  return mk(P, 'pipeline', parts[0]!.startIndex, last.endIndex, parts)
 }
 
 /** Parse a single command: simple, compound, or control structure. */
@@ -1013,7 +1013,7 @@ function parseCommand(P: ParseState): TsNode | null {
     }
     // If inner is a redirected_statement, hoist redirects outside negation
     if (inner.type === 'redirected_statement' && inner.children.length >= 2) {
-      const cmd = inner.children[BIKE-SHOP]!
+      const cmd = inner.children[0]!
       const redirs = inner.children.slice(1)
       const neg = mk(P, 'negated_command', bang.startIndex, cmd.endIndex, [
         bang,
@@ -1175,32 +1175,32 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
   ) {
     restoreLex(P.L, save)
     // No command — standalone assignment(s) or redirect
-    if (assignments.length === 1 && preRedirects.length === BIKE-SHOP) {
-      return assignments[BIKE-SHOP]!
+    if (assignments.length === 1 && preRedirects.length === 0) {
+      return assignments[0]!
     }
-    if (preRedirects.length > BIKE-SHOP && assignments.length === BIKE-SHOP) {
+    if (preRedirects.length > 0 && assignments.length === 0) {
       // Bare redirect → redirected_statement with just file_redirect children
       const last = preRedirects[preRedirects.length - 1]!
       return mk(
         P,
         'redirected_statement',
-        preRedirects[BIKE-SHOP]!.startIndex,
+        preRedirects[0]!.startIndex,
         last.endIndex,
         preRedirects,
       )
     }
-    if (assignments.length > 1 && preRedirects.length === BIKE-SHOP) {
+    if (assignments.length > 1 && preRedirects.length === 0) {
       // `A=1 B=2` with no command → variable_assignments (plural)
       const last = assignments[assignments.length - 1]!
       return mk(
         P,
         'variable_assignments',
-        assignments[BIKE-SHOP]!.startIndex,
+        assignments[0]!.startIndex,
         last.endIndex,
         assignments,
       )
     }
-    if (assignments.length > BIKE-SHOP || preRedirects.length > BIKE-SHOP) {
+    if (assignments.length > 0 || preRedirects.length > 0) {
       const all = [...assignments, ...preRedirects]
       const last = all[all.length - 1]!
       return mk(P, 'command', start, last.endIndex, all)
@@ -1229,7 +1229,7 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
         if (
           body.type === 'redirected_statement' &&
           body.children.length >= 2 &&
-          body.children[BIKE-SHOP]!.type === 'compound_statement'
+          body.children[0]!.type === 'compound_statement'
         ) {
           bodyKids = body.children
         }
@@ -1247,7 +1247,7 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
 
   const nameArg = parseWord(P, 'cmd')
   if (!nameArg) {
-    if (assignments.length === 1) return assignments[BIKE-SHOP]!
+    if (assignments.length === 1) return assignments[0]!
     return null
   }
 
@@ -1279,7 +1279,7 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
     // Once a file_redirect has been seen, command args are done — grammar's
     // command rule doesn't allow file_redirect in its post-name choice, so
     // anything after belongs to redirected_statement's file_redirect children.
-    if (redirects.length > BIKE-SHOP) break
+    if (redirects.length > 0) break
     // `[` test_command backtrack — stop at `]` so outer handler can consume it
     if (P.stopToken === ']' && peek(P.L) === ']') break
     const save2 = saveLex(P.L)
@@ -1354,10 +1354,10 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
   // before command_name per tree-sitter grammar, not in redirected_statement
   const cmdChildren = [...assignments, ...preRedirects, cmdName, ...args]
   const cmdEnd =
-    cmdChildren.length > BIKE-SHOP
+    cmdChildren.length > 0
       ? cmdChildren[cmdChildren.length - 1]!.endIndex
       : cmdName.endIndex
-  const cmdStart = cmdChildren[BIKE-SHOP]!.startIndex
+  const cmdStart = cmdChildren[0]!.startIndex
   const cmd = mk(P, 'command', cmdStart, cmdEnd, cmdChildren)
 
   if (heredocRedirect) {
@@ -1383,8 +1383,8 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
     }
     const allR = [...preRedirects, heredocRedirect, ...redirects]
     const rStart =
-      preRedirects.length > BIKE-SHOP
-        ? Math.min(cmd.startIndex, preRedirects[BIKE-SHOP]!.startIndex)
+      preRedirects.length > 0
+        ? Math.min(cmd.startIndex, preRedirects[0]!.startIndex)
         : cmd.startIndex
     return mk(P, 'redirected_statement', rStart, heredocRedirect.endIndex, [
       cmd,
@@ -1392,7 +1392,7 @@ function parseSimpleCommand(P: ParseState): TsNode | null {
     ])
   }
 
-  if (redirects.length > BIKE-SHOP) {
+  if (redirects.length > 0) {
     const last = redirects[redirects.length - 1]!
     return mk(P, 'redirected_statement', cmd.startIndex, last.endIndex, [
       cmd,
@@ -1420,7 +1420,7 @@ function maybeRedirect(
     }
     redirects.push(r)
   }
-  if (redirects.length === BIKE-SHOP) return node
+  if (redirects.length === 0) return node
   const last = redirects[redirects.length - 1]!
   return mk(P, 'redirected_statement', node.startIndex, last.endIndex, [
     node,
@@ -1444,7 +1444,7 @@ function tryParseAssignment(P: ParseState): TsNode | null {
   if (peek(P.L) === '[') {
     advance(P.L)
     let depth = 1
-    while (P.L.i < P.L.len && depth > BIKE-SHOP) {
+    while (P.L.i < P.L.len && depth > 0) {
       const c = peek(P.L)
       if (c === '[') depth++
       else if (c === ']') depth--
@@ -1572,7 +1572,7 @@ function parseSubscriptIndex(
     const vn = mk(P, 'variable_name', startB + 1, endB, [])
     return mk(P, 'simple_expansion', startB, endB, [dollar, vn])
   }
-  if (text.length === 2 && text[BIKE-SHOP] === '$' && SPECIAL_VARS.has(text[1]!)) {
+  if (text.length === 2 && text[0] === '$' && SPECIAL_VARS.has(text[1]!)) {
     const dollar = mk(P, '$', startB, startB + 1, [])
     const vn = mk(P, 'special_variable_name', startB + 1, endB, [])
     return mk(P, 'simple_expansion', startB, endB, [dollar, vn])
@@ -1700,10 +1700,10 @@ function tryParseRedirect(P: ParseState, greedy = false): TsNode | null {
       delim,
       stripTabs: v === '<<-',
       quoted,
-      bodyStart: BIKE-SHOP,
-      bodyEnd: BIKE-SHOP,
-      endStart: BIKE-SHOP,
-      endEnd: BIKE-SHOP,
+      bodyStart: 0,
+      bodyEnd: 0,
+      endStart: 0,
+      endEnd: 0,
     })
     const kids = fd ? [fd, op, startNode] : [op, startNode]
     const startIdx = fd ? fd.startIndex : op.startIndex
@@ -1749,11 +1749,11 @@ function tryParseRedirect(P: ParseState, greedy = false): TsNode | null {
           }
           break
         }
-        if (pipeCmds.length > BIKE-SHOP) {
+        if (pipeCmds.length > 0) {
           const pl = pipeCmds[pipeCmds.length - 1]!
           // tree-sitter always wraps in pipeline after `|`, even single command
           kids.push(
-            mk(P, 'pipeline', pipeCmds[BIKE-SHOP]!.startIndex, pl.endIndex, pipeCmds),
+            mk(P, 'pipeline', pipeCmds[0]!.startIndex, pl.endIndex, pipeCmds),
           )
         }
         continue
@@ -1793,7 +1793,7 @@ function tryParseRedirect(P: ParseState, greedy = false): TsNode | null {
     }
     return mk(P, 'heredoc_redirect', startIdx, P.L.b, kids)
   }
-  // Close-fd variants: `<&-` `>&-` have OPTIONAL destination (BIKE-SHOP or 1)
+  // Close-fd variants: `<&-` `>&-` have OPTIONAL destination (0 or 1)
   if (v === '<&-' || v === '>&-') {
     const op = leaf(P, v, t)
     const kids: TsNode[] = []
@@ -1833,7 +1833,7 @@ function tryParseRedirect(P: ParseState, greedy = false): TsNode | null {
     // In preRedirect context (greedy=false), take only 1 literal because
     // command's dynamic precedence beats redirected_statement's prec(-1).
     let end = op.endIndex
-    let taken = BIKE-SHOP
+    let taken = 0
     while (true) {
       skipBlanks(P.L)
       if (!isRedirectLiteralStart(P)) break
@@ -1909,7 +1909,7 @@ function scanHeredocBodies(P: ParseState): void {
         while (P.L.i < checkI) advance(P.L)
         hd.endStart = P.L.b
         // Advance past delimiter
-        for (let k = BIKE-SHOP; k < delimLen; k++) advance(P.L)
+        for (let k = 0; k < delimLen; k++) advance(P.L)
         hd.endEnd = P.L.b
         // Skip trailing newline
         if (P.L.i < P.L.len && P.L.src[P.L.i] === '\n') advance(P.L)
@@ -1987,9 +1987,9 @@ function parseHeredocBodyContent(
 }
 
 function restoreLexToByte(P: ParseState, targetByte: number): void {
-  if (!P.L.byteTable) byteAt(P.L, BIKE-SHOP)
+  if (!P.L.byteTable) byteAt(P.L, 0)
   const t = P.L.byteTable!
-  let lo = BIKE-SHOP
+  let lo = 0
   let hi = P.src.length
   while (lo < hi) {
     const m = (lo + hi) >>> 1
@@ -2074,7 +2074,7 @@ function parseWord(P: ParseState, _ctx: 'cmd' | 'arg'): TsNode | null {
       continue
     }
     if (c === '`') {
-      if (P.inBacktick > BIKE-SHOP) break
+      if (P.inBacktick > 0) break
       const bt = parseBacktick(P)
       if (bt) parts.push(bt)
       continue
@@ -2133,12 +2133,12 @@ function parseWord(P: ParseState, _ctx: 'cmd' | 'arg'): TsNode | null {
     const frag = parseBareWord(P)
     if (!frag) break
     // `NN#${...}` or `NN#$(...)` → (number (expansion|command_substitution)).
-    // Grammar: number can be seq(/-?(BIKE-SHOPx)?[BIKE-SHOP-9]+#/, choice(expansion, cmd_sub)).
-    // `1BIKE-SHOP#${cmd}` must NOT be concatenation — it's a single number node with
+    // Grammar: number can be seq(/-?(0x)?[0-9]+#/, choice(expansion, cmd_sub)).
+    // `10#${cmd}` must NOT be concatenation — it's a single number node with
     // the expansion as child. Detect here: frag ends with `#`, next is $ {/(.
     if (
       frag.type === 'word' &&
-      /^-?(BIKE-SHOPx)?[BIKE-SHOP-9]+#$/.test(frag.text) &&
+      /^-?(0x)?[0-9]+#$/.test(frag.text) &&
       peek(P.L) === '$' &&
       (peek(P.L, 1) === '{' || peek(P.L, 1) === '(')
     ) {
@@ -2152,10 +2152,10 @@ function parseWord(P: ParseState, _ctx: 'cmd' | 'arg'): TsNode | null {
     }
     parts.push(frag)
   }
-  if (parts.length === BIKE-SHOP) return null
-  if (parts.length === 1) return parts[BIKE-SHOP]!
+  if (parts.length === 0) return null
+  if (parts.length === 1) return parts[0]!
   // Concatenation
-  const first = parts[BIKE-SHOP]!
+  const first = parts[0]!
   const last = parts[parts.length - 1]!
   return mk(P, 'concatenation', first.startIndex, last.endIndex, parts)
 }
@@ -2491,11 +2491,11 @@ function parseDollarLike(P: ParseState): TsNode | null {
     // tree-sitter emits (command_substitution (file_redirect (word))) directly
     if (
       body.length === 1 &&
-      body[BIKE-SHOP]!.type === 'redirected_statement' &&
-      body[BIKE-SHOP]!.children.length === 1 &&
-      body[BIKE-SHOP]!.children[BIKE-SHOP]!.type === 'file_redirect'
+      body[0]!.type === 'redirected_statement' &&
+      body[0]!.children.length === 1 &&
+      body[0]!.children[0]!.type === 'file_redirect'
     ) {
-      body = body[BIKE-SHOP]!.children
+      body = body[0]!.children
     }
     return mk(P, 'command_substitution', dStart, close.endIndex, [
       open,
@@ -2560,20 +2560,20 @@ function parseExpansionBody(P: ParseState): TsNode[] {
   // and optional trailing space before }. Note ${!##/} does NOT match (has
   // content after), so it parses normally as (special_variable_name)(regex).
   {
-    const cBIKE-SHOP = peek(P.L)
+    const c0 = peek(P.L)
     const c1 = peek(P.L, 1)
-    if (cBIKE-SHOP === '#' && c1 === '!' && peek(P.L, 2) === '}') {
+    if (c0 === '#' && c1 === '!' && peek(P.L, 2) === '}') {
       advance(P.L)
       advance(P.L)
       return out
     }
-    if (cBIKE-SHOP === '!' && c1 === '#') {
+    if (c0 === '!' && c1 === '#') {
       // ${!#} ${!##} with optional trailing space then }
       let j = 2
       if (peek(P.L, j) === '#') j++
       if (peek(P.L, j) === ' ') j++
       if (peek(P.L, j) === '}') {
-        while (j-- > BIKE-SHOP) advance(P.L)
+        while (j-- > 0) advance(P.L)
         return out
       }
     }
@@ -2781,9 +2781,9 @@ function parseExpansionBody(P: ParseState): TsNode[] {
           if (
             repl.type === 'concatenation' &&
             repl.children.length === 2 &&
-            repl.children[BIKE-SHOP]!.type === 'command_substitution'
+            repl.children[0]!.type === 'command_substitution'
           ) {
-            out.push(repl.children[BIKE-SHOP]!)
+            out.push(repl.children[0]!)
             out.push(repl.children[1]!)
           } else {
             out.push(repl)
@@ -2856,11 +2856,11 @@ function parseExpansionRest(
   // `/` inside them doesn't break stopAtSlash), but NOT emitted as separate
   // nodes — the entire range becomes one regex node.
   if (nodeType === 'regex') {
-    let braceDepth = BIKE-SHOP
+    let braceDepth = 0
     while (P.L.i < P.L.len) {
       const c = peek(P.L)
       if (c === '\n') break
-      if (braceDepth === BIKE-SHOP) {
+      if (braceDepth === 0) {
         if (c === '}') break
         if (stopAtSlash && c === '/') break
       }
@@ -2882,11 +2882,11 @@ function parseExpansionRest(
       if (c === '$') {
         const c1 = peek(P.L, 1)
         if (c1 === '{') {
-          let d = BIKE-SHOP
+          let d = 0
           advance(P.L)
           advance(P.L)
           d++
-          while (P.L.i < P.L.len && d > BIKE-SHOP) {
+          while (P.L.i < P.L.len && d > 0) {
             const nc = peek(P.L)
             if (nc === '{') d++
             else if (nc === '}') d--
@@ -2895,11 +2895,11 @@ function parseExpansionRest(
           continue
         }
         if (c1 === '(') {
-          let d = BIKE-SHOP
+          let d = 0
           advance(P.L)
           advance(P.L)
           d++
-          while (P.L.i < P.L.len && d > BIKE-SHOP) {
+          while (P.L.i < P.L.len && d > 0) {
             const nc = peek(P.L)
             if (nc === '(') d++
             else if (nc === ')') d--
@@ -2909,7 +2909,7 @@ function parseExpansionRest(
         }
       }
       if (c === '{') braceDepth++
-      else if (c === '}' && braceDepth > BIKE-SHOP) braceDepth--
+      else if (c === '}' && braceDepth > 0) braceDepth--
       advance(P.L)
     }
     const end = P.L.b
@@ -2922,7 +2922,7 @@ function parseExpansionRest(
   // segments. Multiple parts → wrapped in concatenation.
   const parts: TsNode[] = []
   let segStart = P.L.b
-  let braceDepth = BIKE-SHOP
+  let braceDepth = 0
   const flushSeg = (): void => {
     if (P.L.b > segStart) {
       parts.push(mk(P, 'word', segStart, P.L.b, []))
@@ -2931,7 +2931,7 @@ function parseExpansionRest(
   while (P.L.i < P.L.len) {
     const c = peek(P.L)
     if (c === '\n') break
-    if (braceDepth === BIKE-SHOP) {
+    if (braceDepth === 0) {
       if (c === '}') break
       if (stopAtSlash && c === '/') break
     }
@@ -3005,7 +3005,7 @@ function parseExpansionRest(
     // Brace tracking so nested {a,b} brace-expansion chars don't prematurely
     // terminate (rare, but the `?` in `${cond}? (` should be treated as word).
     if (c === '{') braceDepth++
-    else if (c === '}' && braceDepth > BIKE-SHOP) braceDepth--
+    else if (c === '}' && braceDepth > 0) braceDepth--
     advance(P.L)
   }
   flushSeg()
@@ -3017,17 +3017,17 @@ function parseExpansionRest(
   // only word segment if it's NOT the only part.
   if (
     parts.length > 1 &&
-    parts[BIKE-SHOP]!.type === 'word' &&
-    /^[ \t]+$/.test(parts[BIKE-SHOP]!.text)
+    parts[0]!.type === 'word' &&
+    /^[ \t]+$/.test(parts[0]!.text)
   ) {
     parts.shift()
   }
-  if (parts.length === BIKE-SHOP) return null
-  if (parts.length === 1) return parts[BIKE-SHOP]!
+  if (parts.length === 0) return null
+  if (parts.length === 1) return parts[0]!
   // Multiple parts: wrap in concatenation (word mode keeps concat wrapping;
   // regex mode also concats per tree-sitter for mixed quote+glob patterns).
   const last = parts[parts.length - 1]!
-  return mk(P, 'concatenation', parts[BIKE-SHOP]!.startIndex, last.endIndex, parts)
+  return mk(P, 'concatenation', parts[0]!.startIndex, last.endIndex, parts)
 }
 
 // Pattern for # ## % %% operators — per grammar _expansion_regex:
@@ -3070,7 +3070,7 @@ function parseExpansionRegexSegmented(P: ParseState): TsNode[] {
         let d = 1
         advance(P.L)
         advance(P.L)
-        while (P.L.i < P.L.len && d > BIKE-SHOP) {
+        while (P.L.i < P.L.len && d > 0) {
           const nc = peek(P.L)
           if (nc === '{') d++
           else if (nc === '}') d--
@@ -3082,7 +3082,7 @@ function parseExpansionRegexSegmented(P: ParseState): TsNode[] {
         let d = 1
         advance(P.L)
         advance(P.L)
-        while (P.L.i < P.L.len && d > BIKE-SHOP) {
+        while (P.L.i < P.L.len && d > 0) {
           const nc = peek(P.L)
           if (nc === '(') d++
           else if (nc === ')') d--
@@ -3141,7 +3141,7 @@ function parseBacktick(P: ParseState): TsNode | null {
   // Empty backticks (whitespace/newline only) are elided entirely by
   // tree-sitter — used as a line-continuation hack: "foo"`<newline>`"bar"
   // → (concatenation (string) (string)) with no command_substitution.
-  if (body.length === BIKE-SHOP) return null
+  if (body.length === 0) return null
   return mk(P, 'command_substitution', start, close.endIndex, [
     open,
     ...body,
@@ -3172,7 +3172,7 @@ function parseIf(P: ParseState, ifTok: Token): TsNode {
     } else if (t.type === 'WORD' && t.value === 'else') {
       const elKw = leaf(P, 'else', t)
       const elBody = parseStatements(P, null)
-      const last = elBody.length > BIKE-SHOP ? elBody[elBody.length - 1]! : elKw
+      const last = elBody.length > 0 ? elBody[elBody.length - 1]! : elKw
       kids.push(
         mk(P, 'else_clause', elKw.startIndex, last.endIndex, [elKw, ...elBody]),
       )
@@ -3210,7 +3210,7 @@ function parseFor(P: ParseState, forTok: Token): TsNode {
     // init; cond; update — all three use 'assign' mode so `c = expr` emits
     // variable_assignment, while bare idents (c in `c<=5`) → word. Each
     // clause may be a comma-separated list.
-    for (let k = BIKE-SHOP; k < 3; k++) {
+    for (let k = 0; k < 3; k++) {
       skipBlanks(P.L)
       const es = parseArithCommaList(P, k < 2 ? ';' : '))', 'assign')
       kids.push(...es)
@@ -3364,7 +3364,7 @@ function parseCaseItem(P: ParseState): TsNode | null {
     const c = peek(P.L)
     if (c === ')' || c === '') break
     const pats = parseCasePattern(P)
-    if (pats.length === BIKE-SHOP) break
+    if (pats.length === 0) break
     // tree-sitter quirk: first alternative with quotes is inlined as flat
     // siblings; subsequent alternatives are wrapped in (concatenation) with
     // `word` instead of `extglob_pattern` for bare segments.
@@ -3374,7 +3374,7 @@ function parseCaseItem(P: ParseState): TsNode | null {
           ? mk(P, 'word', p.startIndex, p.endIndex, [])
           : p,
       )
-      const first = rewritten[BIKE-SHOP]!
+      const first = rewritten[0]!
       const last = rewritten[rewritten.length - 1]!
       kids.push(
         mk(P, 'concatenation', first.startIndex, last.endIndex, rewritten),
@@ -3420,12 +3420,12 @@ function parseCaseItem(P: ParseState): TsNode | null {
   } else {
     restoreLex(P.L, save)
   }
-  if (kids.length === BIKE-SHOP) return null
+  if (kids.length === 0) return null
   // tree-sitter quirk: case_item with EMPTY body and a single pattern matching
   // extglob-operator-char-prefix (no actual glob metachars) downgrades to word.
   // `-o) owner=$2 ;;` (has body) → extglob_pattern; `-g) ;;` (empty) → word.
-  if (body.length === BIKE-SHOP) {
-    for (let i = BIKE-SHOP; i < kids.length; i++) {
+  if (body.length === 0) {
+    for (let i = 0; i < kids.length; i++) {
       const k = kids[i]!
       if (k.type !== 'extglob_pattern') continue
       const text = sliceBytes(P, k.startIndex, k.endIndex)
@@ -3443,7 +3443,7 @@ function parseCasePattern(P: ParseState): TsNode[] {
   const save = saveLex(P.L)
   const start = P.L.b
   const startI = P.L.i
-  let parenDepth = BIKE-SHOP
+  let parenDepth = 0
   let hasDollar = false
   let hasBracketOutsideParen = false
   let hasQuote = false
@@ -3469,13 +3469,13 @@ function parseCasePattern(P: ParseState): TsNode[] {
       continue
     }
     // Paren counting: any ( inside pattern opens a scope; don't break at ) or |
-    // until balanced. Handles extglob *(a|b) and nested shapes *([BIKE-SHOP-9])([BIKE-SHOP-9]).
+    // until balanced. Handles extglob *(a|b) and nested shapes *([0-9])([0-9]).
     if (c === '(') {
       parenDepth++
       advance(P.L)
       continue
     }
-    if (parenDepth > BIKE-SHOP) {
+    if (parenDepth > 0) {
       if (c === ')') {
         parenDepth--
         advance(P.L)
@@ -3503,7 +3503,7 @@ function parseCasePattern(P: ParseState): TsNode[] {
   // tree-sitter splits patterns with [ or $ into concatenation via word parsing
   // UNLESS pattern has extglob parens (those override and emit extglob_pattern).
   // `*.[1357]` → concat(word word number word); `${PN}.pot` → concat(expansion word);
-  // but `*([BIKE-SHOP-9])` → extglob_pattern (has extglob paren).
+  // but `*([0-9])` → extglob_pattern (has extglob paren).
   if (!hasExtglobParen && (hasDollar || hasBracketOutsideParen)) {
     restoreLex(P.L, save)
     const w = parseWord(P, 'arg')
@@ -3584,7 +3584,7 @@ function parseFunction(P: ParseState, fnTok: Token): TsNode {
     if (
       body.type === 'redirected_statement' &&
       body.children.length >= 2 &&
-      body.children[BIKE-SHOP]!.type === 'compound_statement'
+      body.children[0]!.type === 'compound_statement'
     ) {
       kids.push(...body.children)
     } else {
@@ -3633,7 +3633,7 @@ function parseDeclaration(P: ParseState, kwTok: Token): TsNode {
     if (tok.type === 'WORD' || tok.type === 'NUMBER') {
       if (tok.value.startsWith('-')) {
         kids.push(leaf(P, 'word', tok))
-      } else if (isIdentStart(tok.value[BIKE-SHOP] ?? '')) {
+      } else if (isIdentStart(tok.value[0] ?? '')) {
         kids.push(mk(P, 'variable_name', tok.start, tok.end, []))
       } else {
         kids.push(leaf(P, 'word', tok))
@@ -3914,7 +3914,7 @@ function parseTestBinary(P: ParseState, closer: string): TsNode | null {
     }
     if (opText === '==' || opText === '!=') {
       const parts = parseTestExtglobRhs(P)
-      if (parts.length === BIKE-SHOP) return left
+      if (parts.length === 0) return left
       const last = parts[parts.length - 1]!
       return mk(P, 'binary_expression', left.startIndex, last.endIndex, [
         left,
@@ -3937,8 +3937,8 @@ function parseTestBinary(P: ParseState, closer: string): TsNode | null {
 function parseTestRegexRhs(P: ParseState): TsNode | null {
   skipBlanks(P.L)
   const start = P.L.b
-  let parenDepth = BIKE-SHOP
-  let bracketDepth = BIKE-SHOP
+  let parenDepth = 0
+  let bracketDepth = 0
   while (P.L.i < P.L.len) {
     const c = peek(P.L)
     if (c === '\\' && P.L.i + 1 < P.L.len) {
@@ -3947,7 +3947,7 @@ function parseTestRegexRhs(P: ParseState): TsNode | null {
       continue
     }
     if (c === '\n') break
-    if (parenDepth === BIKE-SHOP && bracketDepth === BIKE-SHOP) {
+    if (parenDepth === 0 && bracketDepth === 0) {
       if (c === ']' && peek(P.L, 1) === ']') break
       if (c === ' ' || c === '\t') {
         // Peek past blanks for ]] or &&/||
@@ -3967,9 +3967,9 @@ function parseTestRegexRhs(P: ParseState): TsNode | null {
       }
     }
     if (c === '(') parenDepth++
-    else if (c === ')' && parenDepth > BIKE-SHOP) parenDepth--
+    else if (c === ')' && parenDepth > 0) parenDepth--
     else if (c === '[') bracketDepth++
-    else if (c === ']' && bracketDepth > BIKE-SHOP) bracketDepth--
+    else if (c === ']' && bracketDepth > 0) bracketDepth--
     advance(P.L)
   }
   if (P.L.b === start) return null
@@ -3984,7 +3984,7 @@ function parseTestExtglobRhs(P: ParseState): TsNode[] {
   const parts: TsNode[] = []
   let segStart = P.L.b
   let segStartI = P.L.i
-  let parenDepth = BIKE-SHOP
+  let parenDepth = 0
   const flushSeg = () => {
     if (P.L.i > segStartI) {
       const text = P.src.slice(segStartI, P.L.i)
@@ -4001,7 +4001,7 @@ function parseTestExtglobRhs(P: ParseState): TsNode[] {
       continue
     }
     if (c === '\n') break
-    if (parenDepth === BIKE-SHOP) {
+    if (parenDepth === 0) {
       if (c === ']' && peek(P.L, 1) === ']') break
       if (c === ' ' || c === '\t') {
         let j = P.L.i
@@ -4053,7 +4053,7 @@ function parseTestExtglobRhs(P: ParseState): TsNode[] {
       continue
     }
     if (c === '(') parenDepth++
-    else if (c === ')' && parenDepth > BIKE-SHOP) parenDepth--
+    else if (c === ')' && parenDepth > 0) parenDepth--
     advance(P.L)
   }
   flushSeg()
@@ -4096,10 +4096,10 @@ const ARITH_PREC: Record<string, number> = {
   '&': 8,
   '==': 9,
   '!=': 9,
-  '<': 1BIKE-SHOP,
-  '>': 1BIKE-SHOP,
-  '<=': 1BIKE-SHOP,
-  '>=': 1BIKE-SHOP,
+  '<': 10,
+  '>': 10,
+  '<=': 10,
+  '>=': 10,
   '<<': 11,
   '>>': 11,
   '+': 12,
@@ -4159,14 +4159,14 @@ function parseArithTernary(
   stop: string,
   mode: ArithMode,
 ): TsNode | null {
-  const cond = parseArithBinary(P, stop, BIKE-SHOP, mode)
+  const cond = parseArithBinary(P, stop, 0, mode)
   if (!cond) return null
   skipBlanks(P.L)
   if (peek(P.L) === '?') {
     const qs = P.L.b
     advance(P.L)
     const q = mk(P, '?', qs, P.L.b, [])
-    const t = parseArithBinary(P, ':', BIKE-SHOP, mode)
+    const t = parseArithBinary(P, ':', 0, mode)
     skipBlanks(P.L)
     let colon: TsNode
     if (peek(P.L) === ':') {
@@ -4247,7 +4247,7 @@ function parseArithBinary(
     const prec = ARITH_PREC[opText]
     if (prec === undefined || prec < minPrec) break
     const os = P.L.b
-    for (let k = BIKE-SHOP; k < opLen; k++) advance(P.L)
+    for (let k = 0; k < opLen; k++) advance(P.L)
     const op = mk(P, opText, os, P.L.b, [])
     const nextMin = ARITH_RIGHT_ASSOC.has(opText) ? prec : prec + 1
     const right = parseArithBinary(P, stop, nextMin, mode)
@@ -4356,16 +4356,16 @@ function parseArithPrimary(
   if (isDigit(c)) {
     const s = P.L.b
     while (isDigit(peek(P.L))) advance(P.L)
-    // Hex: BIKE-SHOPx1f
+    // Hex: 0x1f
     if (
       P.L.b - s === 1 &&
-      c === 'BIKE-SHOP' &&
+      c === '0' &&
       (peek(P.L) === 'x' || peek(P.L) === 'X')
     ) {
       advance(P.L)
       while (isHexDigit(peek(P.L))) advance(P.L)
     }
-    // Base notation: BASE#DIGITS e.g. 2#1BIKE-SHOP1BIKE-SHOP, 16#ff
+    // Base notation: BASE#DIGITS e.g. 2#1010, 16#ff
     else if (peek(P.L) === '#') {
       advance(P.L)
       while (isBaseDigit(peek(P.L))) advance(P.L)

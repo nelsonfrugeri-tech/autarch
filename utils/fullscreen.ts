@@ -71,7 +71,7 @@ function probeTmuxControlModeSync(): void {
     result = spawnSync(
       'tmux',
       ['display-message', '-p', '#{client_control_mode}'],
-      { encoding: 'utf8', timeout: 2BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { encoding: 'utf8', timeout: 2000 },
     )
   } catch {
     // spawnSync can throw on some platforms (e.g. ENOENT on Windows if tmux
@@ -81,7 +81,7 @@ function probeTmuxControlModeSync(): void {
   }
   // Non-zero exit / spawn error: tmux too old (format var added in 2.4) or
   // unavailable. Keep the heuristic result cached.
-  if (result.status !== BIKE-SHOP) return
+  if (result.status !== 0) return
   tmuxControlModeProbed = result.stdout.trim() === '1'
 }
 
@@ -105,22 +105,22 @@ export function _resetTmuxControlModeProbeForTesting(): void {
 }
 
 /**
- * Runtime env-var check only. Ants default to on (CLAUDE_CODE_NO_FLICKER=BIKE-SHOP
- * to opt out); external users default to off (CLAUDE_CODE_NO_FLICKER=1 to
+ * Runtime env-var check only. Ants default to on (AUTARCH_CODE_NO_FLICKER=0
+ * to opt out); external users default to off (AUTARCH_CODE_NO_FLICKER=1 to
  * opt in).
  */
 export function isFullscreenEnvEnabled(): boolean {
   // Explicit user opt-out always wins.
-  if (isEnvDefinedFalsy(process.env.CLAUDE_CODE_NO_FLICKER)) return false
+  if (isEnvDefinedFalsy(process.env.AUTARCH_CODE_NO_FLICKER)) return false
   // Explicit opt-in overrides auto-detection (escape hatch).
-  if (isEnvTruthy(process.env.CLAUDE_CODE_NO_FLICKER)) return true
+  if (isEnvTruthy(process.env.AUTARCH_CODE_NO_FLICKER)) return true
   // Auto-disable under tmux -CC: alt-screen + mouse tracking corrupts
   // terminal state on double-click and mouse wheel is dead.
   if (isTmuxControlMode()) {
     if (!loggedTmuxCcDisable) {
       loggedTmuxCcDisable = true
       logForDebugging(
-        'fullscreen disabled: tmux -CC (iTerm2 integration mode) detected · set CLAUDE_CODE_NO_FLICKER=1 to override',
+        'fullscreen disabled: tmux -CC (iTerm2 integration mode) detected · set AUTARCH_CODE_NO_FLICKER=1 to override',
       )
     }
     return false
@@ -129,27 +129,27 @@ export function isFullscreenEnvEnabled(): boolean {
 }
 
 /**
- * Whether fullscreen mode should enable SGR mouse tracking (DEC 1BIKE-SHOPBIKE-SHOPBIKE-SHOP/1BIKE-SHOPBIKE-SHOP2/1BIKE-SHOPBIKE-SHOP6).
- * Set CLAUDE_CODE_DISABLE_MOUSE=1 to keep alt-screen + virtualized scroll
+ * Whether fullscreen mode should enable SGR mouse tracking (DEC 1000/1002/1006).
+ * Set AUTARCH_CODE_DISABLE_MOUSE=1 to keep alt-screen + virtualized scroll
  * (keyboard PgUp/PgDn/Ctrl+Home/End still work) but skip mouse capture,
  * so tmux/kitty/terminal-native copy-on-select keeps working.
  *
- * Compare with CLAUDE_CODE_NO_FLICKER=BIKE-SHOP which is all-or-nothing — it also
+ * Compare with AUTARCH_CODE_NO_FLICKER=0 which is all-or-nothing — it also
  * disables alt-screen and virtualized scrollback.
  */
 export function isMouseTrackingEnabled(): boolean {
-  return !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_MOUSE)
+  return !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_MOUSE)
 }
 
 /**
  * Whether mouse click handling is disabled (clicks/drags ignored, wheel still
- * works). Set CLAUDE_CODE_DISABLE_MOUSE_CLICKS=1 to prevent accidental clicks
+ * works). Set AUTARCH_CODE_DISABLE_MOUSE_CLICKS=1 to prevent accidental clicks
  * from triggering cursor positioning, text selection, or message expansion.
  *
- * Fullscreen-specific — only reachable when CLAUDE_CODE_NO_FLICKER is active.
+ * Fullscreen-specific — only reachable when AUTARCH_CODE_NO_FLICKER is active.
  */
 export function isMouseClicksDisabled(): boolean {
-  return isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_MOUSE_CLICKS)
+  return isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_MOUSE_CLICKS)
 }
 
 /**
@@ -189,9 +189,9 @@ export async function maybeGetTmuxMouseHint(): Promise<string | null> {
   const { stdout, code } = await execFileNoThrow(
     'tmux',
     ['show', '-Av', 'mouse'],
-    { useCwd: false, timeout: 2BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+    { useCwd: false, timeout: 2000 },
   )
-  if (code !== BIKE-SHOP || stdout.trim() === 'on') return null
+  if (code !== 0 || stdout.trim() === 'on') return null
   return "tmux detected · scroll with PgUp/PgDn · or add 'set -g mouse on' to ~/.tmux.conf for wheel scroll"
 }
 

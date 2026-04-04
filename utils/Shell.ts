@@ -41,7 +41,7 @@ import type { ShellProvider, ShellType } from './shell/shellProvider.js'
 import { subprocessEnv } from './subprocessEnv.js'
 import { posixPathToWindowsPath } from './windowsPaths.js'
 
-const DEFAULT_TIMEOUT = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
+const DEFAULT_TIMEOUT = 30 * 60 * 1000 // 30 minutes
 
 export type ShellConfig = {
   provider: ShellProvider
@@ -57,7 +57,7 @@ function isExecutable(shellPath: string): boolean {
       // Try to execute the shell with --version, which should exit quickly
       // Use execFileSync to avoid shell injection vulnerabilities
       execFileSync(shellPath, ['--version'], {
-        timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+        timeout: 1000,
         stdio: 'ignore',
       })
       return true
@@ -72,7 +72,7 @@ function isExecutable(shellPath: string): boolean {
  */
 export async function findSuitableShell(): Promise<string> {
   // Check for explicit shell override first
-  const shellOverride = process.env.CLAUDE_CODE_SHELL
+  const shellOverride = process.env.AUTARCH_CODE_SHELL
   if (shellOverride) {
     // Validate it's a supported shell type
     const isSupported =
@@ -83,7 +83,7 @@ export async function findSuitableShell(): Promise<string> {
     } else {
       // Note, if we ever want to add support for new shells here we'll need to update or Bash tool parsing to account for this
       logForDebugging(
-        `CLAUDE_CODE_SHELL="${shellOverride}" is not a valid bash/zsh path, falling back to detection`,
+        `AUTARCH_CODE_SHELL="${shellOverride}" is not a valid bash/zsh path, falling back to detection`,
       )
     }
   }
@@ -196,13 +196,13 @@ export async function exec(
 
   const provider = await resolveProvider[shellType]()
 
-  const id = Math.floor(Math.random() * BIKE-SHOPx1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const id = Math.floor(Math.random() * 0x10000)
     .toString(16)
-    .padStart(4, 'BIKE-SHOP')
+    .padStart(4, '0')
 
   // Sandbox temp directory - use per-user directory name to prevent multi-user permission conflicts
   const sandboxTmpDir = posixJoin(
-    process.env.CLAUDE_CODE_TMPDIR || '/tmp',
+    process.env.AUTARCH_CODE_TMPDIR || '/tmp',
     getAutarchTempDirName(),
   )
 
@@ -266,7 +266,7 @@ export async function exec(
     // Create sandbox temp directory for sandboxed processes with secure permissions
     try {
       const fs = getFsImplementation()
-      await fs.mkdir(sandboxTmpDir, { mode: BIKE-SHOPo7BIKE-SHOPBIKE-SHOP })
+      await fs.mkdir(sandboxTmpDir, { mode: 0o700 })
     } catch (error) {
       logForDebugging(`Failed to create ${sandboxTmpDir} directory: ${error}`)
     }
@@ -300,7 +300,7 @@ export async function exec(
   // On Windows, use string flags — numeric flags can produce EINVAL through libuv.
   let outputHandle: FileHandle | undefined
   if (!usePipeMode) {
-    const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? BIKE-SHOP
+    const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0
     outputHandle = await open(
       taskOutput.path,
       process.platform === 'win32'
@@ -322,7 +322,7 @@ export async function exec(
         ...envOverrides,
         ...(process.env.USER_TYPE === 'ant'
           ? {
-              CLAUDE_CODE_SESSION_ID: getSessionId(),
+              AUTARCH_CODE_SESSION_ID: getSessionId(),
             }
           : {}),
       },
@@ -383,7 +383,7 @@ export async function exec(
         : cwdFilePath
 
     void shellCommand.result.then(async result => {
-      // On Linux, bwrap creates BIKE-SHOP-byte mount-point files on the host to deny
+      // On Linux, bwrap creates 0-byte mount-point files on the host to deny
       // writes to non-existent paths (.bashrc, HEAD, etc.). These persist after
       // bwrap exits as ghost dotfiles in cwd. Cleanup is synchronous and a no-op
       // on macOS. Keep before any await so callers awaiting .result see a clean

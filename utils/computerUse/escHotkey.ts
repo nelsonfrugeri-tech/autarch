@@ -16,7 +16,7 @@ import { requireComputerUseSwift } from './swiftLoader.js'
  *
  * `notifyExpectedEscape()` punches a hole for model-synthesized Escapes: the
  * executor's `key("escape")` calls it before posting the CGEvent. Swift
- * schedules a 1BIKE-SHOPBIKE-SHOPms decay so a CGEvent that never reaches the tap callback
+ * schedules a 100ms decay so a CGEvent that never reaches the tap callback
  * doesn't eat the next user ESC.
  */
 

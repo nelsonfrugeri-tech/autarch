@@ -14,7 +14,7 @@ export type EnvLessBridgeConfig = {
   http_timeout_ms: number
   // BoundedUUIDSet ring size (echo + re-delivery dedup)
   uuid_dedup_buffer_size: number
-  // CCRClient worker heartbeat cadence. Server TTL is 6BIKE-SHOPs — 2BIKE-SHOPs gives 3× margin.
+  // CCRClient worker heartbeat cadence. Server TTL is 60s — 20s gives 3× margin.
   heartbeat_interval_ms: number
   // ±fraction of interval — per-beat jitter to spread fleet load.
   heartbeat_jitter_fraction: number
@@ -22,7 +22,7 @@ export type EnvLessBridgeConfig = {
   // more frequent refresh (refresh cadence ≈ expires_in - buffer).
   token_refresh_buffer_ms: number
   // Archive POST timeout in teardown(). Distinct from http_timeout_ms because
-  // gracefulShutdown races runCleanupFunctions() against a 2s cap — a 1BIKE-SHOPs
+  // gracefulShutdown races runCleanupFunctions() against a 2s cap — a 10s
   // axios timeout on a slow/stalled archive burns the whole budget on a
   // request that forceExit will kill anyway.
   teardown_archive_timeout_ms: number
@@ -43,17 +43,17 @@ export type EnvLessBridgeConfig = {
 
 export const DEFAULT_ENV_LESS_BRIDGE_CONFIG: EnvLessBridgeConfig = {
   init_retry_max_attempts: 3,
-  init_retry_base_delay_ms: 5BIKE-SHOPBIKE-SHOP,
-  init_retry_jitter_fraction: BIKE-SHOP.25,
-  init_retry_max_delay_ms: 4BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  http_timeout_ms: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  uuid_dedup_buffer_size: 2BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  heartbeat_interval_ms: 2BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  heartbeat_jitter_fraction: BIKE-SHOP.1,
-  token_refresh_buffer_ms: 3BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  teardown_archive_timeout_ms: 15BIKE-SHOPBIKE-SHOP,
-  connect_timeout_ms: 15_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  min_version: 'BIKE-SHOP.BIKE-SHOP.BIKE-SHOP',
+  init_retry_base_delay_ms: 500,
+  init_retry_jitter_fraction: 0.25,
+  init_retry_max_delay_ms: 4000,
+  http_timeout_ms: 10_000,
+  uuid_dedup_buffer_size: 2000,
+  heartbeat_interval_ms: 20_000,
+  heartbeat_jitter_fraction: 0.1,
+  token_refresh_buffer_ms: 300_000,
+  teardown_archive_timeout_ms: 1500,
+  connect_timeout_ms: 15_000,
+  min_version: '0.0.0',
   should_show_app_upgrade_message: false,
 }
 
@@ -61,57 +61,57 @@ export const DEFAULT_ENV_LESS_BRIDGE_CONFIG: EnvLessBridgeConfig = {
 // than partially trusting — same defense-in-depth as pollConfig.ts.
 const envLessBridgeConfigSchema = lazySchema(() =>
   z.object({
-    init_retry_max_attempts: z.number().int().min(1).max(1BIKE-SHOP).default(3),
-    init_retry_base_delay_ms: z.number().int().min(1BIKE-SHOPBIKE-SHOP).default(5BIKE-SHOPBIKE-SHOP),
-    init_retry_jitter_fraction: z.number().min(BIKE-SHOP).max(1).default(BIKE-SHOP.25),
-    init_retry_max_delay_ms: z.number().int().min(5BIKE-SHOPBIKE-SHOP).default(4BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-    http_timeout_ms: z.number().int().min(2BIKE-SHOPBIKE-SHOPBIKE-SHOP).default(1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-    uuid_dedup_buffer_size: z.number().int().min(1BIKE-SHOPBIKE-SHOP).max(5BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP).default(2BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-    // Server TTL is 6BIKE-SHOPs. Floor 5s prevents thrash; cap 3BIKE-SHOPs keeps ≥2× margin.
+    init_retry_max_attempts: z.number().int().min(1).max(10).default(3),
+    init_retry_base_delay_ms: z.number().int().min(100).default(500),
+    init_retry_jitter_fraction: z.number().min(0).max(1).default(0.25),
+    init_retry_max_delay_ms: z.number().int().min(500).default(4000),
+    http_timeout_ms: z.number().int().min(2000).default(10_000),
+    uuid_dedup_buffer_size: z.number().int().min(100).max(50_000).default(2000),
+    // Server TTL is 60s. Floor 5s prevents thrash; cap 30s keeps ≥2× margin.
     heartbeat_interval_ms: z
       .number()
       .int()
-      .min(5BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-      .max(3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-      .default(2BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-    // ±fraction per beat. Cap BIKE-SHOP.5: at max interval (3BIKE-SHOPs) × 1.5 = 45s worst case,
-    // still under the 6BIKE-SHOPs TTL.
-    heartbeat_jitter_fraction: z.number().min(BIKE-SHOP).max(BIKE-SHOP.5).default(BIKE-SHOP.1),
-    // Floor 3BIKE-SHOPs prevents tight-looping. Cap 3BIKE-SHOPmin rejects buffer-vs-delay
+      .min(5000)
+      .max(30_000)
+      .default(20_000),
+    // ±fraction per beat. Cap 0.5: at max interval (30s) × 1.5 = 45s worst case,
+    // still under the 60s TTL.
+    heartbeat_jitter_fraction: z.number().min(0).max(0.5).default(0.1),
+    // Floor 30s prevents tight-looping. Cap 30min rejects buffer-vs-delay
     // semantic inversion: ops entering expires_in-5min (the *delay until
     // refresh*) instead of 5min (the *buffer before expiry*) yields
     // delayMs = expires_in - buffer ≈ 5min instead of ≈4h. Both are positive
     // durations so .min() alone can't distinguish; .max() catches the
-    // inverted value since buffer ≥ 3BIKE-SHOPmin is nonsensical for a multi-hour JWT.
+    // inverted value since buffer ≥ 30min is nonsensical for a multi-hour JWT.
     token_refresh_buffer_ms: z
       .number()
       .int()
-      .min(3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-      .max(1_8BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-      .default(3BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
-    // Cap 2BIKE-SHOPBIKE-SHOPBIKE-SHOP keeps this under gracefulShutdown's 2s cleanup race — a higher
+      .min(30_000)
+      .max(1_800_000)
+      .default(300_000),
+    // Cap 2000 keeps this under gracefulShutdown's 2s cleanup race — a higher
     // timeout just lies to axios since forceExit kills the socket regardless.
     teardown_archive_timeout_ms: z
       .number()
       .int()
-      .min(5BIKE-SHOPBIKE-SHOP)
-      .max(2BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-      .default(15BIKE-SHOPBIKE-SHOP),
+      .min(500)
+      .max(2000)
+      .default(1500),
     // Observed p99 connect is ~2-3s; 15s is ~5× headroom. Floor 5s bounds
-    // false-positive rate under transient slowness; cap 6BIKE-SHOPs bounds how long
+    // false-positive rate under transient slowness; cap 60s bounds how long
     // a truly-stalled session stays dark.
-    connect_timeout_ms: z.number().int().min(5_BIKE-SHOPBIKE-SHOPBIKE-SHOP).max(6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP).default(15_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+    connect_timeout_ms: z.number().int().min(5_000).max(60_000).default(15_000),
     min_version: z
       .string()
       .refine(v => {
         try {
-          lt(v, 'BIKE-SHOP.BIKE-SHOP.BIKE-SHOP')
+          lt(v, '0.0.0')
           return true
         } catch {
           return false
         }
       })
-      .default('BIKE-SHOP.BIKE-SHOP.BIKE-SHOP'),
+      .default('0.0.0'),
     should_show_app_upgrade_message: z.boolean().default(false),
   }),
 )

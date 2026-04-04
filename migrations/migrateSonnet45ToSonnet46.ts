@@ -37,10 +37,10 @@ export function migrateSonnet45ToSonnet46(): void {
 
   const model = getSettingsForSource('userSettings')?.model
   if (
-    model !== 'autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929' &&
-    model !== 'autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929[1m]' &&
-    model !== 'sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929' &&
-    model !== 'sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929[1m]'
+    model !== 'autarch-sonnet-4-5-20250929' &&
+    model !== 'autarch-sonnet-4-5-20250929[1m]' &&
+    model !== 'sonnet-4-5-20250929' &&
+    model !== 'sonnet-4-5-20250929[1m]'
   ) {
     return
   }

@@ -148,7 +148,7 @@ export function handleIngressMessage(
     }
 
     // control_request from the server (initialize, set_model, can_use_tool).
-    // Must respond promptly or the server kills the WS (~1BIKE-SHOP-14s timeout).
+    // Must respond promptly or the server kills the WS (~10-14s timeout).
     if (isSDKControlRequest(parsed)) {
       logForDebugging(
         `[bridge:repl] Inbound control_request subtype=${parsed.request.subtype}`,
@@ -235,7 +235,7 @@ const OUTBOUND_ONLY_ERROR =
  * Respond to inbound control_request messages from the server. The server
  * sends these for session lifecycle events (initialize, set_model) and
  * for turn-level coordination (interrupt, set_max_thinking_tokens). If we
- * don't respond, the server hangs and kills the WS after ~1BIKE-SHOP-14s.
+ * don't respond, the server hangs and kills the WS after ~10-14s.
  *
  * Previously a closure inside initBridgeCore's onWorkReceived; now takes
  * collaborators as params so both cores can use it.
@@ -400,13 +400,13 @@ export function makeResultMessage(sessionId: string): SDKResultSuccess {
   return {
     type: 'result',
     subtype: 'success',
-    duration_ms: BIKE-SHOP,
-    duration_api_ms: BIKE-SHOP,
+    duration_ms: 0,
+    duration_api_ms: 0,
     is_error: false,
-    num_turns: BIKE-SHOP,
+    num_turns: 0,
     result: '',
     stop_reason: null,
-    total_cost_usd: BIKE-SHOP,
+    total_cost_usd: 0,
     usage: { ...EMPTY_USAGE },
     modelUsage: {},
     permission_denials: [],
@@ -430,7 +430,7 @@ export class BoundedUUIDSet {
   private readonly capacity: number
   private readonly ring: (string | undefined)[]
   private readonly set = new Set<string>()
-  private writeIdx = BIKE-SHOP
+  private writeIdx = 0
 
   constructor(capacity: number) {
     this.capacity = capacity
@@ -456,6 +456,6 @@ export class BoundedUUIDSet {
   clear(): void {
     this.set.clear()
     this.ring.fill(undefined)
-    this.writeIdx = BIKE-SHOP
+    this.writeIdx = 0
   }
 }

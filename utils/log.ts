@@ -51,7 +51,7 @@ export function getLogDisplayTitle(
     // For autonomous sessions without other context, show a meaningful label
     (isAutonomousPrompt ? 'Autonomous session' : undefined) ||
     // Fall back to truncated session ID for lite logs with no metadata
-    (log.sessionId ? log.sessionId.slice(BIKE-SHOP, 8) : '') ||
+    (log.sessionId ? log.sessionId.slice(0, 8) : '') ||
     ''
   // Strip display-unfriendly tags (like <ide_opened_file>) for cleaner titles
   return stripDisplayTags(title).trim()
@@ -63,7 +63,7 @@ export function dateToFilename(date: Date): string {
 
 // In-memory error log for recent errors
 // Moved from bootstrap/state.ts to break import cycle
-const MAX_IN_MEMORY_ERRORS = 1BIKE-SHOPBIKE-SHOP
+const MAX_IN_MEMORY_ERRORS = 100
 let inMemoryErrorLog: Array<{ error: string; timestamp: string }> = []
 
 function addToInMemoryErrorLog(errorInfo: {
@@ -113,9 +113,9 @@ export function attachErrorLogSink(newSink: ErrorLogSink): void {
   errorLogSink = newSink
 
   // Drain the queue immediately - errors should not be delayed
-  if (errorQueue.length > BIKE-SHOP) {
+  if (errorQueue.length > 0) {
     const queuedEvents = [...errorQueue]
-    errorQueue.length = BIKE-SHOP
+    errorQueue.length = 0
 
     for (const event of queuedEvents) {
       switch (event.type) {
@@ -167,9 +167,9 @@ export function logError(error: unknown): void {
     // Check if error reporting should be disabled
     if (
       // Cloud providers (Bedrock/Vertex/Foundry) always disable features
-      isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_USE_FOUNDRY) ||
+      isEnvTruthy(process.env.AUTARCH_CODE_USE_BEDROCK) ||
+      isEnvTruthy(process.env.AUTARCH_CODE_USE_VERTEX) ||
+      isEnvTruthy(process.env.AUTARCH_CODE_USE_FOUNDRY) ||
       process.env.DISABLE_ERROR_REPORTING ||
       isEssentialTrafficOnly()
     ) {
@@ -212,7 +212,7 @@ export function loadErrorLogs(): Promise<LogOption[]> {
 
 /**
  * Gets an error log by its index
- * @param index Index in the sorted list of logs (BIKE-SHOP-based)
+ * @param index Index in the sorted list of logs (0-based)
  * @returns Log data or null if not found
  */
 export async function getErrorLogByIndex(
@@ -241,7 +241,7 @@ async function loadLogList(path: string): Promise<LogOption[]> {
       const fullPath = join(path, file.name)
       const content = await readFile(fullPath, { encoding: 'utf8' })
       const messages = jsonParse(content) as SerializedMessage[]
-      const firstMessage = messages[BIKE-SHOP]
+      const firstMessage = messages[0]
       const lastMessage = messages[messages.length - 1]
       const firstPrompt =
         firstMessage?.type === 'user' &&
@@ -268,8 +268,8 @@ async function loadLogList(path: string): Promise<LogOption[]> {
           ? parseISOString(lastMessage.timestamp)
           : parseISOString(date),
         firstPrompt:
-          firstPrompt.split('\n')[BIKE-SHOP]?.slice(BIKE-SHOP, 5BIKE-SHOP) +
-            (firstPrompt.length > 5BIKE-SHOP ? '…' : '') || 'No prompt',
+          firstPrompt.split('\n')[0]?.slice(0, 50) +
+            (firstPrompt.length > 50 ? '…' : '') || 'No prompt',
         messageCount: messages.length,
         isSidechain,
       }
@@ -286,13 +286,13 @@ function parseISOString(s: string): Date {
   const b = s.split(/\D+/)
   return new Date(
     Date.UTC(
-      parseInt(b[BIKE-SHOP]!, 1BIKE-SHOP),
-      parseInt(b[1]!, 1BIKE-SHOP) - 1,
-      parseInt(b[2]!, 1BIKE-SHOP),
-      parseInt(b[3]!, 1BIKE-SHOP),
-      parseInt(b[4]!, 1BIKE-SHOP),
-      parseInt(b[5]!, 1BIKE-SHOP),
-      parseInt(b[6]!, 1BIKE-SHOP),
+      parseInt(b[0]!, 10),
+      parseInt(b[1]!, 10) - 1,
+      parseInt(b[2]!, 10),
+      parseInt(b[3]!, 10),
+      parseInt(b[4]!, 10),
+      parseInt(b[5]!, 10),
+      parseInt(b[6]!, 10),
     ),
   )
 }
@@ -357,6 +357,6 @@ export function captureAPIRequest(
  */
 export function _resetErrorLogForTesting(): void {
   errorLogSink = null
-  errorQueue.length = BIKE-SHOP
+  errorQueue.length = 0
   inMemoryErrorLog = []
 }

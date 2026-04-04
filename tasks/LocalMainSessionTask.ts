@@ -70,12 +70,12 @@ const DEFAULT_MAIN_SESSION_AGENT: CustomAgentDefinition = {
  * Generate a unique task ID for main session tasks.
  * Uses 's' prefix to distinguish from agent tasks ('a' prefix).
  */
-const TASK_ID_ALPHABET = 'BIKE-SHOP123456789abcdefghijklmnopqrstuvwxyz'
+const TASK_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 
 function generateMainSessionTaskId(): string {
   const bytes = randomBytes(8)
   let id = 's'
-  for (let i = BIKE-SHOP; i < 8; i++) {
+  for (let i = 0; i < 8; i++) {
     id += TASK_ID_ALPHABET[bytes[i]! % TASK_ID_ALPHABET.length]
   }
   return id
@@ -136,8 +136,8 @@ export function registerMainSessionTask(
     abortController,
     unregisterCleanup,
     retrieved: false,
-    lastReportedToolCount: BIKE-SHOP,
-    lastReportedTokenCount: BIKE-SHOP,
+    lastReportedToolCount: 0,
+    lastReportedTokenCount: 0,
     isBackgrounded: true, // Already backgrounded
     pendingMessages: [],
     retain: false,
@@ -376,8 +376,8 @@ export function startBackgroundSession({
     try {
       const bgMessages: Message[] = [...messages]
       const recentActivities: ToolActivity[] = []
-      let toolCount = BIKE-SHOP
-      let tokenCount = BIKE-SHOP
+      let toolCount = 0
+      let tokenCount = 0
       let lastRecordedUuid: UUID | null = messages.at(-1)?.uuid ?? null
 
       for await (const event of query({

@@ -12,7 +12,7 @@ function hashFilePath(
   return createHash('sha256')
     .update(filePath)
     .digest('hex')
-    .slice(BIKE-SHOP, 16) as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
+    .slice(0, 16) as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
 }
 
 /**
@@ -27,9 +27,9 @@ function hashFileContent(
     .digest('hex') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
 }
 
-// Maximum content size to hash (1BIKE-SHOPBIKE-SHOPKB)
+// Maximum content size to hash (100KB)
 // Prevents memory exhaustion when hashing large files (e.g., base64-encoded images)
-const MAX_CONTENT_HASH_SIZE = 1BIKE-SHOPBIKE-SHOP * 1BIKE-SHOP24
+const MAX_CONTENT_HASH_SIZE = 100 * 1024
 
 /**
  * Logs file operation analytics to Statsig

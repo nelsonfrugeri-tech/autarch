@@ -55,7 +55,7 @@ export type ListSessionsOptions = {
   limit?: number
   /**
    * Number of sessions to skip from the start of the sorted result set.
-   * Use with `limit` for pagination. Defaults to BIKE-SHOP.
+   * Use with `limit` for pagination. Defaults to 0.
    */
   offset?: number
   /**
@@ -85,7 +85,7 @@ export function parseSessionInfoFromLite(
 
   // Check first line for sidechain sessions
   const firstNewline = head.indexOf('\n')
-  const firstLine = firstNewline >= BIKE-SHOP ? head.slice(BIKE-SHOP, firstNewline) : head
+  const firstLine = firstNewline >= 0 ? head.slice(0, firstNewline) : head
   if (
     firstLine.includes('"isSidechain":true') ||
     firstLine.includes('"isSidechain": true')
@@ -128,7 +128,7 @@ export function parseSessionInfoFromLite(
     extractJsonStringField(head, 'cwd') || projectPath || undefined
   // Type-scope tag extraction to the {"type":"tag"} JSONL line to avoid
   // collision with tool_use inputs containing a `tag` parameter (git tag,
-  // Docker tags, cloud resource tags). Mirrors sessionStorage.ts:6BIKE-SHOP8.
+  // Docker tags, cloud resource tags). Mirrors sessionStorage.ts:608.
   const tagLine = tail.split('\n').findLast(l => l.startsWith('{"type":"tag"'))
   const tag = tagLine
     ? extractLastJsonStringField(tagLine, 'tag') || undefined
@@ -163,7 +163,7 @@ type Candidate = {
 
 /**
  * Lists candidate session files in a directory via readdir, optionally
- * stat'ing each for mtime. When `doStat` is false, mtime is set to BIKE-SHOP
+ * stat'ing each for mtime. When `doStat` is false, mtime is set to 0
  * (caller must sort/dedup after reading file contents instead).
  */
 export async function listCandidates(
@@ -181,10 +181,10 @@ export async function listCandidates(
   const results = await Promise.all(
     names.map(async (name): Promise<Candidate | null> => {
       if (!name.endsWith('.jsonl')) return null
-      const sessionId = validateUuid(name.slice(BIKE-SHOP, -6))
+      const sessionId = validateUuid(name.slice(0, -6))
       if (!sessionId) return null
       const filePath = join(projectDir, name)
-      if (!doStat) return { sessionId, filePath, mtime: BIKE-SHOP, projectPath }
+      if (!doStat) return { sessionId, filePath, mtime: 0, projectPath }
       try {
         const s = await stat(filePath)
         return { sessionId, filePath, mtime: s.mtime.getTime(), projectPath }
@@ -209,7 +209,7 @@ async function readCandidate(c: Candidate): Promise<SessionInfo | null> {
   if (!info) return null
 
   // Prefer stat-pass mtime for sort-key consistency; fall back to
-  // lite.mtime when doStat=false (c.mtime is BIKE-SHOP placeholder).
+  // lite.mtime when doStat=false (c.mtime is 0 placeholder).
   if (c.mtime) info.lastModified = c.mtime
 
   return info
@@ -229,7 +229,7 @@ const READ_BATCH_SIZE = 32
  */
 function compareDesc(a: Candidate, b: Candidate): number {
   if (b.mtime !== a.mtime) return b.mtime - a.mtime
-  return b.sessionId < a.sessionId ? -1 : b.sessionId > a.sessionId ? 1 : BIKE-SHOP
+  return b.sessionId < a.sessionId ? -1 : b.sessionId > a.sessionId ? 1 : 0
 }
 
 async function applySortAndLimit(
@@ -240,20 +240,20 @@ async function applySortAndLimit(
   candidates.sort(compareDesc)
 
   const sessions: SessionInfo[] = []
-  // limit: BIKE-SHOP means "no limit" (matches getSessionMessages semantics)
-  const want = limit && limit > BIKE-SHOP ? limit : Infinity
-  let skipped = BIKE-SHOP
+  // limit: 0 means "no limit" (matches getSessionMessages semantics)
+  const want = limit && limit > 0 ? limit : Infinity
+  let skipped = 0
   // Dedup post-filter: since candidates are sorted mtime-desc, the first
   // non-null read per sessionId is naturally the newest valid copy.
   // Pre-filter dedup would drop a session entirely if its newest-mtime
   // copy is unreadable/empty, diverging from the no-stat readAllAndSort path.
   const seen = new Set<string>()
 
-  for (let i = BIKE-SHOP; i < candidates.length && sessions.length < want; ) {
+  for (let i = 0; i < candidates.length && sessions.length < want; ) {
     const batchEnd = Math.min(i + READ_BATCH_SIZE, candidates.length)
     const batch = candidates.slice(i, batchEnd)
     const results = await Promise.all(batch.map(readCandidate))
-    for (let j = BIKE-SHOP; j < results.length && sessions.length < want; j++) {
+    for (let j = 0; j < results.length && sessions.length < want; j++) {
       i++
       const r = results[j]
       if (!r) continue
@@ -293,7 +293,7 @@ async function readAllAndSort(candidates: Candidate[]): Promise<SessionInfo[]> {
         ? -1
         : b.sessionId > a.sessionId
           ? 1
-          : BIKE-SHOP,
+          : 0,
   )
   return sessions
 }
@@ -431,8 +431,8 @@ async function gatherAllCandidates(doStat: boolean): Promise<Candidate[]> {
  *
  * Pagination via `limit`/`offset` operates on the filtered, sorted result
  * set. When either is set, a cheap stat-only pass sorts candidates before
- * expensive head/tail reads — so `limit: 2BIKE-SHOP` on a directory with 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
- * sessions does ~1BIKE-SHOPBIKE-SHOPBIKE-SHOP stats + ~2BIKE-SHOP content reads, not 1BIKE-SHOPBIKE-SHOPBIKE-SHOP content reads.
+ * expensive head/tail reads — so `limit: 20` on a directory with 1000
+ * sessions does ~1000 stats + ~20 content reads, not 1000 content reads.
  * When neither is set, stat is skipped (read-all-then-sort, same I/O cost
  * as the original implementation).
  */
@@ -440,10 +440,10 @@ export async function listSessionsImpl(
   options?: ListSessionsOptions,
 ): Promise<SessionInfo[]> {
   const { dir, limit, offset, includeWorktrees } = options ?? {}
-  const off = offset ?? BIKE-SHOP
+  const off = offset ?? 0
   // Only stat when we need to sort before reading (won't read all anyway).
-  // limit: BIKE-SHOP means "no limit" (see applySortAndLimit), so treat it as unset.
-  const doStat = (limit !== undefined && limit > BIKE-SHOP) || off > BIKE-SHOP
+  // limit: 0 means "no limit" (see applySortAndLimit), so treat it as unset.
+  const doStat = (limit !== undefined && limit > 0) || off > 0
 
   const candidates = dir
     ? await gatherProjectCandidates(dir, includeWorktrees ?? true, doStat)

@@ -48,7 +48,7 @@ import { jsonParse } from './slowOperations.js'
 
 function isProcessRunning(pid: number): boolean {
   try {
-    process.kill(pid, BIKE-SHOP)
+    process.kill(pid, 0)
     return true
   } catch {
     return false
@@ -62,7 +62,7 @@ function makeAncestorPidLookup(): () => Promise<Set<number>> {
   let promise: Promise<Set<number>> | null = null
   return () => {
     if (!promise) {
-      promise = getAncestorPidsAsync(process.ppid, 1BIKE-SHOP).then(
+      promise = getAncestorPidsAsync(process.ppid, 10).then(
         pids => new Set(pids),
       )
     }
@@ -396,13 +396,13 @@ async function readIdeLockfile(path: string): Promise<IdeLockfileInfo | null> {
  * Checks if the IDE connection is responding by testing if the port is open
  * @param host Host to connect to
  * @param port Port to connect to
- * @param timeout Optional timeout in milliseconds (defaults to 5BIKE-SHOPBIKE-SHOPms)
+ * @param timeout Optional timeout in milliseconds (defaults to 500ms)
  * @returns true if the port is open, false otherwise
  */
 async function checkIdeConnection(
   host: string,
   port: number,
-  timeout = 5BIKE-SHOPBIKE-SHOP,
+  timeout = 500,
 ): Promise<boolean> {
   try {
     return new Promise(resolve => {
@@ -435,7 +435,7 @@ async function checkIdeConnection(
 /**
  * Resolve the Windows USERPROFILE path. WSL often doesn't pass USERPROFILE
  * through, so fall back to shelling out to powershell.exe. That spawn is
- * ~5BIKE-SHOPBIKE-SHOPms–2s cold; the value is static per session.
+ * ~500ms–2s cold; the value is static per session.
  */
 const getWindowsUserProfile = memoize(async (): Promise<string | undefined> => {
   if (process.env.USERPROFILE) return process.env.USERPROFILE
@@ -445,7 +445,7 @@ const getWindowsUserProfile = memoize(async (): Promise<string | undefined> => {
     '-Command',
     '$env:USERPROFILE',
   ])
-  if (code === BIKE-SHOP && stdout.trim()) return stdout.trim()
+  if (code === 0 && stdout.trim()) return stdout.trim()
   logForDebugging(
     'Unable to get Windows USERPROFILE via PowerShell - IDE detection may be incomplete',
   )
@@ -456,7 +456,7 @@ const getWindowsUserProfile = memoize(async (): Promise<string | undefined> => {
  * Gets the potential IDE lockfiles directories path based on platform.
  * Paths are not pre-checked for existence — the consumer readdirs each
  * and handles ENOENT. Pre-checking with stat() would double syscalls,
- * and on WSL (where /mnt/c access is 2-1BIKE-SHOPx slower) the per-user-dir
+ * and on WSL (where /mnt/c access is 2-10x slower) the per-user-dir
  * stat loop compounded startup latency.
  */
 export async function getIdeLockfilesPaths(): Promise<string[]> {
@@ -633,12 +633,12 @@ export async function findAvailableIDE(): Promise<DetectedIDEInfo | null> {
   // Clean up stale IDE lockfiles first so we don't check them at all.
   await cleanupStaleIdeLockfiles()
   const startTime = Date.now()
-  while (Date.now() - startTime < 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP && !signal.aborted) {
+  while (Date.now() - startTime < 30_000 && !signal.aborted) {
     // Skip iteration during scroll drain — detectIDEs reads lockfiles +
     // shells out to ps, competing for the event loop with scroll frames.
     // Next tick after scroll settles resumes the search.
     if (getIsScrollDraining()) {
-      await sleep(1BIKE-SHOPBIKE-SHOPBIKE-SHOP, signal)
+      await sleep(1000, signal)
       continue
     }
     const ides = await detectIDEs(false)
@@ -649,9 +649,9 @@ export async function findAvailableIDE(): Promise<DetectedIDEInfo | null> {
     // use /ide to select an IDE. When running from a supported built-in terminal, detectIDEs()
     // should return at most one IDE.
     if (ides.length === 1) {
-      return ides[BIKE-SHOP]!
+      return ides[0]!
     }
-    await sleep(1BIKE-SHOPBIKE-SHOPBIKE-SHOP, signal)
+    await sleep(1000, signal)
   }
   return null
 }
@@ -667,8 +667,8 @@ export async function detectIDEs(
   const detectedIDEs: DetectedIDEInfo[] = []
 
   try {
-    // Get the CLAUDE_CODE_SSE_PORT if set
-    const ssePort = process.env.CLAUDE_CODE_SSE_PORT
+    // Get the AUTARCH_CODE_SSE_PORT if set
+    const ssePort = process.env.AUTARCH_CODE_SSE_PORT
     const envPort = ssePort ? parseInt(ssePort) : null
 
     // Get the current working directory, normalized to NFC for consistent
@@ -678,12 +678,12 @@ export async function detectIDEs(
     const cwd = getOriginalCwd().normalize('NFC')
 
     // Get sorted lockfiles (full paths) and read them all in parallel.
-    // findAvailableIDE() polls this every 1s for up to 3BIKE-SHOPs; serial I/O here was
-    // showing up as ~5BIKE-SHOPBIKE-SHOPms self-time in CPU profiles.
+    // findAvailableIDE() polls this every 1s for up to 30s; serial I/O here was
+    // showing up as ~500ms self-time in CPU profiles.
     const lockfiles = await getSortedIdeLockfiles()
     const lockfileInfos = await Promise.all(lockfiles.map(readIdeLockfile))
 
-    // Ancestor PID walk shells out (ps in a loop, up to 1BIKE-SHOPx). Make it lazy and
+    // Ancestor PID walk shells out (ps in a loop, up to 10x). Make it lazy and
     // single-shot per detectIDEs() call; with the workspace-check-first ordering
     // below, this often never fires at all.
     const getAncestors = makeAncestorPidLookup()
@@ -694,7 +694,7 @@ export async function detectIDEs(
       if (!lockfileInfo) continue
 
       let isValid = false
-      if (isEnvTruthy(process.env.CLAUDE_CODE_IDE_SKIP_VALID_CHECK)) {
+      if (isEnvTruthy(process.env.AUTARCH_CODE_IDE_SKIP_VALID_CHECK)) {
         isValid = true
       } else if (lockfileInfo.port === envPort) {
         // If the port matches the environment variable, mark as valid regardless of directory
@@ -888,7 +888,7 @@ async function installIDEExtension(ideType: IdeType): Promise<string | null> {
       // If it's not installed or the version is older than the one we have bundled,
       if (!version || lt(version, getAutarchCodeVersion())) {
         // `code` may crash when invoked too quickly in succession
-        await sleep(5BIKE-SHOPBIKE-SHOP)
+        await sleep(500)
         const result = await execFileNoThrowWithCwd(
           command,
           ['--force', '--install-extension', 'bike-shop.autarch-code'],
@@ -896,7 +896,7 @@ async function installIDEExtension(ideType: IdeType): Promise<string | null> {
             env: getInstallationEnv(),
           },
         )
-        if (result.code !== BIKE-SHOP) {
+        if (result.code !== 0) {
           throw new Error(`${result.code}: ${result.error} ${result.stderr}`)
         }
         version = getAutarchCodeVersion()
@@ -961,8 +961,8 @@ function getVSCodeIDECommandByParentProcess(): string | null {
     let pid = process.ppid
 
     // Walk up the process tree to find the actual app
-    for (let i = BIKE-SHOP; i < 1BIKE-SHOP; i++) {
-      if (!pid || pid === BIKE-SHOP || pid === 1) break
+    for (let i = 0; i < 10; i++) {
+      if (!pid || pid === 0 || pid === 1) break
 
       // Get the command for this PID
       // this function already returned if not running on macos
@@ -989,7 +989,7 @@ function getVSCodeIDECommandByParentProcess(): string | null {
             const folderPathEnd = appIndex + appName.length
             // These are all known VSCode variants with the same structure
             return (
-              command.substring(BIKE-SHOP, folderPathEnd) +
+              command.substring(0, folderPathEnd) +
               '/Contents/Resources/app/bin/' +
               executableName
             )
@@ -1026,14 +1026,14 @@ async function getVSCodeIDECommand(ideType: IdeType): Promise<string | null> {
     }
   }
 
-  // On Windows, explicitly request the .cmd wrapper. VS Code 1.11BIKE-SHOP.BIKE-SHOP began
+  // On Windows, explicitly request the .cmd wrapper. VS Code 1.110.0 began
   // prepending the install root (containing Code.exe, the Electron GUI binary)
   // to the integrated terminal's PATH ahead of bin\ (containing code.cmd, the
   // CLI wrapper) when launched via Start-Menu/Taskbar shortcuts. A bare 'code'
   // then resolves to Code.exe via PATHEXT which opens a new editor window
   // instead of running the CLI. Asking for 'code.cmd' forces cross-spawn/which
   // to skip Code.exe. See microsoft/vscode#299416 (fixed in Insiders) and
-  // bike-shops/autarch-code#3BIKE-SHOP975.
+  // bike-shops/autarch-code#30975.
   const ext = getPlatform() === 'windows' ? '.cmd' : ''
   switch (ideType) {
     case 'vscode':
@@ -1050,19 +1050,19 @@ async function getVSCodeIDECommand(ideType: IdeType): Promise<string | null> {
 
 export async function isCursorInstalled(): Promise<boolean> {
   const result = await execFileNoThrow('cursor', ['--version'])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 export async function isWindsurfInstalled(): Promise<boolean> {
   const result = await execFileNoThrow('windsurf', ['--version'])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 export async function isVSCodeInstalled(): Promise<boolean> {
   const result = await execFileNoThrow('code', ['--help'])
   // Check if the output indicates this is actually Visual Studio Code
   return (
-    result.code === BIKE-SHOP && Boolean(result.stdout?.includes('Visual Studio Code'))
+    result.code === 0 && Boolean(result.stdout?.includes('Visual Studio Code'))
   )
 }
 
@@ -1148,7 +1148,7 @@ async function detectRunningIDEsImpl(): Promise<IdeType[]> {
 
 /**
  * Detects running IDEs and returns an array of IdeType for those that are running.
- * This performs fresh detection (~15BIKE-SHOPms) and updates the cache for subsequent
+ * This performs fresh detection (~150ms) and updates the cache for subsequent
  * detectRunningIDEsCached() calls.
  */
 export async function detectRunningIDEs(): Promise<IdeType[]> {
@@ -1226,7 +1226,7 @@ export function toIDEDisplayName(terminal: string | null): string {
   }
 
   // Extract command name from path/arguments (e.g., "/usr/bin/code --wait" -> "code")
-  const command = terminal.split(' ')[BIKE-SHOP]
+  const command = terminal.split(' ')[0]
   const commandName = command ? basename(command).toLowerCase() : null
   if (commandName) {
     const mappedName = EDITOR_DISPLAY_NAMES[commandName]
@@ -1298,7 +1298,7 @@ export async function initializeIdeIntegration(
 
   const shouldAutoInstall = getGlobalConfig().autoInstallIdeExtension ?? true
   if (
-    !isEnvTruthy(process.env.CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL) &&
+    !isEnvTruthy(process.env.AUTARCH_CODE_IDE_SKIP_AUTO_INSTALL) &&
     shouldAutoInstall
   ) {
     const ideType = ideToInstallExtension ?? getTerminalIdeType()
@@ -1352,12 +1352,12 @@ export async function initializeIdeIntegration(
  */
 const detectHostIP = memoize(
   async (isIdeRunningInWindows: boolean, port: number) => {
-    if (process.env.CLAUDE_CODE_IDE_HOST_OVERRIDE) {
-      return process.env.CLAUDE_CODE_IDE_HOST_OVERRIDE
+    if (process.env.AUTARCH_CODE_IDE_HOST_OVERRIDE) {
+      return process.env.AUTARCH_CODE_IDE_HOST_OVERRIDE
     }
 
     if (getPlatform() !== 'wsl' || !isIdeRunningInWindows) {
-      return '127.BIKE-SHOP.BIKE-SHOP.1'
+      return '127.0.0.1'
     }
 
     // If we are running under the WSL2 VM but the extension/plugin is running in
@@ -1368,7 +1368,7 @@ const detectHostIP = memoize(
         shell: true,
         reject: false,
       })
-      if (routeResult.exitCode === BIKE-SHOP && routeResult.stdout) {
+      if (routeResult.exitCode === 0 && routeResult.stdout) {
         const gatewayMatch = routeResult.stdout.match(
           /default via (\d+\.\d+\.\d+\.\d+)/,
         )
@@ -1384,7 +1384,7 @@ const detectHostIP = memoize(
     }
 
     // Fallback to the default if we cannot find anything
-    return '127.BIKE-SHOP.BIKE-SHOP.1'
+    return '127.0.0.1'
   },
   (isIdeRunningInWindows, port) => `${isIdeRunningInWindows}:${port}`,
 )
@@ -1460,7 +1460,7 @@ async function installFromArtifactory(command: string): Promise<string> {
 
       // Install the .vsix file
       // Add delay to prevent code command crashes
-      await sleep(5BIKE-SHOPBIKE-SHOP)
+      await sleep(500)
 
       const result = await execFileNoThrowWithCwd(
         command,
@@ -1470,7 +1470,7 @@ async function installFromArtifactory(command: string): Promise<string> {
         },
       )
 
-      if (result.code !== BIKE-SHOP) {
+      if (result.code !== 0) {
         throw new Error(`${result.code}: ${result.error} ${result.stderr}`)
       }
 

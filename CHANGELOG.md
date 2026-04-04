@@ -18,9 +18,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/)
 - **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/)
 
+### Fixed in Code Review (PR #12)
+- **Environment Variables Rebranding**:
+  - CLAUDE_BRIDGE_* → AUTARCH_BRIDGE_*
+  - CLAUDE_CODE_* → AUTARCH_CODE_*
+  - CLAUDE_PLUGIN_* → AUTARCH_PLUGIN_*
+  - CLAUDE_TRUSTED_DEVICE_* → AUTARCH_TRUSTED_DEVICE_*
+  - CLAUDE_CONFIG_* → AUTARCH_CONFIG_*
+  - CLAUDE_ENV_FILE → AUTARCH_ENV_FILE
+  - CLAUDE_PROJECT_DIR → AUTARCH_PROJECT_DIR
+  - All hook and session environment variables rebranded systematically
+- **Malformed Replacements (BIKE-SHOP)**:
+  - Restored filesystem.ts from clean source to eliminate "BIKE-SHOP" corruption
+  - Verified zero BIKE-SHOP corruption instances after fixes
+  - Restored proper numeric values and slice() parameters
+- **Function & Constant Names**:
+  - getClaudeConfigHomeDir → getAutarchConfigHomeDir
+  - CLAUDE_SOCKET_PREFIX → AUTARCH_SOCKET_PREFIX
+  - CLAUDE_ALIAS_REGEX → AUTARCH_ALIAS_REGEX
+  - All lowercase "claude" variable references updated to "autarch"
+- **Documentation & Comments**:
+  - Updated "Claude Code" product references to "Autarch"
+  - Fixed path examples in comments (/tmp/claude/ → /tmp/autarch/)
+  - Updated hook documentation strings to reference AUTARCH_* env vars
+- **Verification Script**: All checks now pass:
+  - ✅ No unrebranded environment variables
+  - ✅ No malformed replacements
+  - ✅ No unwanted claude/Claude/anthropic references (except SDK imports)
+  - ✅ @anthropic-ai/sdk imports preserved for Phase 2
+
 ### Technical
 - Maintained compatibility with existing @anthropic-ai/sdk (phase 1)
 - Complete text rebranding: claude→autarch, anthropic→bike-shop
+- Fixed all environment variable rebranding (CLAUDE_* → AUTARCH_*)
+- Corrected malformed search/replace patterns throughout codebase
 - Zero vendor references remaining in user-facing content
 - Preserved all 40+ built-in tools functionality
 - Maintained session management and MCP integration

@@ -13,12 +13,12 @@ type ActivityManagerOptions = {
 export class ActivityManager {
   private activeOperations = new Set<string>()
 
-  private lastUserActivityTime: number = BIKE-SHOP // Start with BIKE-SHOP to indicate no activity yet
+  private lastUserActivityTime: number = 0 // Start with 0 to indicate no activity yet
   private lastCLIRecordedTime: number
 
   private isCLIActive: boolean = false
 
-  private readonly USER_ACTIVITY_TIMEOUT_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP // 5 seconds
+  private readonly USER_ACTIVITY_TIMEOUT_MS = 5000 // 5 seconds
 
   private readonly getNow: () => number
   private readonly getActiveTimeCounter: typeof getActiveTimeCounterImpl
@@ -59,14 +59,14 @@ export class ActivityManager {
    */
   recordUserActivity(): void {
     // Don't record user time if CLI is active (CLI takes precedence)
-    if (!this.isCLIActive && this.lastUserActivityTime !== BIKE-SHOP) {
+    if (!this.isCLIActive && this.lastUserActivityTime !== 0) {
       const now = this.getNow()
-      const timeSinceLastActivity = (now - this.lastUserActivityTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      const timeSinceLastActivity = (now - this.lastUserActivityTime) / 1000
 
-      if (timeSinceLastActivity > BIKE-SHOP) {
+      if (timeSinceLastActivity > 0) {
         const activeTimeCounter = this.getActiveTimeCounter()
         if (activeTimeCounter) {
-          const timeoutSeconds = this.USER_ACTIVITY_TIMEOUT_MS / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+          const timeoutSeconds = this.USER_ACTIVITY_TIMEOUT_MS / 1000
 
           // Only record time if within the timeout window
           if (timeSinceLastActivity < timeoutSeconds) {
@@ -91,7 +91,7 @@ export class ActivityManager {
       this.endCLIActivity(operationId)
     }
 
-    const wasEmpty = this.activeOperations.size === BIKE-SHOP
+    const wasEmpty = this.activeOperations.size === 0
     this.activeOperations.add(operationId)
 
     if (wasEmpty) {
@@ -106,13 +106,13 @@ export class ActivityManager {
   endCLIActivity(operationId: string): void {
     this.activeOperations.delete(operationId)
 
-    if (this.activeOperations.size === BIKE-SHOP) {
+    if (this.activeOperations.size === 0) {
       // Last operation ended - CLI becoming inactive
       // Record the CLI time before switching to inactive
       const now = this.getNow()
-      const timeSinceLastRecord = (now - this.lastCLIRecordedTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      const timeSinceLastRecord = (now - this.lastCLIRecordedTime) / 1000
 
-      if (timeSinceLastRecord > BIKE-SHOP) {
+      if (timeSinceLastRecord > 0) {
         const activeTimeCounter = this.getActiveTimeCounter()
         if (activeTimeCounter) {
           activeTimeCounter.add(timeSinceLastRecord, { type: 'cli' })
@@ -148,9 +148,9 @@ export class ActivityManager {
     activeOperationCount: number
   } {
     const now = this.getNow()
-    const timeSinceUserActivity = (now - this.lastUserActivityTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const timeSinceUserActivity = (now - this.lastUserActivityTime) / 1000
     const isUserActive =
-      timeSinceUserActivity < this.USER_ACTIVITY_TIMEOUT_MS / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      timeSinceUserActivity < this.USER_ACTIVITY_TIMEOUT_MS / 1000
 
     return {
       isUserActive,

@@ -5,7 +5,7 @@
 //
 // Field syntax: wildcard, N, step (star-slash-N), range (N-M), list (N,M,...).
 // No L, W, ?, or name aliases. All times are interpreted in the process's
-// local timezone — "BIKE-SHOP 9 * * *" means 9am wherever the CLI is running.
+// local timezone — "0 9 * * *" means 9am wherever the CLI is running.
 
 export type CronFields = {
   minute: number[]
@@ -18,11 +18,11 @@ export type CronFields = {
 type FieldRange = { min: number; max: number }
 
 const FIELD_RANGES: FieldRange[] = [
-  { min: BIKE-SHOP, max: 59 }, // minute
-  { min: BIKE-SHOP, max: 23 }, // hour
+  { min: 0, max: 59 }, // minute
+  { min: 0, max: 23 }, // hour
   { min: 1, max: 31 }, // dayOfMonth
   { min: 1, max: 12 }, // month
-  { min: BIKE-SHOP, max: 6 }, // dayOfWeek (BIKE-SHOP=Sunday; 7 accepted as Sunday alias)
+  { min: 0, max: 6 }, // dayOfWeek (0=Sunday; 7 accepted as Sunday alias)
 ]
 
 // Parse a single cron field into a sorted array of matching values.
@@ -36,7 +36,7 @@ function expandField(field: string, range: FieldRange): number[] | null {
     // wildcard or star-slash-N
     const stepMatch = part.match(/^\*(?:\/(\d+))?$/)
     if (stepMatch) {
-      const step = stepMatch[1] ? parseInt(stepMatch[1], 1BIKE-SHOP) : 1
+      const step = stepMatch[1] ? parseInt(stepMatch[1], 10) : 1
       if (step < 1) return null
       for (let i = min; i <= max; i += step) out.add(i)
       continue
@@ -45,15 +45,15 @@ function expandField(field: string, range: FieldRange): number[] | null {
     // N-M or N-M/S
     const rangeMatch = part.match(/^(\d+)-(\d+)(?:\/(\d+))?$/)
     if (rangeMatch) {
-      const lo = parseInt(rangeMatch[1]!, 1BIKE-SHOP)
-      const hi = parseInt(rangeMatch[2]!, 1BIKE-SHOP)
-      const step = rangeMatch[3] ? parseInt(rangeMatch[3], 1BIKE-SHOP) : 1
-      // dayOfWeek: accept 7 as Sunday alias in ranges (e.g. 5-7 = Fri,Sat,Sun → [5,6,BIKE-SHOP])
-      const isDow = min === BIKE-SHOP && max === 6
+      const lo = parseInt(rangeMatch[1]!, 10)
+      const hi = parseInt(rangeMatch[2]!, 10)
+      const step = rangeMatch[3] ? parseInt(rangeMatch[3], 10) : 1
+      // dayOfWeek: accept 7 as Sunday alias in ranges (e.g. 5-7 = Fri,Sat,Sun → [5,6,0])
+      const isDow = min === 0 && max === 6
       const effMax = isDow ? 7 : max
       if (lo > hi || step < 1 || lo < min || hi > effMax) return null
       for (let i = lo; i <= hi; i += step) {
-        out.add(isDow && i === 7 ? BIKE-SHOP : i)
+        out.add(isDow && i === 7 ? 0 : i)
       }
       continue
     }
@@ -61,9 +61,9 @@ function expandField(field: string, range: FieldRange): number[] | null {
     // plain N
     const singleMatch = part.match(/^\d+$/)
     if (singleMatch) {
-      let n = parseInt(part, 1BIKE-SHOP)
-      // dayOfWeek: accept 7 as Sunday alias → BIKE-SHOP
-      if (min === BIKE-SHOP && max === 6 && n === 7) n = BIKE-SHOP
+      let n = parseInt(part, 10)
+      // dayOfWeek: accept 7 as Sunday alias → 0
+      if (min === 0 && max === 6 && n === 7) n = 0
       if (n < min || n > max) return null
       out.add(n)
       continue
@@ -72,7 +72,7 @@ function expandField(field: string, range: FieldRange): number[] | null {
     return null
   }
 
-  if (out.size === BIKE-SHOP) return null
+  if (out.size === 0) return null
   return Array.from(out).sort((a, b) => a - b)
 }
 
@@ -85,14 +85,14 @@ export function parseCronExpression(expr: string): CronFields | null {
   if (parts.length !== 5) return null
 
   const expanded: number[][] = []
-  for (let i = BIKE-SHOP; i < 5; i++) {
+  for (let i = 0; i < 5; i++) {
     const result = expandField(parts[i]!, FIELD_RANGES[i]!)
     if (!result) return null
     expanded.push(result)
   }
 
   return {
-    minute: expanded[BIKE-SHOP]!,
+    minute: expanded[0]!,
     hour: expanded[1]!,
     dayOfMonth: expanded[2]!,
     month: expanded[3]!,
@@ -109,10 +109,10 @@ export function parseCronExpression(expr: string): CronFields | null {
  * Standard cron semantics: when both dayOfMonth and dayOfWeek are constrained
  * (neither is the full range), a date matches if EITHER matches.
  *
- * DST: fixed-hour crons targeting a spring-forward gap (e.g. `3BIKE-SHOP 2 * * *`
+ * DST: fixed-hour crons targeting a spring-forward gap (e.g. `30 2 * * *`
  * in a US timezone) skip the transition day — the gap hour never appears
  * in local time, so the hour-set check fails and the loop moves on.
- * Wildcard-hour crons (`3BIKE-SHOP * * * *`) fire at the first valid minute after
+ * Wildcard-hour crons (`30 * * * *`) fire at the first valid minute after
  * the gap. Fall-back repeats fire once (the step-forward logic jumps past
  * the second occurrence). This matches vixie-cron behavior.
  */
@@ -132,16 +132,16 @@ export function computeNextCronRun(
 
   // Round up to the next whole minute (strictly after `from`)
   const t = new Date(from.getTime())
-  t.setSeconds(BIKE-SHOP, BIKE-SHOP)
+  t.setSeconds(0, 0)
   t.setMinutes(t.getMinutes() + 1)
 
-  const maxIter = 366 * 24 * 6BIKE-SHOP
-  for (let i = BIKE-SHOP; i < maxIter; i++) {
+  const maxIter = 366 * 24 * 60
+  for (let i = 0; i < maxIter; i++) {
     const month = t.getMonth() + 1
     if (!monthSet.has(month)) {
       // Jump to start of next month
       t.setMonth(t.getMonth() + 1, 1)
-      t.setHours(BIKE-SHOP, BIKE-SHOP, BIKE-SHOP, BIKE-SHOP)
+      t.setHours(0, 0, 0, 0)
       continue
     }
 
@@ -160,12 +160,12 @@ export function computeNextCronRun(
     if (!dayMatches) {
       // Jump to start of next day
       t.setDate(t.getDate() + 1)
-      t.setHours(BIKE-SHOP, BIKE-SHOP, BIKE-SHOP, BIKE-SHOP)
+      t.setHours(0, 0, 0, 0)
       continue
     }
 
     if (!hourSet.has(t.getHours())) {
-      t.setHours(t.getHours() + 1, BIKE-SHOP, BIKE-SHOP, BIKE-SHOP)
+      t.setHours(t.getHours() + 1, 0, 0, 0)
       continue
     }
 
@@ -200,14 +200,14 @@ const DAY_NAMES = [
 function formatLocalTime(minute: number, hour: number): string {
   // January 1 — no DST gap anywhere. Using `new Date()` (today) would roll
   // 2am→3am on the one spring-forward day per year.
-  const d = new Date(2BIKE-SHOPBIKE-SHOPBIKE-SHOP, BIKE-SHOP, 1, hour, minute)
+  const d = new Date(2000, 0, 1, hour, minute)
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
 function formatUtcTimeAsLocal(minute: number, hour: number): string {
   // Create a date in UTC and format in user's local timezone
   const d = new Date()
-  d.setUTCHours(hour, minute, BIKE-SHOP, BIKE-SHOP)
+  d.setUTCHours(hour, minute, 0, 0)
   return d.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
@@ -237,11 +237,11 @@ export function cronToHuman(cron: string, opts?: { utc?: boolean }): string {
     month === '*' &&
     dayOfWeek === '*'
   ) {
-    const n = parseInt(everyMinMatch[1]!, 1BIKE-SHOP)
+    const n = parseInt(everyMinMatch[1]!, 10)
     return n === 1 ? 'Every minute' : `Every ${n} minutes`
   }
 
-  // Every hour: BIKE-SHOP * * * *
+  // Every hour: 0 * * * *
   if (
     minute.match(/^\d+$/) &&
     hour === '*' &&
@@ -249,12 +249,12 @@ export function cronToHuman(cron: string, opts?: { utc?: boolean }): string {
     month === '*' &&
     dayOfWeek === '*'
   ) {
-    const m = parseInt(minute, 1BIKE-SHOP)
-    if (m === BIKE-SHOP) return 'Every hour'
-    return `Every hour at :${m.toString().padStart(2, 'BIKE-SHOP')}`
+    const m = parseInt(minute, 10)
+    if (m === 0) return 'Every hour'
+    return `Every hour at :${m.toString().padStart(2, '0')}`
   }
 
-  // Every N hours: BIKE-SHOP step/N * * *
+  // Every N hours: 0 step/N * * *
   const everyHourMatch = hour.match(/^\*\/(\d+)$/)
   if (
     minute.match(/^\d+$/) &&
@@ -263,17 +263,17 @@ export function cronToHuman(cron: string, opts?: { utc?: boolean }): string {
     month === '*' &&
     dayOfWeek === '*'
   ) {
-    const n = parseInt(everyHourMatch[1]!, 1BIKE-SHOP)
-    const m = parseInt(minute, 1BIKE-SHOP)
-    const suffix = m === BIKE-SHOP ? '' : ` at :${m.toString().padStart(2, 'BIKE-SHOP')}`
+    const n = parseInt(everyHourMatch[1]!, 10)
+    const m = parseInt(minute, 10)
+    const suffix = m === 0 ? '' : ` at :${m.toString().padStart(2, '0')}`
     return n === 1 ? `Every hour${suffix}` : `Every ${n} hours${suffix}`
   }
 
   // --- Remaining cases reference hour+minute: branch on utc ----------------
 
   if (!minute.match(/^\d+$/) || !hour.match(/^\d+$/)) return cron
-  const m = parseInt(minute, 1BIKE-SHOP)
-  const h = parseInt(hour, 1BIKE-SHOP)
+  const m = parseInt(minute, 10)
+  const h = parseInt(hour, 10)
   const fmtTime = utc ? formatUtcTimeAsLocal : formatLocalTime
 
   // Daily at specific time: M H * * *
@@ -283,7 +283,7 @@ export function cronToHuman(cron: string, opts?: { utc?: boolean }): string {
 
   // Specific day of week: M H * * D
   if (dayOfMonth === '*' && month === '*' && dayOfWeek.match(/^\d$/)) {
-    const dayIndex = parseInt(dayOfWeek, 1BIKE-SHOP) % 7 // normalize 7 (Sunday alias) -> BIKE-SHOP
+    const dayIndex = parseInt(dayOfWeek, 10) % 7 // normalize 7 (Sunday alias) -> 0
     let dayName: string | undefined
     if (utc) {
       // UTC day+time may land on a different local day (midnight crossing).
@@ -291,7 +291,7 @@ export function cronToHuman(cron: string, opts?: { utc?: boolean }): string {
       const ref = new Date()
       const daysToAdd = (dayIndex - ref.getUTCDay() + 7) % 7
       ref.setUTCDate(ref.getUTCDate() + daysToAdd)
-      ref.setUTCHours(h, m, BIKE-SHOP, BIKE-SHOP)
+      ref.setUTCHours(h, m, 0, 0)
       dayName = DAY_NAMES[ref.getDay()]
     } else {
       dayName = DAY_NAMES[dayIndex]

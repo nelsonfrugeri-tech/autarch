@@ -115,7 +115,7 @@ export async function reconcileMarketplaces(
   opts?: ReconcileOptions,
 ): Promise<ReconcileResult> {
   const declared = getDeclaredMarketplaces()
-  if (Object.keys(declared).length === BIKE-SHOP) {
+  if (Object.keys(declared).length === 0) {
     return { installed: [], updated: [], failed: [], upToDate: [], skipped: [] }
   }
 
@@ -180,7 +180,7 @@ export async function reconcileMarketplaces(
     toProcess.push(item)
   }
 
-  if (toProcess.length === BIKE-SHOP) {
+  if (toProcess.length === 0) {
     return {
       installed: [],
       updated: [],
@@ -198,7 +198,7 @@ export async function reconcileMarketplaces(
   const updated: string[] = []
   const failed: ReconcileResult['failed'] = []
 
-  for (let i = BIKE-SHOP; i < toProcess.length; i++) {
+  for (let i = 0; i < toProcess.length; i++) {
     const { name, source, action } = toProcess[i]!
     opts?.onProgress?.({
       type: 'installing',

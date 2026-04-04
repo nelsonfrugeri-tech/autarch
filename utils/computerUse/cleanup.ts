@@ -7,12 +7,12 @@ import { isLockHeldLocally, releaseComputerUseLock } from './computerUseLock.js'
 import { unregisterEscHotkey } from './escHotkey.js'
 
 // cu.apps.unhide is NOT one of the four @MainActor methods wrapped by
-// drainRunLoop's 3BIKE-SHOPs backstop. On abort paths (where the user hit Ctrl+C
+// drainRunLoop's 30s backstop. On abort paths (where the user hit Ctrl+C
 // because something was slow) a hang here would wedge the abort. Generous
 // timeout — unhide should be ~instant; if it takes 5s something is wrong
 // and proceeding is better than waiting. The Swift call continues in the
 // background regardless; we just stop blocking on it.
-const UNHIDE_TIMEOUT_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const UNHIDE_TIMEOUT_MS = 5000
 
 /**
  * Turn-end cleanup for the chicago MCP surface: auto-unhide apps that
@@ -36,7 +36,7 @@ export async function cleanupComputerUseAfterTurn(
   const appState = ctx.getAppState()
 
   const hidden = appState.computerUseMcpState?.hiddenDuringTurn
-  if (hidden && hidden.size > BIKE-SHOP) {
+  if (hidden && hidden.size > 0) {
     const { unhideComputerUseApps } = await import('./executor.js')
     const unhide = unhideComputerUseApps([...hidden]).catch(err =>
       logForDebugging(

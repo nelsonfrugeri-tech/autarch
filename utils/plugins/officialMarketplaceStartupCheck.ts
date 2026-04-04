@@ -46,7 +46,7 @@ export type OfficialMarketplaceSkipReason =
  */
 export function isOfficialMarketplaceAutoInstallDisabled(): boolean {
   return isEnvTruthy(
-    process.env.CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL,
+    process.env.AUTARCH_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL,
   )
 }
 
@@ -54,10 +54,10 @@ export function isOfficialMarketplaceAutoInstallDisabled(): boolean {
  * Configuration for retry logic
  */
 export const RETRY_CONFIG = {
-  MAX_ATTEMPTS: 1BIKE-SHOP,
-  INITIAL_DELAY_MS: 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 1 hour
+  MAX_ATTEMPTS: 10,
+  INITIAL_DELAY_MS: 60 * 60 * 1000, // 1 hour
   BACKOFF_MULTIPLIER: 2,
-  MAX_DELAY_MS: 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 1 week
+  MAX_DELAY_MS: 7 * 24 * 60 * 60 * 1000, // 1 week
 }
 
 /**
@@ -87,7 +87,7 @@ function shouldRetryInstallation(
   }
 
   const failReason = config.officialMarketplaceAutoInstallFailReason
-  const retryCount = config.officialMarketplaceAutoInstallRetryCount || BIKE-SHOP
+  const retryCount = config.officialMarketplaceAutoInstallRetryCount || 0
   const nextRetryTime = config.officialMarketplaceAutoInstallNextRetryTime
   const now = Date.now()
 
@@ -213,8 +213,8 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
       return { installed: false, skipped: true, reason: 'policy_blocked' }
     }
 
-    // inc-5BIKE-SHOP46: try GCS mirror first — doesn't need git, doesn't hit GitHub.
-    // Backend (bike-shop#317BIKE-SHOP37) publishes a marketplace zip to the same
+    // inc-5046: try GCS mirror first — doesn't need git, doesn't hit GitHub.
+    // Backend (bike-shop#317037) publishes a marketplace zip to the same
     // bucket as the native binary. If GCS succeeds, register the marketplace
     // with source:'github' (still true — GCS is a mirror) and skip git
     // entirely.
@@ -249,7 +249,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
       })
       return { installed: true, skipped: false }
     }
-    // GCS failed (4BIKE-SHOP4 until backend writes, or network). Fall through to git
+    // GCS failed (404 until backend writes, or network). Fall through to git
     // ONLY if the kill-switch allows — same gate as refreshMarketplace().
     if (
       !getFeatureValue_CACHED_MAY_BE_STALE(
@@ -263,7 +263,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
       // Same retry-with-backoff metadata as git_unavailable below — transient
       // GCS failures should retry with exponential backoff, not give up.
       const retryCount =
-        (config.officialMarketplaceAutoInstallRetryCount || BIKE-SHOP) + 1
+        (config.officialMarketplaceAutoInstallRetryCount || 0) + 1
       const now = Date.now()
       const nextRetryTime = now + calculateNextRetryDelay(retryCount)
       saveGlobalConfig(current => ({
@@ -291,7 +291,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
         'Git not available, skipping official marketplace auto-install',
       )
       const retryCount =
-        (config.officialMarketplaceAutoInstallRetryCount || BIKE-SHOP) + 1
+        (config.officialMarketplaceAutoInstallRetryCount || 0) + 1
       const now = Date.now()
       const nextRetryDelay = calculateNextRetryDelay(retryCount)
       const nextRetryTime = now + nextRetryDelay
@@ -339,7 +339,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
     // Success
     logForDebugging('Successfully auto-installed official marketplace')
     const previousRetryCount =
-      config.officialMarketplaceAutoInstallRetryCount || BIKE-SHOP
+      config.officialMarketplaceAutoInstallRetryCount || 0
     saveGlobalConfig(current => ({
       ...current,
       officialMarketplaceAutoInstallAttempted: true,
@@ -392,7 +392,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
     logError(toError(error))
 
     const retryCount =
-      (config.officialMarketplaceAutoInstallRetryCount || BIKE-SHOP) + 1
+      (config.officialMarketplaceAutoInstallRetryCount || 0) + 1
     const now = Date.now()
     const nextRetryDelay = calculateNextRetryDelay(retryCount)
     const nextRetryTime = now + nextRetryDelay

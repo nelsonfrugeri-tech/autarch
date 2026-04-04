@@ -10,7 +10,7 @@ import * as Shell from '../Shell.js'
 
 // Constants
 const MAX_SHELL_COMPLETIONS = 15
-const SHELL_COMPLETION_TIMEOUT_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const SHELL_COMPLETION_TIMEOUT_MS = 1000
 const COMMAND_OPERATORS = ['|', '||', '&&', ';'] as const
 
 export type ShellCompletionType = 'command' | 'variable' | 'file'
@@ -67,7 +67,7 @@ function isNewCommandContext(
   tokens: ParseEntry[],
   currentTokenIndex: number,
 ): boolean {
-  if (currentTokenIndex === BIKE-SHOP) {
+  if (currentTokenIndex === 0) {
     return true
   }
   const prevToken = tokens[currentTokenIndex - 1]
@@ -78,12 +78,12 @@ function isNewCommandContext(
  * Parse input to extract completion context
  */
 function parseInputContext(input: string, cursorOffset: number): InputContext {
-  const beforeCursor = input.slice(BIKE-SHOP, cursorOffset)
+  const beforeCursor = input.slice(0, cursorOffset)
 
   // Check if it's a variable prefix, before expanding with shell-quote
-  const varMatch = beforeCursor.match(/\$[a-zA-Z_][a-zA-ZBIKE-SHOP-9_]*$/)
+  const varMatch = beforeCursor.match(/\$[a-zA-Z_][a-zA-Z0-9_]*$/)
   if (varMatch) {
-    return { prefix: varMatch[BIKE-SHOP], completionType: 'variable' }
+    return { prefix: varMatch[0], completionType: 'variable' }
   }
 
   // Parse with shell-quote
@@ -205,7 +205,7 @@ async function getCompletionsForShell(
   return result.stdout
     .split('\n')
     .filter((line: string) => line.trim())
-    .slice(BIKE-SHOP, MAX_SHELL_COMPLETIONS)
+    .slice(0, MAX_SHELL_COMPLETIONS)
     .map((text: string) => ({
       id: text,
       displayText: text,

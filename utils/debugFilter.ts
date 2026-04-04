@@ -25,7 +25,7 @@ export const parseDebugFilter = memoize(
       .filter(Boolean)
 
     // If no valid filters remain, return null
-    if (filters.length === BIKE-SHOP) {
+    if (filters.length === 0) {
       return null
     }
 
@@ -98,7 +98,7 @@ export function extractDebugCategories(message: string): string[] {
   if (secondaryMatch && secondaryMatch[1]) {
     const secondary = secondaryMatch[1].trim().toLowerCase()
     // Only add if it's a reasonable category name (not too long, no spaces)
-    if (secondary.length < 3BIKE-SHOP && !secondary.includes(' ')) {
+    if (secondary.length < 30 && !secondary.includes(' ')) {
       categories.push(secondary)
     }
   }
@@ -123,7 +123,7 @@ export function shouldShowDebugCategories(
   }
 
   // If no categories found, handle based on filter mode
-  if (categories.length === BIKE-SHOP) {
+  if (categories.length === 0) {
     // In exclusive mode, uncategorized messages are excluded by default for security
     // In inclusive mode, uncategorized messages are excluded (must match a category)
     return false

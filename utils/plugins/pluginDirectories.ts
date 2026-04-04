@@ -4,9 +4,9 @@
  * This module provides the single source of truth for the plugins directory path.
  * It supports switching between 'plugins' and 'cowork_plugins' directories via:
  * - CLI flag: --cowork
- * - Environment variable: CLAUDE_CODE_USE_COWORK_PLUGINS
+ * - Environment variable: AUTARCH_CODE_USE_COWORK_PLUGINS
  *
- * The base directory can be overridden via CLAUDE_CODE_PLUGIN_CACHE_DIR.
+ * The base directory can be overridden via AUTARCH_CODE_PLUGIN_CACHE_DIR.
  */
 
 import { mkdirSync } from 'fs'
@@ -28,7 +28,7 @@ const COWORK_PLUGINS_DIR = 'cowork_plugins'
  *
  * Priority:
  * 1. Session state (set by CLI flag --cowork)
- * 2. Environment variable CLAUDE_CODE_USE_COWORK_PLUGINS
+ * 2. Environment variable AUTARCH_CODE_USE_COWORK_PLUGINS
  * 3. Default: 'plugins'
  */
 function getPluginsDirectoryName(): string {
@@ -37,7 +37,7 @@ function getPluginsDirectoryName(): string {
     return COWORK_PLUGINS_DIR
   }
   // Fall back to env var
-  if (isEnvTruthy(process.env.CLAUDE_CODE_USE_COWORK_PLUGINS)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_USE_COWORK_PLUGINS)) {
     return COWORK_PLUGINS_DIR
   }
   return PLUGINS_DIR
@@ -47,15 +47,15 @@ function getPluginsDirectoryName(): string {
  * Get the full path to the plugins directory.
  *
  * Priority:
- * 1. CLAUDE_CODE_PLUGIN_CACHE_DIR env var (explicit override)
+ * 1. AUTARCH_CODE_PLUGIN_CACHE_DIR env var (explicit override)
  * 2. Default: ~/.autarch/plugins or ~/.autarch/cowork_plugins
  */
 export function getPluginsDirectory(): string {
-  // expandTilde: when CLAUDE_CODE_PLUGIN_CACHE_DIR is set via settings.json
+  // expandTilde: when AUTARCH_CODE_PLUGIN_CACHE_DIR is set via settings.json
   // `env` (not shell), ~ is not expanded by the shell. Without this, a value
   // like "~/.autarch/plugins" becomes a literal `~` directory created in the
-  // cwd of every project (gh-3BIKE-SHOP794 / CC-212).
-  const envOverride = process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR
+  // cwd of every project (gh-30794 / CC-212).
+  const envOverride = process.env.AUTARCH_CODE_PLUGIN_CACHE_DIR
   if (envOverride) {
     return expandTilde(envOverride)
   }
@@ -66,7 +66,7 @@ export function getPluginsDirectory(): string {
  * Get the read-only plugin seed directories, if configured.
  *
  * Customers can pre-bake a populated plugins directory into their container
- * image and point CLAUDE_CODE_PLUGIN_SEED_DIR at it. CC will use it as a
+ * image and point AUTARCH_CODE_PLUGIN_SEED_DIR at it. CC will use it as a
  * read-only fallback layer under the primary plugins directory — marketplaces
  * and plugin caches found in the seed are used in place without re-cloning.
  *
@@ -75,7 +75,7 @@ export function getPluginsDirectory(): string {
  * seed that contains a given marketplace or plugin cache wins.
  *
  * Seed structure mirrors the primary plugins directory:
- *   $CLAUDE_CODE_PLUGIN_SEED_DIR/
+ *   $AUTARCH_CODE_PLUGIN_SEED_DIR/
  *     known_marketplaces.json
  *     marketplaces/<name>/...
  *     cache/<marketplace>/<plugin>/<version>/...
@@ -83,15 +83,15 @@ export function getPluginsDirectory(): string {
  * @returns Absolute paths to seed dirs in precedence order (empty if unset)
  */
 export function getPluginSeedDirs(): string[] {
-  // Same tilde-expansion rationale as getPluginsDirectory (gh-3BIKE-SHOP794).
-  const raw = process.env.CLAUDE_CODE_PLUGIN_SEED_DIR
+  // Same tilde-expansion rationale as getPluginsDirectory (gh-30794).
+  const raw = process.env.AUTARCH_CODE_PLUGIN_SEED_DIR
   if (!raw) return []
   return raw.split(delimiter).filter(Boolean).map(expandTilde)
 }
 
 function sanitizePluginId(pluginId: string): string {
   // Same character class as the install-cache sanitizer (pluginLoader.ts)
-  return pluginId.replace(/[^a-zA-ZBIKE-SHOP-9\-_]/g, '-')
+  return pluginId.replace(/[^a-zA-Z0-9\-_]/g, '-')
 }
 
 /** Pure path — no mkdir. For display (e.g. uninstall dialog). */
@@ -101,13 +101,13 @@ export function pluginDataDirPath(pluginId: string): string {
 
 /**
  * Persistent per-plugin data directory, exposed to plugins as
- * ${CLAUDE_PLUGIN_DATA}. Unlike the version-scoped install cache
- * (${CLAUDE_PLUGIN_ROOT}, which is orphaned and GC'd on every update),
+ * ${AUTARCH_PLUGIN_DATA}. Unlike the version-scoped install cache
+ * (${AUTARCH_PLUGIN_ROOT}, which is orphaned and GC'd on every update),
  * this survives plugin updates — only removed on last-scope uninstall.
  *
  * Creates the directory on call (mkdir). The *lazy* behavior is at the
  * substitutePluginVariables call site — the DATA pattern uses function-form
- * .replace() so this isn't invoked unless ${CLAUDE_PLUGIN_DATA} is present
+ * .replace() so this isn't invoked unless ${AUTARCH_PLUGIN_DATA} is present
  * (ROOT also uses function-form, but for $-pattern safety, not laziness).
  * Env-var export sites (MCP/LSP server env, hook env) call this eagerly
  * since subprocesses may expect the dir to exist before writing to it.
@@ -131,7 +131,7 @@ export async function getPluginDataDirSize(
   pluginId: string,
 ): Promise<{ bytes: number; human: string } | null> {
   const dir = pluginDataDirPath(pluginId)
-  let bytes = BIKE-SHOP
+  let bytes = 0
   const walk = async (p: string) => {
     for (const entry of await readdir(p, { withFileTypes: true })) {
       const full = join(p, entry.name)
@@ -155,7 +155,7 @@ export async function getPluginDataDirSize(
     if (isFsInaccessible(e)) return null
     throw e
   }
-  if (bytes === BIKE-SHOP) return null
+  if (bytes === 0) return null
   return { bytes, human: formatFileSize(bytes) }
 }
 

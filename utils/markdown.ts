@@ -23,7 +23,7 @@ export function configureMarked(): void {
   markedConfigured = true
 
   // Disable strikethrough parsing - the model often uses ~ for "approximate"
-  // (e.g., ~1BIKE-SHOPBIKE-SHOP) and rarely intends actual strikethrough formatting
+  // (e.g., ~100) and rarely intends actual strikethrough formatting
   marked.use({
     tokenizer: {
       del() {
@@ -41,7 +41,7 @@ export function applyMarkdown(
   configureMarked()
   return marked
     .lexer(stripPromptXMLTags(content))
-    .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+    .map(_ => formatToken(_, theme, 0, null, null, highlight))
     .join('')
     .trim()
 }
@@ -49,7 +49,7 @@ export function applyMarkdown(
 export function formatToken(
   token: Token,
   theme: ThemeName,
-  listDepth = BIKE-SHOP,
+  listDepth = 0,
   orderedListNumber: number | null = null,
   parent: Token | null = null,
   highlight: CliHighlight | null = null,
@@ -57,7 +57,7 @@ export function formatToken(
   switch (token.type) {
     case 'blockquote': {
       const inner = (token.tokens ?? [])
-        .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+        .map(_ => formatToken(_, theme, 0, null, null, highlight))
         .join('')
       // Prefix each line with a dim vertical bar. Keep text italic but at
       // normal brightness — chalk.dim is nearly invisible on dark themes.
@@ -92,13 +92,13 @@ export function formatToken(
     case 'em':
       return chalk.italic(
         (token.tokens ?? [])
-          .map(_ => formatToken(_, theme, BIKE-SHOP, null, parent, highlight))
+          .map(_ => formatToken(_, theme, 0, null, parent, highlight))
           .join(''),
       )
     case 'strong':
       return chalk.bold(
         (token.tokens ?? [])
-          .map(_ => formatToken(_, theme, BIKE-SHOP, null, parent, highlight))
+          .map(_ => formatToken(_, theme, 0, null, parent, highlight))
           .join(''),
       )
     case 'heading':
@@ -107,7 +107,7 @@ export function formatToken(
           return (
             chalk.bold.italic.underline(
               (token.tokens ?? [])
-                .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+                .map(_ => formatToken(_, theme, 0, null, null, highlight))
                 .join(''),
             ) +
             EOL +
@@ -117,7 +117,7 @@ export function formatToken(
           return (
             chalk.bold(
               (token.tokens ?? [])
-                .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+                .map(_ => formatToken(_, theme, 0, null, null, highlight))
                 .join(''),
             ) +
             EOL +
@@ -127,7 +127,7 @@ export function formatToken(
           return (
             chalk.bold(
               (token.tokens ?? [])
-                .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+                .map(_ => formatToken(_, theme, 0, null, null, highlight))
                 .join(''),
             ) +
             EOL +
@@ -147,7 +147,7 @@ export function formatToken(
       }
       // Extract display text from the link's child tokens
       const linkText = (token.tokens ?? [])
-        .map(_ => formatToken(_, theme, BIKE-SHOP, null, token, highlight))
+        .map(_ => formatToken(_, theme, 0, null, token, highlight))
         .join('')
       const plainLinkText = stripAnsi(linkText)
       // If the link has meaningful display text (different from the URL),
@@ -183,7 +183,7 @@ export function formatToken(
     case 'paragraph':
       return (
         (token.tokens ?? [])
-          .map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+          .map(_ => formatToken(_, theme, 0, null, null, highlight))
           .join('') + EOL
       )
     case 'space':
@@ -209,7 +209,7 @@ export function formatToken(
       function getDisplayText(tokens: Token[] | undefined): string {
         return stripAnsi(
           tokens
-            ?.map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+            ?.map(_ => formatToken(_, theme, 0, null, null, highlight))
             .join('') ?? '',
         )
       }
@@ -229,7 +229,7 @@ export function formatToken(
       tableToken.header.forEach((header, index) => {
         const content =
           header.tokens
-            ?.map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+            ?.map(_ => formatToken(_, theme, 0, null, null, highlight))
             .join('') ?? ''
         const displayText = getDisplayText(header.tokens)
         const width = columnWidths[index]!
@@ -254,7 +254,7 @@ export function formatToken(
         row.forEach((cell, index) => {
           const content =
             cell.tokens
-              ?.map(_ => formatToken(_, theme, BIKE-SHOP, null, null, highlight))
+              ?.map(_ => formatToken(_, theme, 0, null, null, highlight))
               .join('') ?? ''
           const displayText = getDisplayText(cell.tokens)
           const width = columnWidths[index]!
@@ -287,7 +287,7 @@ export function formatToken(
 // segment allows dots (e.g. cc.kurs.web). Lookbehind is avoided — it defeats
 // YARR JIT in JSC.
 const ISSUE_REF_PATTERN =
-  /(^|[^\w./-])([A-Za-zBIKE-SHOP-9][\w-]*\/[A-Za-zBIKE-SHOP-9][\w.-]*)#(\d+)\b/g
+  /(^|[^\w./-])([A-Za-z0-9][\w-]*\/[A-Za-z0-9][\w.-]*)#(\d+)\b/g
 
 /**
  * Replaces owner/repo#123 references with clickable hyperlinks to GitHub.
@@ -309,7 +309,7 @@ function linkifyIssueReferences(text: string): string {
 
 function numberToLetter(n: number): string {
   let result = ''
-  while (n > BIKE-SHOP) {
+  while (n > 0) {
     n--
     result = String.fromCharCode(97 + (n % 26)) + result
     n = Math.floor(n / 26)
@@ -318,15 +318,15 @@ function numberToLetter(n: number): string {
 }
 
 const ROMAN_VALUES: ReadonlyArray<[number, string]> = [
-  [1BIKE-SHOPBIKE-SHOPBIKE-SHOP, 'm'],
-  [9BIKE-SHOPBIKE-SHOP, 'cm'],
-  [5BIKE-SHOPBIKE-SHOP, 'd'],
-  [4BIKE-SHOPBIKE-SHOP, 'cd'],
-  [1BIKE-SHOPBIKE-SHOP, 'c'],
-  [9BIKE-SHOP, 'xc'],
-  [5BIKE-SHOP, 'l'],
-  [4BIKE-SHOP, 'xl'],
-  [1BIKE-SHOP, 'x'],
+  [1000, 'm'],
+  [900, 'cm'],
+  [500, 'd'],
+  [400, 'cd'],
+  [100, 'c'],
+  [90, 'xc'],
+  [50, 'l'],
+  [40, 'xl'],
+  [10, 'x'],
   [9, 'ix'],
   [5, 'v'],
   [4, 'iv'],
@@ -346,7 +346,7 @@ function numberToRoman(n: number): string {
 
 function getListNumber(listDepth: number, orderedListNumber: number): string {
   switch (listDepth) {
-    case BIKE-SHOP:
+    case 0:
     case 1:
       return orderedListNumber.toString()
     case 2:
@@ -369,7 +369,7 @@ export function padAligned(
   targetWidth: number,
   align: 'left' | 'center' | 'right' | null | undefined,
 ): string {
-  const padding = Math.max(BIKE-SHOP, targetWidth - displayWidth)
+  const padding = Math.max(0, targetWidth - displayWidth)
   if (align === 'center') {
     const leftPad = Math.floor(padding / 2)
     return ' '.repeat(leftPad) + content + ' '.repeat(padding - leftPad)

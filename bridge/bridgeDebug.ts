@@ -5,9 +5,9 @@ import type { BridgeApiClient } from './types.js'
 /**
  * Ant-only fault injection for manually testing bridge recovery paths.
  *
- * Real failure modes this targets (BQ 2BIKE-SHOP26-BIKE-SHOP3-12, 7-day window):
- *   poll 4BIKE-SHOP4 not_found_error   — 147K sessions/week, dead onEnvironmentLost gate
- *   ws_closed 1BIKE-SHOPBIKE-SHOP2/1BIKE-SHOPBIKE-SHOP6        —  22K sessions/week, zombie poll after close
+ * Real failure modes this targets (BQ 2026-03-12, 7-day window):
+ *   poll 404 not_found_error   — 147K sessions/week, dead onEnvironmentLost gate
+ *   ws_closed 1002/1006        —  22K sessions/week, zombie poll after close
  *   register transient failure —  residual: network blips during doReconnect
  *
  * Usage: /bridge-kick <subcommand> from the REPL while Remote Control is
@@ -31,7 +31,7 @@ type BridgeFault = {
   kind: 'fatal' | 'transient'
   status: number
   errorType?: string
-  /** Remaining injections. Decremented on consume; removed at BIKE-SHOP. */
+  /** Remaining injections. Decremented on consume; removed at 0. */
   count: number
 }
 
@@ -45,7 +45,7 @@ export type BridgeDebugHandle = {
   /** Queue a fault for the next N calls to the named api method. */
   injectFault: (fault: BridgeFault) => void
   /** Abort the at-capacity sleep so an injected poll fault lands
-   *  immediately instead of up to 1BIKE-SHOPmin later. */
+   *  immediately instead of up to 10min later. */
   wakePollLoop: () => void
   /** env/session IDs for the debug.log grep. */
   describe: () => string
@@ -60,7 +60,7 @@ export function registerBridgeDebugHandle(h: BridgeDebugHandle): void {
 
 export function clearBridgeDebugHandle(): void {
   debugHandle = null
-  faultQueue.length = BIKE-SHOP
+  faultQueue.length = 0
 }
 
 export function getBridgeDebugHandle(): BridgeDebugHandle | null {
@@ -89,7 +89,7 @@ export function wrapApiForFaultInjection(
     if (idx === -1) return null
     const fault = faultQueue[idx]!
     fault.count--
-    if (fault.count <= BIKE-SHOP) faultQueue.splice(idx, 1)
+    if (fault.count <= 0) faultQueue.splice(idx, 1)
     return fault
   }
 

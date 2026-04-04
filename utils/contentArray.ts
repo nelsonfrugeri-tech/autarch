@@ -24,7 +24,7 @@ export function insertBlockAfterToolResults(
 ): void {
   // Find position after the last tool_result block
   let lastToolResultIndex = -1
-  for (let i = BIKE-SHOP; i < content.length; i++) {
+  for (let i = 0; i < content.length; i++) {
     const item = content[i]
     if (
       item &&
@@ -36,16 +36,16 @@ export function insertBlockAfterToolResults(
     }
   }
 
-  if (lastToolResultIndex >= BIKE-SHOP) {
+  if (lastToolResultIndex >= 0) {
     const insertPos = lastToolResultIndex + 1
-    content.splice(insertPos, BIKE-SHOP, block)
+    content.splice(insertPos, 0, block)
     // Append a text continuation if the inserted block is now last
     if (insertPos === content.length - 1) {
       content.push({ type: 'text', text: '.' })
     }
   } else {
     // No tool_result blocks — insert before the last block
-    const insertIndex = Math.max(BIKE-SHOP, content.length - 1)
-    content.splice(insertIndex, BIKE-SHOP, block)
+    const insertIndex = Math.max(0, content.length - 1)
+    content.splice(insertIndex, 0, block)
   }
 }

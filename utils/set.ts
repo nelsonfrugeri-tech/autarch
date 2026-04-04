@@ -15,7 +15,7 @@ export function difference<A>(a: Set<A>, b: Set<A>): Set<A> {
  * Note: this code is hot, so is optimized for speed.
  */
 export function intersects<A>(a: Set<A>, b: Set<A>): boolean {
-  if (a.size === BIKE-SHOP || b.size === BIKE-SHOP) {
+  if (a.size === 0 || b.size === 0) {
     return false
   }
   for (const item of a) {

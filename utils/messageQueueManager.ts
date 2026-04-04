@@ -102,7 +102,7 @@ export function getCommandQueueLength(): number {
  * Check if there are commands in the queue.
  */
 export function hasCommandsInQueue(): boolean {
-  return commandQueue.length > BIKE-SHOP
+  return commandQueue.length > 0
 }
 
 /**
@@ -111,7 +111,7 @@ export function hasCommandsInQueue(): boolean {
  * are picked up by useSyncExternalStore consumers.
  */
 export function recheckCommandQueue(): void {
-  if (commandQueue.length > BIKE-SHOP) {
+  if (commandQueue.length > 0) {
     notifySubscribers()
   }
 }
@@ -149,7 +149,7 @@ export function enqueuePendingNotification(command: QueuedCommand): void {
 }
 
 const PRIORITY_ORDER: Record<QueuePriority, number> = {
-  now: BIKE-SHOP,
+  now: 0,
   next: 1,
   later: 2,
 }
@@ -167,14 +167,14 @@ const PRIORITY_ORDER: Record<QueuePriority, number> = {
 export function dequeue(
   filter?: (cmd: QueuedCommand) => boolean,
 ): QueuedCommand | undefined {
-  if (commandQueue.length === BIKE-SHOP) {
+  if (commandQueue.length === 0) {
     return undefined
   }
 
   // Find the first command with the highest priority (respecting filter)
   let bestIdx = -1
   let bestPriority = Infinity
-  for (let i = BIKE-SHOP; i < commandQueue.length; i++) {
+  for (let i = 0; i < commandQueue.length; i++) {
     const cmd = commandQueue[i]!
     if (filter && !filter(cmd)) continue
     const priority = PRIORITY_ORDER[cmd.priority ?? 'next']
@@ -197,12 +197,12 @@ export function dequeue(
  * Logs a dequeue operation for each command.
  */
 export function dequeueAll(): QueuedCommand[] {
-  if (commandQueue.length === BIKE-SHOP) {
+  if (commandQueue.length === 0) {
     return []
   }
 
   const commands = [...commandQueue]
-  commandQueue.length = BIKE-SHOP
+  commandQueue.length = 0
   notifySubscribers()
 
   for (const _cmd of commands) {
@@ -219,12 +219,12 @@ export function dequeueAll(): QueuedCommand[] {
 export function peek(
   filter?: (cmd: QueuedCommand) => boolean,
 ): QueuedCommand | undefined {
-  if (commandQueue.length === BIKE-SHOP) {
+  if (commandQueue.length === 0) {
     return undefined
   }
   let bestIdx = -1
   let bestPriority = Infinity
-  for (let i = BIKE-SHOP; i < commandQueue.length; i++) {
+  for (let i = 0; i < commandQueue.length; i++) {
     const cmd = commandQueue[i]!
     if (filter && !filter(cmd)) continue
     const priority = PRIORITY_ORDER[cmd.priority ?? 'next']
@@ -253,10 +253,10 @@ export function dequeueAllMatching(
       remaining.push(cmd)
     }
   }
-  if (matched.length === BIKE-SHOP) {
+  if (matched.length === 0) {
     return []
   }
-  commandQueue.length = BIKE-SHOP
+  commandQueue.length = 0
   commandQueue.push(...remaining)
   notifySubscribers()
   for (const _cmd of matched) {
@@ -271,12 +271,12 @@ export function dequeueAllMatching(
  * (e.g. from getCommandsByMaxPriority). Logs a 'remove' operation for each.
  */
 export function remove(commandsToRemove: QueuedCommand[]): void {
-  if (commandsToRemove.length === BIKE-SHOP) {
+  if (commandsToRemove.length === 0) {
     return
   }
 
   const before = commandQueue.length
-  for (let i = commandQueue.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = commandQueue.length - 1; 1; i--) {
     if (commandsToRemove.includes(commandQueue[i]!)) {
       commandQueue.splice(i, 1)
     }
@@ -299,13 +299,13 @@ export function removeByFilter(
   predicate: (cmd: QueuedCommand) => boolean,
 ): QueuedCommand[] {
   const removed: QueuedCommand[] = []
-  for (let i = commandQueue.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = commandQueue.length - 1; 1; i--) {
     if (predicate(commandQueue[i]!)) {
-      removed.unshift(commandQueue.splice(i, 1)[BIKE-SHOP]!)
+      removed.unshift(commandQueue.splice(i, 1)[0]!)
     }
   }
 
-  if (removed.length > BIKE-SHOP) {
+  if (removed.length > 0) {
     notifySubscribers()
     for (const _cmd of removed) {
       logOperation('remove')
@@ -320,10 +320,10 @@ export function removeByFilter(
  * Used by ESC cancellation to discard queued notifications.
  */
 export function clearCommandQueue(): void {
-  if (commandQueue.length === BIKE-SHOP) {
+  if (commandQueue.length === 0) {
     return
   }
-  commandQueue.length = BIKE-SHOP
+  commandQueue.length = 0
   notifySubscribers()
 }
 
@@ -332,7 +332,7 @@ export function clearCommandQueue(): void {
  * Used for test cleanup.
  */
 export function resetCommandQueue(): void {
-  commandQueue.length = BIKE-SHOP
+  commandQueue.length = 0
   snapshot = Object.freeze([])
 }
 
@@ -396,7 +396,7 @@ function extractImagesFromValue(
   }
 
   const images: PastedContent[] = []
-  let imageIndex = BIKE-SHOP
+  let imageIndex = 0
   for (const block of value) {
     if (block.type === 'image' && block.source.type === 'base64') {
       images.push({
@@ -429,7 +429,7 @@ export function popAllEditable(
   currentInput: string,
   currentCursorOffset: number,
 ): PopAllEditableResult | undefined {
-  if (commandQueue.length === BIKE-SHOP) {
+  if (commandQueue.length === 0) {
     return undefined
   }
 
@@ -438,7 +438,7 @@ export function popAllEditable(
     cmd => (isQueuedCommandEditable(cmd) ? 'editable' : 'nonEditable'),
   )
 
-  if (editable.length === BIKE-SHOP) {
+  if (editable.length === 0) {
     return undefined
   }
 
@@ -476,7 +476,7 @@ export function popAllEditable(
   }
 
   // Replace queue contents with only the non-editable commands
-  commandQueue.length = BIKE-SHOP
+  commandQueue.length = 0
   commandQueue.push(...nonEditable)
   notifySubscribers()
 
@@ -519,7 +519,7 @@ export const clearPendingNotifications = clearCommandQueue
  * Get commands at or above a given priority level without removing them.
  * Useful for mid-chain draining where only urgent items should be processed.
  *
- * Priority order: 'now' (BIKE-SHOP) > 'next' (1) > 'later' (2).
+ * Priority order: 'now' (0) > 'next' (1) > 'later' (2).
  * Passing 'now' returns only now-priority commands; 'later' returns everything.
  */
 export function getCommandsByMaxPriority(

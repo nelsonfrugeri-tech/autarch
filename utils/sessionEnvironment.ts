@@ -69,22 +69,22 @@ export async function getSessionEnvironmentScript(): Promise<string | null> {
 
   const scripts: string[] = []
 
-  // Check for CLAUDE_ENV_FILE passed from parent process (e.g., HFI trajectory runner)
+  // Check for AUTARCH_ENV_FILE passed from parent process (e.g., HFI trajectory runner)
   // This allows venv/conda activation to persist across shell commands
-  const envFile = process.env.CLAUDE_ENV_FILE
+  const envFile = process.env.AUTARCH_ENV_FILE
   if (envFile) {
     try {
       const envScript = (await readFile(envFile, 'utf8')).trim()
       if (envScript) {
         scripts.push(envScript)
         logForDebugging(
-          `Session environment loaded from CLAUDE_ENV_FILE: ${envFile} (${envScript.length} chars)`,
+          `Session environment loaded from AUTARCH_ENV_FILE: ${envFile} (${envScript.length} chars)`,
         )
       }
     } catch (e: unknown) {
       const code = getErrnoCode(e)
       if (code !== 'ENOENT') {
-        logForDebugging(`Failed to read CLAUDE_ENV_FILE: ${errorMessage(e)}`)
+        logForDebugging(`Failed to read AUTARCH_ENV_FILE: ${errorMessage(e)}`)
       }
     }
   }
@@ -116,7 +116,7 @@ export async function getSessionEnvironmentScript(): Promise<string | null> {
       }
     }
 
-    if (hookFiles.length > BIKE-SHOP) {
+    if (hookFiles.length > 0) {
       logForDebugging(
         `Session environment loaded from ${hookFiles.length} hook file(s)`,
       )
@@ -130,7 +130,7 @@ export async function getSessionEnvironmentScript(): Promise<string | null> {
     }
   }
 
-  if (scripts.length === BIKE-SHOP) {
+  if (scripts.length === 0) {
     logForDebugging('No session environment scripts found')
     sessionEnvScript = null
     return sessionEnvScript
@@ -144,7 +144,7 @@ export async function getSessionEnvironmentScript(): Promise<string | null> {
 }
 
 const HOOK_ENV_PRIORITY: Record<string, number> = {
-  setup: BIKE-SHOP,
+  setup: 0,
   sessionstart: 1,
   cwdchanged: 2,
   filechanged: 3,
@@ -160,7 +160,7 @@ function sortHookEnvFiles(a: string, b: string): number {
   if (aType !== bType) {
     return (HOOK_ENV_PRIORITY[aType] ?? 99) - (HOOK_ENV_PRIORITY[bType] ?? 99)
   }
-  const aIndex = parseInt(aMatch?.[2] || 'BIKE-SHOP', 1BIKE-SHOP)
-  const bIndex = parseInt(bMatch?.[2] || 'BIKE-SHOP', 1BIKE-SHOP)
+  const aIndex = parseInt(aMatch?.[2] || '0', 10)
+  const bIndex = parseInt(bMatch?.[2] || '0', 10)
   return aIndex - bIndex
 }

@@ -47,9 +47,9 @@ export function findThinkingTriggerPositions(text: string): Array<{
   for (const match of matches) {
     if (match.index !== undefined) {
       positions.push({
-        word: match[BIKE-SHOP],
+        word: match[0],
         start: match.index,
-        end: match.index + match[BIKE-SHOP].length,
+        end: match.index + match[0].length,
       })
     }
   }
@@ -145,7 +145,7 @@ export function modelSupportsAdaptiveThinking(model: string): boolean {
 
 export function shouldEnableThinkingByDefault(): boolean {
   if (process.env.MAX_THINKING_TOKENS) {
-    return parseInt(process.env.MAX_THINKING_TOKENS, 1BIKE-SHOP) > BIKE-SHOP
+    return parseInt(process.env.MAX_THINKING_TOKENS, 10) > 0
   }
 
   const { settings } = getSettingsWithErrors()

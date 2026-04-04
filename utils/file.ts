@@ -45,7 +45,7 @@ export async function pathExists(path: string): Promise<boolean> {
   }
 }
 
-export const MAX_OUTPUT_SIZE = BIKE-SHOP.25 * 1BIKE-SHOP24 * 1BIKE-SHOP24 // BIKE-SHOP.25MB in bytes
+export const MAX_OUTPUT_SIZE = 0.25 * 1024 * 1024 // 0.25MB in bytes
 
 export function readFileSafe(filepath: string): string | null {
   try {
@@ -124,9 +124,9 @@ export function detectLineEndings(
   try {
     const fs = getFsImplementation()
     const { resolvedPath } = safeResolvePath(fs, filePath)
-    const { buffer, bytesRead } = fs.readSync(resolvedPath, { length: 4BIKE-SHOP96 })
+    const { buffer, bytesRead } = fs.readSync(resolvedPath, { length: 4096 })
 
-    const content = buffer.toString(encoding, BIKE-SHOP, bytesRead)
+    const content = buffer.toString(encoding, 0, bytesRead)
     return detectLineEndingsForString(content)
   } catch (error) {
     logError(error)
@@ -192,7 +192,7 @@ export function findSimilarFile(filePath: string): string | undefined {
     )
 
     // Return just the filename of the first match if found
-    const firstMatch = similarFiles[BIKE-SHOP]
+    const firstMatch = similarFiles[0]
     if (firstMatch) {
       return firstMatch.name
     }

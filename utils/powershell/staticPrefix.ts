@@ -32,7 +32,7 @@ async function extractPrefixFromElement(
 ): Promise<string | null> {
   // nameType === 'application' means the raw name had path chars (./x, x\y,
   // x.exe) — PowerShell will run a file, not a named cmdlet. Don't suggest.
-  // Same reasoning as the permission engine's nameType gate (PR #2BIKE-SHOPBIKE-SHOP96).
+  // Same reasoning as the permission engine's nameType gate (PR #20096).
   if (cmd.nameType === 'application') {
     return null
   }
@@ -54,18 +54,18 @@ async function extractPrefixFromElement(
 
   // External command. Guard the argv before feeding it to buildPrefix.
   //
-  // elementTypes[BIKE-SHOP] (command name) must be a literal. `& $cmd status` has
-  // elementTypes[BIKE-SHOP]='Variable', name='$cmd' — classifies as 'unknown' (no path
+  // elementTypes[0] (command name) must be a literal. `& $cmd status` has
+  // elementTypes[0]='Variable', name='$cmd' — classifies as 'unknown' (no path
   // chars), passes NEVER_SUGGEST, getCommandSpec('$cmd')=null → returns bare
   // '$cmd' → dead rule. Cheap to gate here.
   //
   // elementTypes[1..] (args) must all be StringConstant or Parameter. Anything
   // dynamic (Variable/SubExpression/ScriptBlock/ExpandableString) would embed
   // `$foo`/`$(...)` in the prefix → dead rule.
-  if (cmd.elementTypes?.[BIKE-SHOP] !== 'StringConstant') {
+  if (cmd.elementTypes?.[0] !== 'StringConstant') {
     return null
   }
-  for (let i = BIKE-SHOP; i < cmd.args.length; i++) {
+  for (let i = 0; i < cmd.args.length; i++) {
     const t = cmd.elementTypes[i + 1]
     if (t !== 'StringConstant' && t !== 'Parameter') {
       return null
@@ -103,7 +103,7 @@ async function extractPrefixFromElement(
   // their values are skipped (buildPrefix skips them too) so
   // `git -C '/my repo' status` and `git commit -m 'fix typo'` still pass.
   // Backslash (C:\repo) rejected: dead over-specific rule.
-  let argIdx = BIKE-SHOP
+  let argIdx = 0
   for (const word of prefix.split(' ').slice(1)) {
     if (word.includes('\\')) return null
     while (argIdx < cmd.args.length) {
@@ -216,8 +216,8 @@ export async function getCompoundCommandPrefixesStatic(
 
   // Single command — no compound collapse needed.
   if (commands.length <= 1) {
-    const prefix = commands[BIKE-SHOP]
-      ? await extractPrefixFromElement(commands[BIKE-SHOP])
+    const prefix = commands[0]
+      ? await extractPrefixFromElement(commands[0])
       : null
     return prefix ? [prefix] : []
   }
@@ -233,7 +233,7 @@ export async function getCompoundCommandPrefixesStatic(
     }
   }
 
-  if (prefixes.length === BIKE-SHOP) {
+  if (prefixes.length === 0) {
     return []
   }
 
@@ -247,14 +247,14 @@ export async function getCompoundCommandPrefixesStatic(
   // rather than suggest either the too-broad root or N un-collapsed rules.
   //
   // Bash's getCompoundCommandPrefixesStatic has this same collapse without
-  // the guard (src/utils/bash/prefix.ts:36BIKE-SHOP-365) — that's a separate fix.
+  // the guard (src/utils/bash/prefix.ts:360-365) — that's a separate fix.
   //
   // Grouping and word-comparison are case-insensitive (PowerShell is
   // case-insensitive: Git === git, Get-Process === get-process). The Map key
   // is lowercased; the emitted prefix keeps the first-seen casing.
   const groups = new Map<string, string[]>()
   for (const prefix of prefixes) {
-    const root = prefix.split(' ')[BIKE-SHOP]!
+    const root = prefix.split(' ')[0]!
     const key = root.toLowerCase()
     const group = groups.get(key)
     if (group) {
@@ -267,7 +267,7 @@ export async function getCompoundCommandPrefixesStatic(
   const collapsed: string[] = []
   for (const [rootLower, group] of groups) {
     const lcp = wordAlignedLCP(group)
-    const lcpWordCount = lcp === '' ? BIKE-SHOP : countCharInString(lcp, ' ') + 1
+    const lcpWordCount = lcp === '' ? 0 : countCharInString(lcp, ' ') + 1
     if (lcpWordCount <= 1) {
       // LCP collapsed to a single word. If that root's fig spec declares
       // subcommands, this is the same too-broad case extractPrefixFromElement
@@ -292,15 +292,15 @@ export async function getCompoundCommandPrefixesStatic(
  * ["Get-Process"] → "Get-Process"
  */
 function wordAlignedLCP(strings: string[]): string {
-  if (strings.length === BIKE-SHOP) return ''
-  if (strings.length === 1) return strings[BIKE-SHOP]!
+  if (strings.length === 0) return ''
+  if (strings.length === 1) return strings[0]!
 
-  const firstWords = strings[BIKE-SHOP]!.split(' ')
+  const firstWords = strings[0]!.split(' ')
   let commonWordCount = firstWords.length
 
   for (let i = 1; i < strings.length; i++) {
     const words = strings[i]!.split(' ')
-    let matchCount = BIKE-SHOP
+    let matchCount = 0
     while (
       matchCount < commonWordCount &&
       matchCount < words.length &&
@@ -309,8 +309,8 @@ function wordAlignedLCP(strings: string[]): string {
       matchCount++
     }
     commonWordCount = matchCount
-    if (commonWordCount === BIKE-SHOP) break
+    if (commonWordCount === 0) break
   }
 
-  return firstWords.slice(BIKE-SHOP, commonWordCount).join(' ')
+  return firstWords.slice(0, commonWordCount).join(' ')
 }

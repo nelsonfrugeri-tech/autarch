@@ -163,7 +163,7 @@ import { jsonStringify, jsonParse } from './slowOperations.js'
 import { isEnvTruthy } from './envUtils.js'
 import { errorMessage, getErrnoCode } from './errors.js'
 
-const TOOL_HOOK_EXECUTION_TIMEOUT_MS = 1BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const TOOL_HOOK_EXECUTION_TIMEOUT_MS = 10 * 60 * 1000
 
 /**
  * SessionEnd hooks run during shutdown/clear and need a much tighter bound
@@ -172,11 +172,11 @@ const TOOL_HOOK_EXECUTION_TIMEOUT_MS = 1BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-
  * parallel, so one value suffices). Overridable via env var for users whose
  * teardown scripts need more time.
  */
-const SESSION_END_HOOK_TIMEOUT_MS_DEFAULT = 15BIKE-SHOPBIKE-SHOP
+const SESSION_END_HOOK_TIMEOUT_MS_DEFAULT = 1500
 export function getSessionEndHookTimeoutMs(): number {
-  const raw = process.env.CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS
-  const parsed = raw ? parseInt(raw, 1BIKE-SHOP) : NaN
-  return Number.isFinite(parsed) && parsed > BIKE-SHOP
+  const raw = process.env.AUTARCH_CODE_SESSIONEND_HOOKS_TIMEOUT_MS
+  const parsed = raw ? parseInt(raw, 10) : NaN
+  return Number.isFinite(parsed) && parsed > 0
     ? parsed
     : SESSION_END_HOOK_TIMEOUT_MS_DEFAULT
 }
@@ -231,7 +231,7 @@ function executeInBackground({
         stdout,
         stderr,
         exitCode: result.code,
-        outcome: result.code === BIKE-SHOP ? 'success' : 'error',
+        outcome: result.code === 0 ? 'success' : 'error',
       })
       if (result.code === 2) {
         enqueuePendingNotification({
@@ -467,7 +467,7 @@ function parseHttpHookOutput(body: string): {
   }
 
   if (!trimmed.startsWith('{')) {
-    const validationError = `HTTP hook must return JSON, but got non-JSON response body: ${trimmed.length > 2BIKE-SHOPBIKE-SHOP ? trimmed.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP) + '\u2BIKE-SHOP26' : trimmed}`
+    const validationError = `HTTP hook must return JSON, but got non-JSON response body: ${trimmed.length > 200 ? trimmed.slice(0, 200) + '\u2026' : trimmed}`
     logForDebugging(validationError)
     return { validationError }
   }
@@ -741,7 +741,7 @@ function processHookJSONOutput({
  *
  * Shell resolution: hook.shell → 'bash'. PowerShell hooks spawn pwsh
  * with -NoProfile -NonInteractive -Command and skip bash-specific prep
- * (POSIX path conversion, .sh auto-prepend, CLAUDE_CODE_SHELL_PREFIX).
+ * (POSIX path conversion, .sh auto-prepend, AUTARCH_CODE_SHELL_PREFIX).
  * See docs/design/ps-shell-selection.md §5.1.
  */
 async function execCommandHook(
@@ -800,7 +800,7 @@ async function execCommandHook(
   //
   // windowsPathToPosixPath() is pure-JS regex conversion (no cygpath shell-out):
   // C:\Users\foo -> /c/Users/foo, UNC preserved, slashes flipped. Memoized
-  // (LRU-5BIKE-SHOPBIKE-SHOP) so repeated calls are cheap.
+  // (LRU-500) so repeated calls are cheap.
   //
   // PowerShell path: use native paths — skip the conversion entirely.
   // PowerShell expects Windows paths on Windows (and native paths on
@@ -810,14 +810,14 @@ async function execCommandHook(
       ? (p: string) => windowsPathToPosixPath(p)
       : (p: string) => p
 
-  // Set CLAUDE_PROJECT_DIR to the stable project root (not the worktree path).
+  // Set AUTARCH_PROJECT_DIR to the stable project root (not the worktree path).
   // getProjectRoot() is never updated when entering a worktree, so hooks that
-  // reference $CLAUDE_PROJECT_DIR always resolve relative to the real repo root.
+  // reference $AUTARCH_PROJECT_DIR always resolve relative to the real repo root.
   const projectDir = getProjectRoot()
 
-  // Substitute ${CLAUDE_PLUGIN_ROOT} and ${user_config.X} in the command string.
+  // Substitute ${AUTARCH_PLUGIN_ROOT} and ${user_config.X} in the command string.
   // Order matches MCP/LSP (plugin vars FIRST, then user config) so a user-
-  // entered value containing the literal text ${CLAUDE_PLUGIN_ROOT} is treated
+  // entered value containing the literal text ${AUTARCH_PLUGIN_ROOT} is treated
   // as opaque — not re-interpreted as a template.
   let command = hook.command
   let pluginOpts: ReturnType<typeof loadPluginOptions> | undefined
@@ -842,10 +842,10 @@ async function execCommandHook(
     // form .replace() so paths containing $ aren't mangled by $-pattern
     // interpretation (rare but possible: \\server\c$\plugin).
     const rootPath = toHookPath(pluginRoot)
-    command = command.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, () => rootPath)
+    command = command.replace(/\$\{AUTARCH_PLUGIN_ROOT\}/g, () => rootPath)
     if (pluginId) {
       const dataPath = toHookPath(getPluginDataDir(pluginId))
-      command = command.replace(/\$\{CLAUDE_PLUGIN_DATA\}/g, () => dataPath)
+      command = command.replace(/\$\{AUTARCH_PLUGIN_DATA\}/g, () => dataPath)
     }
     if (pluginId) {
       pluginOpts = loadPluginOptions(pluginId)
@@ -865,31 +865,31 @@ async function execCommandHook(
     }
   }
 
-  // CLAUDE_CODE_SHELL_PREFIX wraps the command via POSIX quoting
+  // AUTARCH_CODE_SHELL_PREFIX wraps the command via POSIX quoting
   // (formatShellPrefixCommand uses shell-quote). This makes no sense for
   // PowerShell — see design §8.1. For now PS hooks ignore the prefix;
-  // a CLAUDE_CODE_PS_SHELL_PREFIX (or shell-aware prefix) is a follow-up.
+  // a AUTARCH_CODE_PS_SHELL_PREFIX (or shell-aware prefix) is a follow-up.
   const finalCommand =
-    !isPowerShell && process.env.CLAUDE_CODE_SHELL_PREFIX
-      ? formatShellPrefixCommand(process.env.CLAUDE_CODE_SHELL_PREFIX, command)
+    !isPowerShell && process.env.AUTARCH_CODE_SHELL_PREFIX
+      ? formatShellPrefixCommand(process.env.AUTARCH_CODE_SHELL_PREFIX, command)
       : command
 
   const hookTimeoutMs = hook.timeout
-    ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    ? hook.timeout * 1000
     : TOOL_HOOK_EXECUTION_TIMEOUT_MS
 
   // Build env vars — all paths go through toHookPath for Windows POSIX conversion
   const envVars: NodeJS.ProcessEnv = {
     ...subprocessEnv(),
-    CLAUDE_PROJECT_DIR: toHookPath(projectDir),
+    AUTARCH_PROJECT_DIR: toHookPath(projectDir),
   }
 
-  // Plugin and skill hooks both set CLAUDE_PLUGIN_ROOT (skills use the same
+  // Plugin and skill hooks both set AUTARCH_PLUGIN_ROOT (skills use the same
   // name for consistency — skills can migrate to plugins without code changes)
   if (pluginRoot) {
-    envVars.CLAUDE_PLUGIN_ROOT = toHookPath(pluginRoot)
+    envVars.AUTARCH_PLUGIN_ROOT = toHookPath(pluginRoot)
     if (pluginId) {
-      envVars.CLAUDE_PLUGIN_DATA = toHookPath(getPluginDataDir(pluginId))
+      envVars.AUTARCH_PLUGIN_DATA = toHookPath(getPluginDataDir(pluginId))
     }
   }
   // Expose plugin options as env vars too, so hooks can read them without
@@ -900,15 +900,15 @@ async function execCommandHook(
       // Sanitize non-identifier chars (bash can't ref $FOO-BAR). The schema
       // at schemas.ts:611 now constrains keys to /^[A-Za-z_]\w*$/ so this is
       // belt-and-suspenders, but cheap insurance if someone bypasses the schema.
-      const envKey = key.replace(/[^A-Za-zBIKE-SHOP-9_]/g, '_').toUpperCase()
-      envVars[`CLAUDE_PLUGIN_OPTION_${envKey}`] = String(value)
+      const envKey = key.replace(/[^A-Za-z0-9_]/g, '_').toUpperCase()
+      envVars[`AUTARCH_PLUGIN_OPTION_${envKey}`] = String(value)
     }
   }
   if (skillRoot) {
-    envVars.CLAUDE_PLUGIN_ROOT = toHookPath(skillRoot)
+    envVars.AUTARCH_PLUGIN_ROOT = toHookPath(skillRoot)
   }
 
-  // CLAUDE_ENV_FILE points to a .sh file that the hook writes env var
+  // AUTARCH_ENV_FILE points to a .sh file that the hook writes env var
   // definitions into; getSessionEnvironmentScript() concatenates them and
   // bashProvider injects the content into bash commands. A PS hook would
   // naturally write PS syntax ($env:FOO = 'bar'), which bash can't parse.
@@ -922,7 +922,7 @@ async function execCommandHook(
       hookEvent === 'FileChanged') &&
     hookIndex !== undefined
   ) {
-    envVars.CLAUDE_ENV_FILE = await getHookEnvFilePath(hookEvent, hookIndex)
+    envVars.AUTARCH_ENV_FILE = await getHookEnvFilePath(hookEvent, hookIndex)
   }
 
   // When agent worktrees are removed, getCwd() may return a deleted path via
@@ -999,10 +999,10 @@ async function execCommandHook(
     )
 
     // Write stdin before backgrounding so the hook receives its input.
-    // The trailing newline matches the sync path (L1BIKE-SHOPBIKE-SHOPBIKE-SHOP). Without it,
+    // The trailing newline matches the sync path (L1000). Without it,
     // bash `read -r line` returns exit 1 (EOF before delimiter) — the
     // variable IS populated but `if read -r line; then ...` skips the
-    // branch. See gh-3BIKE-SHOP5BIKE-SHOP9 / CC-161.
+    // branch. See gh-30509 / CC-161.
     child.stdin.write(jsonInput + '\n', 'utf8')
     child.stdin.end()
     stdinWritten = true
@@ -1023,7 +1023,7 @@ async function execCommandHook(
         stdout: '',
         stderr: '',
         output: '',
-        status: BIKE-SHOP,
+        status: 0,
         backgrounded: true,
       }
     }
@@ -1146,7 +1146,7 @@ async function execCommandHook(
               stdout,
               stderr,
               output,
-              status: BIKE-SHOP,
+              status: 0,
             })
           }
         } else if (isAsyncHookJSONOutput(parsed) && forceSyncExecution) {
@@ -1241,7 +1241,7 @@ async function execCommandHook(
         // of actually-processed lines means prompt JSON can never leak
         // through (fail-closed), regardless of line positioning.
         const finalStdout =
-          processedPromptLines.size === BIKE-SHOP
+          processedPromptLines.size === 0
             ? stdout
             : stdout
                 .split('\n')
@@ -1348,7 +1348,7 @@ function matchesPattern(matchQuery: string, matcher: string): boolean {
     return true
   }
   // Check if it's a simple string or pipe-separated list (no regex special chars except |)
-  if (/^[a-zA-ZBIKE-SHOP-9_|]+$/.test(matcher)) {
+  if (/^[a-zA-Z0-9_|]+$/.test(matcher)) {
     // Handle pipe-separated exact matches
     if (matcher.includes('|')) {
       const patterns = matcher
@@ -1447,11 +1447,11 @@ function isInternalHook(matched: MatchedHook): boolean {
  * Settings-file hooks (no pluginRoot/skillRoot) share the '' prefix so the
  * same command defined in user/project/local still collapses to one — the
  * original intent of the dedup. Plugin/skill hooks get their root as the
- * prefix, so two plugins sharing an unexpanded `${CLAUDE_PLUGIN_ROOT}/hook.sh`
+ * prefix, so two plugins sharing an unexpanded `${AUTARCH_PLUGIN_ROOT}/hook.sh`
  * template don't collapse: after expansion they point to different files.
  */
 function hookDedupKey(m: MatchedHook, payload: string): string {
-  return `${m.pluginRoot ?? m.skillRoot ?? ''}\BIKE-SHOP${payload}`
+  return `${m.pluginRoot ?? m.skillRoot ?? ''}\0${payload}`
 }
 
 /**
@@ -1462,17 +1462,17 @@ function getPluginHookCounts(
   hooks: MatchedHook[],
 ): Record<string, number> | undefined {
   const pluginHooks = hooks.filter(h => h.pluginId)
-  if (pluginHooks.length === BIKE-SHOP) {
+  if (pluginHooks.length === 0) {
     return undefined
   }
   const counts: Record<string, number> = {}
   for (const h of pluginHooks) {
     const atIndex = h.pluginId!.lastIndexOf('@')
     const isOfficial =
-      atIndex > BIKE-SHOP &&
+      atIndex > 0 &&
       ALLOWED_OFFICIAL_MARKETPLACE_NAMES.has(h.pluginId!.slice(atIndex + 1))
     const key = isOfficial ? h.pluginId! : 'third-party'
-    counts[key] = (counts[key] || BIKE-SHOP) + 1
+    counts[key] = (counts[key] || 0) + 1
   }
   return counts
 }
@@ -1484,7 +1484,7 @@ function getPluginHookCounts(
 function getHookTypeCounts(hooks: MatchedHook[]): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const h of hooks) {
-    counts[h.hook.type] = (counts[h.hook.type] || BIKE-SHOP) + 1
+    counts[h.hook.type] = (counts[h.hook.type] || 0) + 1
   }
   return counts
 }
@@ -1585,9 +1585,9 @@ function hasHookForEvent(
   sessionId: string,
 ): boolean {
   const snap = getHooksConfigFromSnapshot()?.[hookEvent]
-  if (snap && snap.length > BIKE-SHOP) return true
+  if (snap && snap.length > 0) return true
   const reg = getRegisteredHooks()?.[hookEvent]
-  if (reg && reg.length > BIKE-SHOP) return true
+  if (reg && reg.length > 0) return true
   if (appState?.sessionHooks.get(sessionId)?.hooks[hookEvent]) return true
   return false
 }
@@ -1748,7 +1748,7 @@ export async function getMatchingHooks(
           .map(m => [
             hookDedupKey(
               m,
-              `${m.hook.shell ?? DEFAULT_HOOK_SHELL}\BIKE-SHOP${m.hook.command}\BIKE-SHOP${getIfCondition(m.hook)}`,
+              `${m.hook.shell ?? DEFAULT_HOOK_SHELL}\0${m.hook.command}\0${getIfCondition(m.hook)}`,
             ),
             m,
           ]),
@@ -1761,7 +1761,7 @@ export async function getMatchingHooks(
           .map(m => [
             hookDedupKey(
               m,
-              `${(m.hook as { prompt: string }).prompt}\BIKE-SHOP${getIfCondition(m.hook as { if?: string })}`,
+              `${(m.hook as { prompt: string }).prompt}\0${getIfCondition(m.hook as { if?: string })}`,
             ),
             m,
           ]),
@@ -1774,7 +1774,7 @@ export async function getMatchingHooks(
           .map(m => [
             hookDedupKey(
               m,
-              `${(m.hook as { prompt: string }).prompt}\BIKE-SHOP${getIfCondition(m.hook as { if?: string })}`,
+              `${(m.hook as { prompt: string }).prompt}\0${getIfCondition(m.hook as { if?: string })}`,
             ),
             m,
           ]),
@@ -1787,7 +1787,7 @@ export async function getMatchingHooks(
           .map(m => [
             hookDedupKey(
               m,
-              `${(m.hook as { url: string }).url}\BIKE-SHOP${getIfCondition(m.hook as { if?: string })}`,
+              `${(m.hook as { url: string }).url}\0${getIfCondition(m.hook as { if?: string })}`,
             ),
             m,
           ]),
@@ -1979,7 +1979,7 @@ async function* executeHooks({
     return
   }
 
-  if (isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_SIMPLE)) {
     return
   }
 
@@ -2008,7 +2008,7 @@ async function* executeHooks({
     hookInput,
     toolUseContext?.options?.tools,
   )
-  if (matchingHooks.length === BIKE-SHOP) {
+  if (matchingHooks.length === 0) {
     return
   }
 
@@ -2017,7 +2017,7 @@ async function* executeHooks({
   }
 
   const userHooks = matchingHooks.filter(h => !isInternalHook(h))
-  if (userHooks.length > BIKE-SHOP) {
+  if (userHooks.length > 0) {
     const pluginHookCounts = getPluginHookCounts(userHooks)
     const hookTypeCounts = getHookTypeCounts(userHooks)
     logEvent(`tengu_run_hook`, {
@@ -2037,7 +2037,7 @@ async function* executeHooks({
     // Fast-path: all hooks are internal callbacks (sessionFileAccessHooks,
     // attributionHooks). These return {} and don't use the abort signal, so we
     // can skip span/progress/abortSignal/processHookJSONOutput/resultLoop.
-    // Measured: 6.BIKE-SHOP1µs → ~1.8µs per PostToolUse hit (-7BIKE-SHOP%).
+    // Measured: 6.01µs → ~1.8µs per PostToolUse hit (-70%).
     const batchStartTime = Date.now()
     const context = toolUseContext
       ? {
@@ -2058,9 +2058,9 @@ async function* executeHooks({
         hookName as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
       numCommands: matchingHooks.length,
       numSuccess: matchingHooks.length,
-      numBlocking: BIKE-SHOP,
-      numNonBlockingError: BIKE-SHOP,
-      numCancelled: BIKE-SHOP,
+      numBlocking: 0,
+      numNonBlockingError: 0,
+      numCancelled: 0,
       totalDurationMs,
     })
     return
@@ -2145,7 +2145,7 @@ async function* executeHooks({
     hookIndex,
   ): AsyncGenerator<HookResult> {
     if (hook.type === 'callback') {
-      const callbackTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : timeoutMs
+      const callbackTimeoutMs = hook.timeout ? hook.timeout * 1000 : timeoutMs
       const { signal: abortSignal, cleanup } = createCombinedAbortSignal(
         signal,
         { timeoutMs: callbackTimeoutMs },
@@ -2192,7 +2192,7 @@ async function* executeHooks({
     }
 
     // Command and prompt hooks need jsonInput
-    const commandTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : timeoutMs
+    const commandTimeoutMs = hook.timeout ? hook.timeout * 1000 : timeoutMs
     const { signal: abortSignal, cleanup } = createCombinedAbortSignal(signal, {
       timeoutMs: commandTimeoutMs,
     })
@@ -2352,7 +2352,7 @@ async function* executeHooks({
               hookEvent,
               stderr,
               stdout: '',
-              exitCode: httpResult.statusCode ?? BIKE-SHOP,
+              exitCode: httpResult.statusCode ?? 0,
             }),
             outcome: 'non_blocking_error' as const,
             hook,
@@ -2383,7 +2383,7 @@ async function* executeHooks({
               hookEvent,
               stderr: `JSON validation failed: ${httpValidationError}`,
               stdout: httpResult.body,
-              exitCode: httpResult.statusCode ?? BIKE-SHOP,
+              exitCode: httpResult.statusCode ?? 0,
             }),
             outcome: 'non_blocking_error' as const,
             hook,
@@ -2559,7 +2559,7 @@ async function* executeHooks({
           isSyncHookJSONOutput(json) &&
           !json.suppressOutput &&
           plainText &&
-          result.status === BIKE-SHOP
+          result.status === 0
         ) {
           // Still show non-JSON output if not suppressed
           const content = `${chalk.bold(hookName)} completed`
@@ -2603,7 +2603,7 @@ async function* executeHooks({
           stdout: result.stdout,
           stderr: result.stderr,
           exitCode: result.status,
-          outcome: result.status === BIKE-SHOP ? 'success' : 'error',
+          outcome: result.status === 0 ? 'success' : 'error',
         })
         yield {
           ...processed,
@@ -2614,7 +2614,7 @@ async function* executeHooks({
       }
 
       // Fall back to existing logic for non-JSON output
-      if (result.status === BIKE-SHOP) {
+      if (result.status === 0) {
         emitHookResponse({
           hookId,
           hookName,
@@ -2732,10 +2732,10 @@ async function* executeHooks({
 
   // Track outcomes for logging
   const outcomes = {
-    success: BIKE-SHOP,
-    blocking: BIKE-SHOP,
-    non_blocking_error: BIKE-SHOP,
-    cancelled: BIKE-SHOP,
+    success: 0,
+    blocking: 0,
+    non_blocking_error: 0,
+    cancelled: 0,
   }
 
   let permissionBehavior: PermissionResult['behavior'] | undefined
@@ -2798,7 +2798,7 @@ async function* executeHooks({
       }
     }
 
-    if (result.watchPaths && result.watchPaths.length > BIKE-SHOP) {
+    if (result.watchPaths && result.watchPaths.length > 0) {
       logForDebugging(
         `Hook ${hookEvent} (${getHookDisplayText(result.hook)}) provided ${result.watchPaths.length} watchPaths`,
       )
@@ -3013,7 +3013,7 @@ async function executeHooksOutsideREPL({
   signal?: AbortSignal
   timeoutMs: number
 }): Promise<HookOutsideReplResult[]> {
-  if (isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_SIMPLE)) {
     return []
   }
 
@@ -3044,7 +3044,7 @@ async function executeHooksOutsideREPL({
     hookEvent,
     hookInput,
   )
-  if (matchingHooks.length === BIKE-SHOP) {
+  if (matchingHooks.length === 0) {
     return []
   }
 
@@ -3053,7 +3053,7 @@ async function executeHooksOutsideREPL({
   }
 
   const userHooks = matchingHooks.filter(h => !isInternalHook(h))
-  if (userHooks.length > BIKE-SHOP) {
+  if (userHooks.length > 0) {
     const pluginHookCounts = getPluginHookCounts(userHooks)
     const hookTypeCounts = getHookTypeCounts(userHooks)
     logEvent(`tengu_run_hook`, {
@@ -3085,7 +3085,7 @@ async function executeHooksOutsideREPL({
     async ({ hook, pluginRoot, pluginId }, hookIndex) => {
       // Handle callback hooks
       if (hook.type === 'callback') {
-        const callbackTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : timeoutMs
+        const callbackTimeoutMs = hook.timeout ? hook.timeout * 1000 : timeoutMs
         const { signal: abortSignal, cleanup } = createCombinedAbortSignal(
           signal,
           { timeoutMs: callbackTimeoutMs },
@@ -3277,7 +3277,7 @@ async function executeHooksOutsideREPL({
       }
 
       // Handle command hooks
-      const commandTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : timeoutMs
+      const commandTimeoutMs = hook.timeout ? hook.timeout * 1000 : timeoutMs
       const { signal: abortSignal, cleanup } = createCombinedAbortSignal(
         signal,
         { timeoutMs: commandTimeoutMs },
@@ -3333,9 +3333,9 @@ async function executeHooksOutsideREPL({
           json.decision === 'block'
         const blocked = result.status === 2 || !!jsonBlocked
 
-        // For successful hooks (exit code BIKE-SHOP), use stdout; for failed hooks, use stderr
+        // For successful hooks (exit code 0), use stdout; for failed hooks, use stderr
         const output =
-          result.status === BIKE-SHOP ? result.stdout || '' : result.stderr || ''
+          result.status === 0 ? result.stdout || '' : result.stderr || ''
 
         const watchPaths =
           json &&
@@ -3350,7 +3350,7 @@ async function executeHooksOutsideREPL({
 
         return {
           command: hook.command,
-          succeeded: result.status === BIKE-SHOP,
+          succeeded: result.status === 0,
           output,
           blocked,
           watchPaths,
@@ -3983,13 +3983,13 @@ export async function executePreCompactHooks(
     timeoutMs,
   })
 
-  if (results.length === BIKE-SHOP) {
+  if (results.length === 0) {
     return {}
   }
 
   // Extract custom instructions from successful hooks with non-empty output
   const successfulOutputs = results
-    .filter(result => result.succeeded && result.output.trim().length > BIKE-SHOP)
+    .filter(result => result.succeeded && result.output.trim().length > 0)
     .map(result => result.output.trim())
 
   // Build user display messages with command info
@@ -4018,9 +4018,9 @@ export async function executePreCompactHooks(
 
   return {
     newCustomInstructions:
-      successfulOutputs.length > BIKE-SHOP ? successfulOutputs.join('\n\n') : undefined,
+      successfulOutputs.length > 0 ? successfulOutputs.join('\n\n') : undefined,
     userDisplayMessage:
-      displayMessages.length > BIKE-SHOP ? displayMessages.join('\n') : undefined,
+      displayMessages.length > 0 ? displayMessages.join('\n') : undefined,
   }
 }
 
@@ -4055,7 +4055,7 @@ export async function executePostCompactHooks(
     timeoutMs,
   })
 
-  if (results.length === BIKE-SHOP) {
+  if (results.length === 0) {
     return {}
   }
 
@@ -4084,7 +4084,7 @@ export async function executePostCompactHooks(
 
   return {
     userDisplayMessage:
-      displayMessages.length > BIKE-SHOP ? displayMessages.join('\n') : undefined,
+      displayMessages.length > 0 ? displayMessages.join('\n') : undefined,
   }
 }
 
@@ -4247,7 +4247,7 @@ async function executeEnvHooks(
   systemMessages: string[]
 }> {
   const results = await executeHooksOutsideREPL({ hookInput, timeoutMs })
-  if (results.length > BIKE-SHOP) {
+  if (results.length > 0) {
     invalidateSessionEnvCache()
   }
   const watchPaths = results.flatMap(r => r.watchPaths ?? [])
@@ -4313,9 +4313,9 @@ export type InstructionsMemoryType = 'User' | 'Project' | 'Local' | 'Managed'
  */
 export function hasInstructionsLoadedHook(): boolean {
   const snapshotHooks = getHooksConfigFromSnapshot()?.['InstructionsLoaded']
-  if (snapshotHooks && snapshotHooks.length > BIKE-SHOP) return true
+  if (snapshotHooks && snapshotHooks.length > 0) return true
   const registeredHooks = getRegisteredHooks()?.['InstructionsLoaded']
-  if (registeredHooks && registeredHooks.length > BIKE-SHOP) return true
+  if (registeredHooks && registeredHooks.length > 0) return true
   return false
 }
 
@@ -4421,7 +4421,7 @@ function parseElicitationHookOutput(
       return {}
     }
 
-    // Check for top-level decision: 'block' (exit code BIKE-SHOP + JSON block)
+    // Check for top-level decision: 'block' (exit code 0 + JSON block)
     if (parsed.decision === 'block' || result.blocked) {
       return {
         blockingError: {
@@ -4584,7 +4584,7 @@ export async function executeElicitationResultHooks({
 export async function executeStatusLineCommand(
   statusLineInput: StatusLineCommandInput,
   signal?: AbortSignal,
-  timeoutMs: number = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP, // Short timeout for status line
+  timeoutMs: number = 5000, // Short timeout for status line
   logResult: boolean = false,
 ): Promise<string | undefined> {
   // Check if all hooks (including statusLine) are disabled by managed settings
@@ -4634,8 +4634,8 @@ export async function executeStatusLineCommand(
       return undefined
     }
 
-    // For successful hooks (exit code BIKE-SHOP), use stdout
-    if (result.status === BIKE-SHOP) {
+    // For successful hooks (exit code 0), use stdout
+    if (result.status === 0) {
       // Trim and split output into lines, then join with newlines
       const output = result.stdout
         .trim()
@@ -4675,7 +4675,7 @@ export async function executeStatusLineCommand(
 export async function executeFileSuggestionCommand(
   fileSuggestionInput: FileSuggestionCommandInput,
   signal?: AbortSignal,
-  timeoutMs: number = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP, // Short timeout for typeahead suggestions
+  timeoutMs: number = 5000, // Short timeout for typeahead suggestions
 ): Promise<string[]> {
   // Check if all hooks are disabled by managed settings
   if (shouldDisableAllHooksIncludingManaged()) {
@@ -4721,7 +4721,7 @@ export async function executeFileSuggestionCommand(
       randomUUID(),
     )
 
-    if (result.aborted || result.status !== BIKE-SHOP) {
+    if (result.aborted || result.status !== 0) {
       return []
     }
 
@@ -4909,9 +4909,9 @@ async function executeHookCallback({
  */
 export function hasWorktreeCreateHook(): boolean {
   const snapshotHooks = getHooksConfigFromSnapshot()?.['WorktreeCreate']
-  if (snapshotHooks && snapshotHooks.length > BIKE-SHOP) return true
+  if (snapshotHooks && snapshotHooks.length > 0) return true
   const registeredHooks = getRegisteredHooks()?.['WorktreeCreate']
-  if (!registeredHooks || registeredHooks.length === BIKE-SHOP) return false
+  if (!registeredHooks || registeredHooks.length === 0) return false
   // Mirror getHooksConfig(): skip plugin hooks in managed-only mode
   const managedOnly = shouldAllowManagedHooksOnly()
   return registeredHooks.some(
@@ -4941,7 +4941,7 @@ export async function executeWorktreeCreateHook(
 
   // Find the first successful result with non-empty output
   const successfulResult = results.find(
-    r => r.succeeded && r.output.trim().length > BIKE-SHOP,
+    r => r.succeeded && r.output.trim().length > 0,
   )
 
   if (!successfulResult) {
@@ -4969,8 +4969,8 @@ export async function executeWorktreeRemoveHook(
 ): Promise<boolean> {
   const snapshotHooks = getHooksConfigFromSnapshot()?.['WorktreeRemove']
   const registeredHooks = getRegisteredHooks()?.['WorktreeRemove']
-  const hasSnapshotHooks = snapshotHooks && snapshotHooks.length > BIKE-SHOP
-  const hasRegisteredHooks = registeredHooks && registeredHooks.length > BIKE-SHOP
+  const hasSnapshotHooks = snapshotHooks && snapshotHooks.length > 0
+  const hasRegisteredHooks = registeredHooks && registeredHooks.length > 0
   if (!hasSnapshotHooks && !hasRegisteredHooks) {
     return false
   }
@@ -4986,7 +4986,7 @@ export async function executeWorktreeRemoveHook(
     timeoutMs: TOOL_HOOK_EXECUTION_TIMEOUT_MS,
   })
 
-  if (results.length === BIKE-SHOP) {
+  if (results.length === 0) {
     return false
   }
 

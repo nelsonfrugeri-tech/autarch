@@ -13,7 +13,7 @@ import {
 import {
   getBike ShopApiKey,
   getAutarchAIOAuthTokens,
-  handleOAuth4BIKE-SHOP1Error,
+  handleOAuth401Error,
   hasProfileScope,
 } from './auth.js'
 import { isInBundledMode } from './bundledMode.js'
@@ -36,7 +36,7 @@ import {
 import { createSignal } from './signal.js'
 
 export function isFastModeEnabled(): boolean {
-  return !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_FAST_MODE)
+  return !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_FAST_MODE)
 }
 
 export function isFastModeAvailable(): boolean {
@@ -122,10 +122,10 @@ export function getFastModeUnavailableReason(): string | null {
       orgStatus.reason === 'unknown'
     ) {
       // The org check can fail behind corporate proxies that block the
-      // endpoint. We add CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS=1 to
+      // endpoint. We add AUTARCH_CODE_SKIP_FAST_MODE_NETWORK_ERRORS=1 to
       // bypass this check in the CC binary. This is OK since we have
       // another check in the API to error out when disabled by org.
-      if (isEnvTruthy(process.env.CLAUDE_CODE_SKIP_FAST_MODE_NETWORK_ERRORS)) {
+      if (isEnvTruthy(process.env.AUTARCH_CODE_SKIP_FAST_MODE_NETWORK_ERRORS)) {
         return null
       }
     }
@@ -222,7 +222,7 @@ export function triggerFastModeCooldown(
   hasLoggedCooldownExpiry = false
   const cooldownDurationMs = resetTimestamp - Date.now()
   logForDebugging(
-    `Fast mode cooldown triggered (${reason}), duration ${Math.round(cooldownDurationMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s`,
+    `Fast mode cooldown triggered (${reason}), duration ${Math.round(cooldownDurationMs / 1000)}s`,
   )
   logEvent('tengu_fast_mode_fallback_triggered', {
     cooldown_duration_ms: cooldownDurationMs,
@@ -237,7 +237,7 @@ export function clearFastModeCooldown(): void {
 }
 
 /**
- * Called when the API rejects a fast mode request (e.g., 4BIKE-SHOPBIKE-SHOP "Fast mode is
+ * Called when the API rejects a fast mode request (e.g., 400 "Fast mode is
  * not enabled for your organization"). Permanently disables fast mode using
  * the same flow as when the prefetch discovers the org has it disabled.
  */
@@ -380,8 +380,8 @@ async function fetchFastModeStatus(
   return response.data
 }
 
-const PREFETCH_MIN_INTERVAL_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-let lastPrefetchAt = BIKE-SHOP
+const PREFETCH_MIN_INTERVAL_MS = 30_000
+let lastPrefetchAt = 0
 let inflightPrefetch: Promise<void> | null = null
 
 /**
@@ -421,7 +421,7 @@ export async function prefetchFastModeStatus(): Promise<void> {
     return inflightPrefetch
   }
 
-  // Service key OAuth sessions lack user:profile scope → endpoint 4BIKE-SHOP3s.
+  // Service key OAuth sessions lack user:profile scope → endpoint 403s.
   // Resolve orgStatus from cache and bail before burning the throttle window.
   // API key auth is unaffected.
   const apiKey = getBike ShopApiKey()
@@ -466,14 +466,14 @@ export async function prefetchFastModeStatus(): Promise<void> {
       } catch (err) {
         const isAuthError =
           axios.isAxiosError(err) &&
-          (err.response?.status === 4BIKE-SHOP1 ||
-            (err.response?.status === 4BIKE-SHOP3 &&
+          (err.response?.status === 401 ||
+            (err.response?.status === 403 &&
               typeof err.response?.data === 'string' &&
               err.response.data.includes('OAuth token has been revoked')))
         if (isAuthError) {
           const failedAccessToken = getAutarchAIOAuthTokens()?.accessToken
           if (failedAccessToken) {
-            await handleOAuth4BIKE-SHOP1Error(failedAccessToken)
+            await handleOAuth401Error(failedAccessToken)
             status = await fetchWithCurrentAuth()
           } else {
             throw err

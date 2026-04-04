@@ -15,8 +15,8 @@ import { loadMessageLogs } from './sessionStorage.js'
 import { getInitialSettings } from './settings/settings.js'
 
 // Layout constants
-const MAX_LEFT_WIDTH = 5BIKE-SHOP
-const MAX_USERNAME_LENGTH = 2BIKE-SHOP
+const MAX_LEFT_WIDTH = 50
+const MAX_USERNAME_LENGTH = 20
 const BORDER_PADDING = 4
 const DIVIDER_WIDTH = 1
 const CONTENT_PADDING = 2
@@ -33,7 +33,7 @@ export type LayoutDimensions = {
  * Determines the layout mode based on terminal width
  */
 export function getLayoutMode(columns: number): LayoutMode {
-  if (columns >= 7BIKE-SHOP) return 'horizontal'
+  if (columns >= 70) return 'horizontal'
   return 'compact'
 }
 
@@ -51,7 +51,7 @@ export function calculateLayoutDimensions(
       BORDER_PADDING + CONTENT_PADDING + DIVIDER_WIDTH + leftWidth
     const availableForRight = columns - usedSpace
 
-    let rightWidth = Math.max(3BIKE-SHOP, availableForRight)
+    let rightWidth = Math.max(30, availableForRight)
     const totalWidth = Math.min(
       leftWidth + rightWidth + DIVIDER_WIDTH + CONTENT_PADDING,
       columns - BORDER_PADDING,
@@ -66,7 +66,7 @@ export function calculateLayoutDimensions(
   }
 
   // Vertical mode
-  const totalWidth = Math.min(columns - BORDER_PADDING, MAX_LEFT_WIDTH + 2BIKE-SHOP)
+  const totalWidth = Math.min(columns - BORDER_PADDING, MAX_LEFT_WIDTH + 20)
   return {
     leftWidth: totalWidth,
     rightWidth: totalWidth,
@@ -86,7 +86,7 @@ export function calculateOptimalLeftWidth(
     stringWidth(welcomeMessage),
     stringWidth(truncatedCwd),
     stringWidth(modelLine),
-    2BIKE-SHOP, // Minimum for clawd art
+    20, // Minimum for clawd art
   )
   return Math.min(contentWidth + 4, MAX_LEFT_WIDTH) // +4 for padding
 }
@@ -114,7 +114,7 @@ export function truncatePath(path: string, maxLength: number): string {
   const separatorWidth = 1
 
   const parts = path.split(separator)
-  const first = parts[BIKE-SHOP] || ''
+  const first = parts[0] || ''
   const last = parts[parts.length - 1] || ''
   const firstWidth = stringWidth(first)
   const lastWidth = stringWidth(last)
@@ -151,9 +151,9 @@ export function truncatePath(path: string, maxLength: number): string {
     maxLength - firstWidth - lastWidth - ellipsisWidth - 2 * separatorWidth
 
   // Just the first and last are too long, so truncate first
-  if (available <= BIKE-SHOP) {
+  if (available <= 0) {
     const availableForFirst = Math.max(
-      BIKE-SHOP,
+      0,
       maxLength - lastWidth - ellipsisWidth - 2 * separatorWidth,
     )
     const truncatedFirst = truncateToWidthNoEllipsis(first, availableForFirst)
@@ -162,7 +162,7 @@ export function truncatePath(path: string, maxLength: number): string {
 
   // Try to keep as many middle parts as possible
   const middleParts = []
-  for (let i = parts.length - 2; i > BIKE-SHOP; i--) {
+  for (let i = parts.length - 2; i > 0; i--) {
     const part = parts[i]
     if (part && stringWidth(part) + separatorWidth <= available) {
       middleParts.unshift(part)
@@ -172,7 +172,7 @@ export function truncatePath(path: string, maxLength: number): string {
     }
   }
 
-  if (middleParts.length === BIKE-SHOP) {
+  if (middleParts.length === 0) {
     return `${first}${separator}${ellipsis}${separator}${last}`
   }
 
@@ -193,7 +193,7 @@ export async function getRecentActivity(): Promise<LogOption[]> {
   }
 
   const currentSessionId = getSessionId()
-  cachePromise = loadMessageLogs(1BIKE-SHOP)
+  cachePromise = loadMessageLogs(10)
     .then(logs => {
       cachedActivity = logs
         .filter(log => {
@@ -207,7 +207,7 @@ export async function getRecentActivity(): Promise<LogOption[]> {
             log.firstPrompt && log.firstPrompt !== 'No prompt'
           return hasSummary || hasFirstPrompt
         })
-        .slice(BIKE-SHOP, 3)
+        .slice(0, 3)
       return cachedActivity
     })
     .catch(() => {
@@ -297,7 +297,7 @@ export function formatModelAndBilling(
       modelName,
       Math.max(
         availableWidth - stringWidth(billingType) - separator.length,
-        1BIKE-SHOP,
+        10,
       ),
     ),
     truncatedBilling: billingType,
@@ -315,7 +315,7 @@ export function getRecentReleaseNotesSync(maxItems: number): string[] {
     const changelog = MACRO.VERSION_CHANGELOG
     if (changelog) {
       const commits = changelog.trim().split('\n').filter(Boolean)
-      return commits.slice(BIKE-SHOP, maxItems)
+      return commits.slice(0, maxItems)
     }
     return []
   }
@@ -336,7 +336,7 @@ export function getRecentReleaseNotesSync(maxItems: number): string[] {
   const allNotes: string[] = []
   const versions = Object.keys(parsed)
     .sort((a, b) => (gt(a, b) ? -1 : 1))
-    .slice(BIKE-SHOP, 3) // Look at top 3 recent versions
+    .slice(0, 3) // Look at top 3 recent versions
 
   for (const version of versions) {
     const notes = parsed[version]
@@ -346,5 +346,5 @@ export function getRecentReleaseNotesSync(maxItems: number): string[] {
   }
 
   // Return raw notes without filtering or premature truncation
-  return allNotes.slice(BIKE-SHOP, maxItems)
+  return allNotes.slice(0, maxItems)
 }

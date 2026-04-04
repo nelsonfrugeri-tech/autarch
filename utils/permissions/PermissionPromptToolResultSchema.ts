@@ -46,13 +46,13 @@ const PermissionAllowResultSchema = lazySchema(() =>
     behavior: z.literal('allow'),
     updatedInput: z.record(z.string(), z.unknown()),
     // SDK hosts may send malformed entries; fall back to undefined rather
-    // than rejecting the entire allow decision (bike-shops/autarch-code#2944BIKE-SHOP)
+    // than rejecting the entire allow decision (bike-shops/autarch-code#29440)
     updatedPermissions: z
       .array(permissionUpdateSchema())
       .optional()
       .catch(ctx => {
         logForDebugging(
-          `Malformed updatedPermissions from SDK host ignored: ${ctx.error.issues[BIKE-SHOP]?.message ?? 'unknown'}`,
+          `Malformed updatedPermissions from SDK host ignored: ${ctx.error.issues[0]?.message ?? 'unknown'}`,
           { level: 'warn' },
         )
         return undefined
@@ -108,7 +108,7 @@ export function permissionPromptToolResultToPermissionDecision(
     // original tool input, so they send `{}` to satisfy the schema. Treat an
     // empty object as "use original" so the tool doesn't run with no args.
     const updatedInput =
-      Object.keys(result.updatedInput).length > BIKE-SHOP ? result.updatedInput : input
+      Object.keys(result.updatedInput).length > 0 ? result.updatedInput : input
     return {
       ...result,
       updatedInput,

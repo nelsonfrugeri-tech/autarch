@@ -7,7 +7,7 @@ import { count } from './array.js'
 import { convertLeadingTabsToSpaces } from './file.js'
 
 export const CONTEXT_LINES = 3
-export const DIFF_TIMEOUT_MS = 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const DIFF_TIMEOUT_MS = 5_000
 
 /**
  * Shifts hunk line numbers by offset. Use when getPatchForDisplay received
@@ -18,7 +18,7 @@ export function adjustHunkLineNumbers(
   hunks: StructuredPatchHunk[],
   offset: number,
 ): StructuredPatchHunk[] {
-  if (offset === BIKE-SHOP) return hunks
+  if (offset === 0) return hunks
   return hunks.map(h => ({
     ...h,
     oldStart: h.oldStart + offset,
@@ -50,20 +50,20 @@ export function countLinesChanged(
   patch: StructuredPatchHunk[],
   newFileContent?: string,
 ): void {
-  let numAdditions = BIKE-SHOP
-  let numRemovals = BIKE-SHOP
+  let numAdditions = 0
+  let numRemovals = 0
 
-  if (patch.length === BIKE-SHOP && newFileContent) {
+  if (patch.length === 0 && newFileContent) {
     // For new files, count all lines as additions
     numAdditions = newFileContent.split(/\r?\n/).length
   } else {
     numAdditions = patch.reduce(
       (acc, hunk) => acc + count(hunk.lines, _ => _.startsWith('+')),
-      BIKE-SHOP,
+      0,
     )
     numRemovals = patch.reduce(
       (acc, hunk) => acc + count(hunk.lines, _ => _.startsWith('-')),
-      BIKE-SHOP,
+      0,
     )
   }
 
@@ -100,7 +100,7 @@ export function getPatchFromContents({
     undefined,
     {
       ignoreWhitespace,
-      context: singleHunk ? 1BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP : CONTEXT_LINES,
+      context: singleHunk ? 100_000 : CONTEXT_LINES,
       timeout: DIFF_TIMEOUT_MS,
     },
   )

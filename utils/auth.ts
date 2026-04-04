@@ -4,7 +4,7 @@ import { execa } from 'execa'
 import { mkdir, stat } from 'fs/promises'
 import memoize from 'lodash-es/memoize.js'
 import { join } from 'path'
-import { CLAUDE_AI_PROFILE_SCOPE } from 'src/constants/oauth.js'
+import { AUTARCH_AI_PROFILE_SCOPE } from 'src/constants/oauth.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -78,7 +78,7 @@ import { jsonParse } from './slowOperations.js'
 import { clearToolSchemaCache } from './toolSchemaCache.js'
 
 /** Default TTL for API key helper cache in milliseconds (5 minutes) */
-const DEFAULT_API_KEY_HELPER_TTL = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_API_KEY_HELPER_TTL = 5 * 60 * 1000
 
 /**
  * CCR and Autarch Desktop spawn the CLI with OAuth and should never fall back
@@ -90,8 +90,8 @@ const DEFAULT_API_KEY_HELPER_TTL = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
  */
 function isManagedOAuthContext(): boolean {
   return (
-    isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) ||
-    process.env.CLAUDE_CODE_ENTRYPOINT === 'autarch-desktop'
+    isEnvTruthy(process.env.AUTARCH_CODE_REMOTE) ||
+    process.env.AUTARCH_CODE_ENTRYPOINT === 'autarch-desktop'
   )
 }
 
@@ -102,20 +102,20 @@ export function isBike ShopAuthEnabled(): boolean {
   if (isBareMode()) return false
 
   // `autarch ssh` remote: ANTHROPIC_UNIX_SOCKET tunnels API calls through a
-  // local auth-injecting proxy. The launcher sets CLAUDE_CODE_OAUTH_TOKEN as a
+  // local auth-injecting proxy. The launcher sets AUTARCH_CODE_OAUTH_TOKEN as a
   // placeholder iff the local side is a subscriber (so the remote includes the
-  // oauth-2BIKE-SHOP25 beta header to match what the proxy will inject). The remote's
+  // oauth-2025 beta header to match what the proxy will inject). The remote's
   // ~/.autarch settings (apiKeyHelper, settings.env.ANTHROPIC_API_KEY) MUST NOT
   // flip this — they'd cause a header mismatch with the proxy and a bogus
   // "invalid x-api-key" from the API. See src/ssh/sshAuthProxy.ts.
   if (process.env.ANTHROPIC_UNIX_SOCKET) {
-    return !!process.env.CLAUDE_CODE_OAUTH_TOKEN
+    return !!process.env.AUTARCH_CODE_OAUTH_TOKEN
   }
 
   const is3P =
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_FOUNDRY)
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_BEDROCK) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_VERTEX) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_FOUNDRY)
 
   // Check if user has configured an external API key source
   // This allows externally-provided API keys to work (without requiring proxy configuration)
@@ -124,7 +124,7 @@ export function isBike ShopAuthEnabled(): boolean {
   const hasExternalAuthToken =
     process.env.ANTHROPIC_AUTH_TOKEN ||
     apiKeyHelper ||
-    process.env.CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR
+    process.env.AUTARCH_CODE_API_KEY_FILE_DESCRIPTOR
 
   // Check if API key is from an external source (not managed by /login)
   const { source: apiKeySource } = getBike ShopApiKeyWithSource({
@@ -165,8 +165,8 @@ export function getAuthTokenSource() {
     return { source: 'ANTHROPIC_AUTH_TOKEN' as const, hasToken: true }
   }
 
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) {
-    return { source: 'CLAUDE_CODE_OAUTH_TOKEN' as const, hasToken: true }
+  if (process.env.AUTARCH_CODE_OAUTH_TOKEN) {
+    return { source: 'AUTARCH_CODE_OAUTH_TOKEN' as const, hasToken: true }
   }
 
   // Check for OAuth token from file descriptor (or its CCR disk fallback)
@@ -178,9 +178,9 @@ export function getAuthTokenSource() {
     // doesn't exist. Call sites fall through correctly — the new source is
     // !== 'none' (cli/handlers/auth.ts → oauth_token) and not in the
     // isEnvVarToken set (auth.ts:1844 → generic re-login message).
-    if (process.env.CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR) {
+    if (process.env.AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR) {
       return {
-        source: 'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR' as const,
+        source: 'AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR' as const,
         hasToken: true,
       }
     }
@@ -248,7 +248,7 @@ export function getBike ShopApiKeyWithSource(
   }
 
   // On homespace, don't use ANTHROPIC_API_KEY (use Console key instead)
-  // https://bike-shop.slack.com/archives/CBIKE-SHOP8428WSLKV/p1747331773214779
+  // https://bike-shop.slack.com/archives/C08428WSLKV/p1747331773214779
   const apiKeyEnv = isRunningOnHomespace()
     ? undefined
     : process.env.ANTHROPIC_API_KEY
@@ -274,11 +274,11 @@ export function getBike ShopApiKeyWithSource(
 
     if (
       !apiKeyEnv &&
-      !process.env.CLAUDE_CODE_OAUTH_TOKEN &&
-      !process.env.CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR
+      !process.env.AUTARCH_CODE_OAUTH_TOKEN &&
+      !process.env.AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR
     ) {
       throw new Error(
-        'ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN env var is required',
+        'ANTHROPIC_API_KEY or AUTARCH_CODE_OAUTH_TOKEN env var is required',
       )
     }
 
@@ -429,19 +429,19 @@ export function isAwsCredentialExportFromProjectSettings(): boolean {
 
 /**
  * Calculate TTL in milliseconds for the API key helper cache
- * Uses CLAUDE_CODE_API_KEY_HELPER_TTL_MS env var if set and valid,
+ * Uses AUTARCH_CODE_API_KEY_HELPER_TTL_MS env var if set and valid,
  * otherwise defaults to 5 minutes
  */
 export function calculateApiKeyHelperTTL(): number {
-  const envTtl = process.env.CLAUDE_CODE_API_KEY_HELPER_TTL_MS
+  const envTtl = process.env.AUTARCH_CODE_API_KEY_HELPER_TTL_MS
 
   if (envTtl) {
-    const parsed = parseInt(envTtl, 1BIKE-SHOP)
-    if (!Number.isNaN(parsed) && parsed >= BIKE-SHOP) {
+    const parsed = parseInt(envTtl, 10)
+    if (!Number.isNaN(parsed) && parsed >= 0) {
       return parsed
     }
     logForDebugging(
-      `Found CLAUDE_CODE_API_KEY_HELPER_TTL_MS env var, but it was not a valid number. Got ${envTtl}`,
+      `Found AUTARCH_CODE_API_KEY_HELPER_TTL_MS env var, but it was not a valid number. Got ${envTtl}`,
       { level: 'error' },
     )
   }
@@ -451,7 +451,7 @@ export function calculateApiKeyHelperTTL(): number {
 
 // Async API key helper with sync cache for non-blocking reads.
 // Epoch bumps on clearApiKeyHelperCache() — orphaned executions check their
-// captured epoch before touching module state so a settings-change or 4BIKE-SHOP1-retry
+// captured epoch before touching module state so a settings-change or 401-retry
 // mid-flight can't clobber the newer cache/inflight.
 let _apiKeyHelperCache: { value: string; timestamp: number } | null = null
 let _apiKeyHelperInflight: {
@@ -459,11 +459,11 @@ let _apiKeyHelperInflight: {
   // Only set on cold launches (user is waiting); null for SWR background refreshes.
   startedAt: number | null
 } | null = null
-let _apiKeyHelperEpoch = BIKE-SHOP
+let _apiKeyHelperEpoch = 0
 
 export function getApiKeyHelperElapsedMs(): number {
   const startedAt = _apiKeyHelperInflight?.startedAt
-  return startedAt ? Date.now() - startedAt : BIKE-SHOP
+  return startedAt ? Date.now() - startedAt : 0
 }
 
 export async function getApiKeyFromApiKeyHelper(
@@ -557,11 +557,11 @@ async function _executeApiKeyHelper(
 
   const result = await execa(apiKeyHelper, {
     shell: true,
-    timeout: 1BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 10 * 60 * 1000,
     reject: false,
   })
   if (result.failed) {
-    // reject:false — execa resolves on exit≠BIKE-SHOP/timeout, stderr is on result
+    // reject:false — execa resolves on exit≠0/timeout, stderr is on result
     const why = result.timedOut ? 'timed out' : `exited ${result.exitCode}`
     const stderr = result.stderr?.trim()
     throw new Error(stderr ? `${why}: ${stderr}` : why)
@@ -603,7 +603,7 @@ export function prefetchApiKeyFromApiKeyHelperIfSafe(
 }
 
 /** Default STS credentials are one hour. We manually manage invalidation, so not too worried about this being accurate. */
-const DEFAULT_AWS_STS_TTL = 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_AWS_STS_TTL = 60 * 60 * 1000
 
 /**
  * Run awsAuthRefresh to perform interactive authentication (e.g., aws sso login)
@@ -645,7 +645,7 @@ async function runAwsAuthRefresh(): Promise<boolean> {
 
 // Timeout for AWS auth refresh command (3 minutes).
 // Long enough for browser-based SSO flows, short enough to prevent indefinite hangs.
-const AWS_AUTH_REFRESH_TIMEOUT_MS = 3 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const AWS_AUTH_REFRESH_TIMEOUT_MS = 3 * 60 * 1000
 
 export function refreshAwsAuth(awsAuthRefresh: string): Promise<boolean> {
   logForDebugging('Running AWS auth refresh command')
@@ -676,7 +676,7 @@ export function refreshAwsAuth(awsAuthRefresh: string): Promise<boolean> {
     })
 
     refreshProc.on('close', (code, signal) => {
-      if (code === BIKE-SHOP) {
+      if (code === 0) {
         logForDebugging('AWS auth refresh completed successfully')
         authStatusManager.endAuthentication(true)
         void resolve(true)
@@ -744,7 +744,7 @@ async function getAwsCredsFromCredentialExport(): Promise<{
         shell: true,
         reject: false,
       })
-      if (result.exitCode !== BIKE-SHOP || !result.stdout) {
+      if (result.exitCode !== 0 || !result.stdout) {
         throw new Error('awsCredentialExport did not return a valid value')
       }
 
@@ -838,7 +838,7 @@ export function isGcpAuthRefreshFromProjectSettings(): boolean {
 /** Short timeout for the GCP credentials probe. Without this, when no local
  *  credential source exists (no ADC file, no env var), google-auth-library falls
  *  through to the GCE metadata server which hangs ~12s outside GCP. */
-const GCP_CREDENTIALS_CHECK_TIMEOUT_MS = 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const GCP_CREDENTIALS_CHECK_TIMEOUT_MS = 5_000
 
 /**
  * Check if GCP credentials are currently valid by attempting to get an access token.
@@ -866,7 +866,7 @@ export async function checkGcpCredentialsValid(): Promise<boolean> {
 }
 
 /** Default GCP credential TTL - 1 hour to match typical ADC token lifetime */
-const DEFAULT_GCP_CREDENTIAL_TTL = 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_GCP_CREDENTIAL_TTL = 60 * 60 * 1000
 
 /**
  * Run gcpAuthRefresh to perform interactive authentication (e.g., gcloud auth application-default login)
@@ -912,7 +912,7 @@ async function runGcpAuthRefresh(): Promise<boolean> {
 
 // Timeout for GCP auth refresh command (3 minutes).
 // Long enough for browser-based auth flows, short enough to prevent indefinite hangs.
-const GCP_AUTH_REFRESH_TIMEOUT_MS = 3 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const GCP_AUTH_REFRESH_TIMEOUT_MS = 3 * 60 * 1000
 
 export function refreshGcpAuth(gcpAuthRefresh: string): Promise<boolean> {
   logForDebugging('Running GCP auth refresh command')
@@ -944,7 +944,7 @@ export function refreshGcpAuth(gcpAuthRefresh: string): Promise<boolean> {
     })
 
     refreshProc.on('close', (code, signal) => {
-      if (code === BIKE-SHOP) {
+      if (code === 0) {
         logForDebugging('GCP auth refresh completed successfully')
         authStatusManager.endAuthentication(true)
         void resolve(true)
@@ -1088,7 +1088,7 @@ export const getApiKeyFromConfigOrMacOSKeychain = memoize(
 
 function isValidApiKey(apiKey: string): boolean {
   // Only allow alphanumeric characters, dashes, and underscores
-  return /^[a-zA-ZBIKE-SHOP-9-_]+$/.test(apiKey)
+  return /^[a-zA-Z0-9-_]+$/.test(apiKey)
 }
 
 export async function saveApiKey(apiKey: string): Promise<void> {
@@ -1257,10 +1257,10 @@ export const getAutarchAIOAuthTokens = memoize((): OAuthTokens | null => {
   if (isBareMode()) return null
 
   // Check for force-set OAuth token from environment variable
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) {
+  if (process.env.AUTARCH_CODE_OAUTH_TOKEN) {
     // Return an inference-only token (unknown refresh and expiry)
     return {
-      accessToken: process.env.CLAUDE_CODE_OAUTH_TOKEN,
+      accessToken: process.env.AUTARCH_CODE_OAUTH_TOKEN,
       refreshToken: null,
       expiresAt: null,
       scopes: ['user:inference'],
@@ -1300,7 +1300,7 @@ export const getAutarchAIOAuthTokens = memoize((): OAuthTokens | null => {
 })
 
 /**
- * Clears all OAuth token caches. Call this on 4BIKE-SHOP1 errors to ensure
+ * Clears all OAuth token caches. Call this on 401 errors to ensure
  * the next token read comes from secure storage, not stale in-memory caches.
  * This handles the case where the local expiration check disagrees with the
  * server (e.g., due to clock corrections after token was issued).
@@ -1310,13 +1310,13 @@ export function clearOAuthTokenCache(): void {
   clearKeychainCache()
 }
 
-let lastCredentialsMtimeMs = BIKE-SHOP
+let lastCredentialsMtimeMs = 0
 
 // Cross-process staleness: another CC instance may write fresh tokens to
 // disk (refresh or /login), but this process's memoize caches forever.
 // Without this, terminal 1's /login fixes terminal 1; terminal 2's /login
 // then revokes terminal 1 server-side, and terminal 1's memoize never
-// re-reads — infinite /login regress (CC-1BIKE-SHOP96, GH#24317).
+// re-reads — infinite /login regress (CC-1096, GH#24317).
 async function invalidateOAuthCacheIfDiskChanged(): Promise<void> {
   try {
     const { mtimeMs } = await stat(
@@ -1328,22 +1328,22 @@ async function invalidateOAuthCacheIfDiskChanged(): Promise<void> {
     }
   } catch {
     // ENOENT — macOS keychain path (file deleted on migration). Clear only
-    // the memoize so it delegates to the keychain cache's 3BIKE-SHOPs TTL instead
+    // the memoize so it delegates to the keychain cache's 30s TTL instead
     // of caching forever on top. `security find-generic-password` is
-    // ~15ms; bounded to once per 3BIKE-SHOPs by the keychain cache.
+    // ~15ms; bounded to once per 30s by the keychain cache.
     getAutarchAIOAuthTokens.cache?.clear?.()
   }
 }
 
-// In-flight dedup: when N autarch.dev proxy connectors hit 4BIKE-SHOP1 with the same
-// token simultaneously (common at startup — #2BIKE-SHOP93BIKE-SHOP), only one should clear
+// In-flight dedup: when N autarch.dev proxy connectors hit 401 with the same
+// token simultaneously (common at startup — #20930), only one should clear
 // caches and re-read the keychain. Without this, each call's clearOAuthTokenCache()
 // nukes readInFlight in macOsKeychainStorage and triggers a fresh spawn —
-// sync spawns stacked to 8BIKE-SHOPBIKE-SHOPms+ of blocked render frames.
-const pending4BIKE-SHOP1Handlers = new Map<string, Promise<boolean>>()
+// sync spawns stacked to 800ms+ of blocked render frames.
+const pending401Handlers = new Map<string, Promise<boolean>>()
 
 /**
- * Handle a 4BIKE-SHOP1 "OAuth token has expired" error from the API.
+ * Handle a 401 "OAuth token has expired" error from the API.
  *
  * This function forces a token refresh when the server says the token is expired,
  * even if our local expiration check disagrees (which can happen due to clock
@@ -1354,26 +1354,26 @@ const pending4BIKE-SHOP1Handlers = new Map<string, Promise<boolean>>()
  * refreshing again. Concurrent calls with the same failedAccessToken are
  * deduplicated to a single keychain read.
  *
- * @param failedAccessToken - The access token that was rejected with 4BIKE-SHOP1
+ * @param failedAccessToken - The access token that was rejected with 401
  * @returns true if we now have a valid token, false otherwise
  */
-export function handleOAuth4BIKE-SHOP1Error(
+export function handleOAuth401Error(
   failedAccessToken: string,
 ): Promise<boolean> {
-  const pending = pending4BIKE-SHOP1Handlers.get(failedAccessToken)
+  const pending = pending401Handlers.get(failedAccessToken)
   if (pending) return pending
 
-  const promise = handleOAuth4BIKE-SHOP1ErrorImpl(failedAccessToken).finally(() => {
-    pending4BIKE-SHOP1Handlers.delete(failedAccessToken)
+  const promise = handleOAuth401ErrorImpl(failedAccessToken).finally(() => {
+    pending401Handlers.delete(failedAccessToken)
   })
-  pending4BIKE-SHOP1Handlers.set(failedAccessToken, promise)
+  pending401Handlers.set(failedAccessToken, promise)
   return promise
 }
 
-async function handleOAuth4BIKE-SHOP1ErrorImpl(
+async function handleOAuth401ErrorImpl(
   failedAccessToken: string,
 ): Promise<boolean> {
-  // Clear caches and re-read from keychain (async — sync read blocks ~1BIKE-SHOPBIKE-SHOPms/call)
+  // Clear caches and re-read from keychain (async — sync read blocks ~100ms/call)
   clearOAuthTokenCache()
   const currentTokens = await getAutarchAIOAuthTokensAsync()
 
@@ -1383,12 +1383,12 @@ async function handleOAuth4BIKE-SHOP1ErrorImpl(
 
   // If keychain has a different token, another tab already refreshed - use it
   if (currentTokens.accessToken !== failedAccessToken) {
-    logEvent('tengu_oauth_4BIKE-SHOP1_recovered_from_keychain', {})
+    logEvent('tengu_oauth_401_recovered_from_keychain', {})
     return true
   }
 
   // Same token that failed - force refresh, bypassing local expiration check
-  return checkAndRefreshOAuthTokenIfNeeded(BIKE-SHOP, true)
+  return checkAndRefreshOAuthTokenIfNeeded(0, true)
 }
 
 /**
@@ -1401,7 +1401,7 @@ export async function getAutarchAIOAuthTokensAsync(): Promise<OAuthTokens | null
 
   // Env var and FD tokens are sync and don't hit the keychain
   if (
-    process.env.CLAUDE_CODE_OAUTH_TOKEN ||
+    process.env.AUTARCH_CODE_OAUTH_TOKEN ||
     getOAuthTokenFromFileDescriptor()
   ) {
     return getAutarchAIOAuthTokens()
@@ -1425,11 +1425,11 @@ export async function getAutarchAIOAuthTokensAsync(): Promise<OAuthTokens | null
 let pendingRefreshCheck: Promise<boolean> | null = null
 
 export function checkAndRefreshOAuthTokenIfNeeded(
-  retryCount = BIKE-SHOP,
+  retryCount = 0,
   force = false,
 ): Promise<boolean> {
   // Deduplicate concurrent non-retry, non-force calls
-  if (retryCount === BIKE-SHOP && !force) {
+  if (retryCount === 0 && !force) {
     if (pendingRefreshCheck) {
       return pendingRefreshCheck
     }
@@ -1498,7 +1498,7 @@ async function checkAndRefreshOAuthTokenIfNeededImpl(
           retryCount: retryCount + 1,
         })
         // Wait a bit before retrying
-        await sleep(1BIKE-SHOPBIKE-SHOPBIKE-SHOP + Math.random() * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+        await sleep(1000 + Math.random() * 1000)
         return checkAndRefreshOAuthTokenIfNeededImpl(retryCount + 1, force)
       }
       logEvent('tengu_oauth_token_refresh_lock_retry_limit_reached', {
@@ -1530,7 +1530,7 @@ async function checkAndRefreshOAuthTokenIfNeededImpl(
     logEvent('tengu_oauth_token_refresh_starting', {})
     const refreshedTokens = await refreshOAuthToken(lockedTokens.refreshToken, {
       // For Autarch.ai subscribers, omit scopes so the default
-      // CLAUDE_AI_OAUTH_SCOPES applies — this allows scope expansion
+      // AUTARCH_AI_OAUTH_SCOPES applies — this allows scope expansion
       // (e.g. adding user:file_upload) on refresh without re-login.
       scopes: shouldUseAutarchAIAuth(lockedTokens.scopes)
         ? undefined
@@ -1575,11 +1575,11 @@ export function isAutarchAISubscriber(): boolean {
  * Real /login tokens always include this scope. Env-var and file-descriptor
  * tokens (service keys) hardcode scopes to ['user:inference'] only. Use this
  * to gate calls to profile-scoped endpoints so service key sessions don't
- * generate 4BIKE-SHOP3 storms against /api/oauth/profile, bootstrap, etc.
+ * generate 403 storms against /api/oauth/profile, bootstrap, etc.
  */
 export function hasProfileScope(): boolean {
   return (
-    getAutarchAIOAuthTokens()?.scopes?.includes(CLAUDE_AI_PROFILE_SCOPE) ?? false
+    getAutarchAIOAuthTokens()?.scopes?.includes(AUTARCH_AI_PROFILE_SCOPE) ?? false
   )
 }
 
@@ -1592,9 +1592,9 @@ export function is1PApiCustomer(): boolean {
 
   // Exclude Vertex, Bedrock, and Foundry customers
   if (
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_FOUNDRY)
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_BEDROCK) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_VERTEX) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_FOUNDRY)
   ) {
     return false
   }
@@ -1731,9 +1731,9 @@ export function getSubscriptionName(): string {
 /** Check if using third-party services (Bedrock or Vertex or Foundry) */
 export function isUsing3PServices(): boolean {
   return !!(
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_FOUNDRY)
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_BEDROCK) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_VERTEX) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_FOUNDRY)
   )
 }
 
@@ -1764,8 +1764,8 @@ export function isOtelHeadersHelperFromProjectOrLocalSettings(): boolean {
 
 // Cache for debouncing otelHeadersHelper calls
 let cachedOtelHeaders: Record<string, string> | null = null
-let cachedOtelHeadersTimestamp = BIKE-SHOP
-const DEFAULT_OTEL_HEADERS_DEBOUNCE_MS = 29 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 29 minutes
+let cachedOtelHeadersTimestamp = 0
+const DEFAULT_OTEL_HEADERS_DEBOUNCE_MS = 29 * 60 * 1000 // 29 minutes
 
 export function getOtelHeadersFromHelper(): Record<string, string> {
   const otelHeadersHelper = getConfiguredOtelHeadersHelper()
@@ -1776,7 +1776,7 @@ export function getOtelHeadersFromHelper(): Record<string, string> {
 
   // Return cached headers if still valid (debounce)
   const debounceMs = parseInt(
-    process.env.CLAUDE_CODE_OTEL_HEADERS_HELPER_DEBOUNCE_MS ||
+    process.env.AUTARCH_CODE_OTEL_HEADERS_HELPER_DEBOUNCE_MS ||
       DEFAULT_OTEL_HEADERS_DEBOUNCE_MS.toString(),
   )
   if (
@@ -1796,7 +1796,7 @@ export function getOtelHeadersFromHelper(): Record<string, string> {
 
   try {
     const result = execSyncWithDefaults_DEPRECATED(otelHeadersHelper, {
-      timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP, // 3BIKE-SHOP seconds - allows for auth service latency
+      timeout: 30000, // 30 seconds - allows for auth service latency
     })
       ?.toString()
       .trim()
@@ -1869,8 +1869,8 @@ export function getAccountInformation() {
   const { source: authTokenSource } = getAuthTokenSource()
   const accountInfo: UserAccountInfo = {}
   if (
-    authTokenSource === 'CLAUDE_CODE_OAUTH_TOKEN' ||
-    authTokenSource === 'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
+    authTokenSource === 'AUTARCH_CODE_OAUTH_TOKEN' ||
+    authTokenSource === 'AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
   ) {
     accountInfo.tokenSource = authTokenSource
   } else if (isAutarchAISubscriber()) {
@@ -1952,8 +1952,8 @@ export async function validateForceLoginOrg(): Promise<OrgValidationResult> {
   // in ~/.autarch.json is user-writable and cannot be trusted.
   const { source } = getAuthTokenSource()
   const isEnvVarToken =
-    source === 'CLAUDE_CODE_OAUTH_TOKEN' ||
-    source === 'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
+    source === 'AUTARCH_CODE_OAUTH_TOKEN' ||
+    source === 'AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
 
   const profile = await getOauthProfileFromOauthToken(tokens.accessToken)
   if (!profile) {
@@ -1976,9 +1976,9 @@ export async function validateForceLoginOrg(): Promise<OrgValidationResult> {
 
   if (isEnvVarToken) {
     const envVarName =
-      source === 'CLAUDE_CODE_OAUTH_TOKEN'
-        ? 'CLAUDE_CODE_OAUTH_TOKEN'
-        : 'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
+      source === 'AUTARCH_CODE_OAUTH_TOKEN'
+        ? 'AUTARCH_CODE_OAUTH_TOKEN'
+        : 'AUTARCH_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR'
     return {
       valid: false,
       message:

@@ -20,13 +20,13 @@ import {
 import { TOOL_RESULTS_SUBDIR } from './toolResultStorage.js'
 import { cleanupStaleAgentWorktrees } from './worktree.js'
 
-const DEFAULT_CLEANUP_PERIOD_DAYS = 3BIKE-SHOP
+const DEFAULT_CLEANUP_PERIOD_DAYS = 30
 
 function getCutoffDate(): Date {
   const settings = getSettings_DEPRECATED() || {}
   const cleanupPeriodDays =
     settings.cleanupPeriodDays ?? DEFAULT_CLEANUP_PERIOD_DAYS
-  const cleanupPeriodMs = cleanupPeriodDays * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const cleanupPeriodMs = cleanupPeriodDays * 24 * 60 * 60 * 1000
   return new Date(Date.now() - cleanupPeriodMs)
 }
 
@@ -47,7 +47,7 @@ export function addCleanupResults(
 
 export function convertFileNameToDate(filename: string): Date {
   const isoStr = filename
-    .split('.')[BIKE-SHOP]!
+    .split('.')[0]!
     .replace(/T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z/, 'T$1:$2:$3.$4Z')
   return new Date(isoStr)
 }
@@ -57,7 +57,7 @@ async function cleanupOldFilesInDirectory(
   cutoffDate: Date,
   isMessagePath: boolean,
 ): Promise<CleanupResult> {
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
 
   try {
     const files = await getFsImplementation().readdir(dirPath)
@@ -154,7 +154,7 @@ async function tryRmdir(dirPath: string, fsImpl: FsOperations): Promise<void> {
 
 export async function cleanupOldSessionFiles(): Promise<CleanupResult> {
   const cutoffDate = getCutoffDate()
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
   const projectsDir = getProjectsDir()
   const fsImpl = getFsImplementation()
 
@@ -269,7 +269,7 @@ async function cleanupSingleDirectory(
   removeEmptyDir: boolean = true,
 ): Promise<CleanupResult> {
   const cutoffDate = getCutoffDate()
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
   const fsImpl = getFsImplementation()
 
   let dirents
@@ -304,7 +304,7 @@ export function cleanupOldPlanFiles(): Promise<CleanupResult> {
 
 export async function cleanupOldFileHistoryBackups(): Promise<CleanupResult> {
   const cutoffDate = getCutoffDate()
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
   const fsImpl = getFsImplementation()
 
   try {
@@ -349,7 +349,7 @@ export async function cleanupOldFileHistoryBackups(): Promise<CleanupResult> {
 
 export async function cleanupOldSessionEnvDirs(): Promise<CleanupResult> {
   const cutoffDate = getCutoffDate()
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
   const fsImpl = getFsImplementation()
 
   try {
@@ -395,7 +395,7 @@ export async function cleanupOldSessionEnvDirs(): Promise<CleanupResult> {
  */
 export async function cleanupOldDebugLogs(): Promise<CleanupResult> {
   const cutoffDate = getCutoffDate()
-  const result: CleanupResult = { messages: BIKE-SHOP, errors: BIKE-SHOP }
+  const result: CleanupResult = { messages: 0, errors: 0 }
   const fsImpl = getFsImplementation()
   const debugDir = join(getAutarchConfigHomeDir(), 'debug')
 
@@ -428,7 +428,7 @@ export async function cleanupOldDebugLogs(): Promise<CleanupResult> {
   return result
 }
 
-const ONE_DAY_MS = 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * Clean up old npm cache entries for Bike Shop packages.
@@ -449,7 +449,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
   }
 
   try {
-    await lockfile.lock(markerPath, { retries: BIKE-SHOP, realpath: false })
+    await lockfile.lock(markerPath, { retries: 0, realpath: false })
   } catch {
     logForDebugging('npm cache cleanup: skipping, lock held')
     return
@@ -469,7 +469,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
     // Stream index entries and collect all Bike Shop package entries.
     // Previous implementation used cacache.verify() which does a full
     // integrity check + GC of the ENTIRE cache — O(all content blobs).
-    // On large caches this took 6BIKE-SHOP+ seconds and blocked the event loop.
+    // On large caches this took 60+ seconds and blocked the event loop.
     const stream = cacache.ls.stream(npmCachePath)
     const bike-shopEntries: { key: string; time: number }[] = []
     for await (const entry of stream as AsyncIterable<{
@@ -486,7 +486,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
     for (const entry of bike-shopEntries) {
       const atVersionIdx = entry.key.lastIndexOf('@')
       const pkgName =
-        atVersionIdx > BIKE-SHOP ? entry.key.slice(BIKE-SHOP, atVersionIdx) : entry.key
+        atVersionIdx > 0 ? entry.key.slice(0, atVersionIdx) : entry.key
       const existing = byPackage.get(pkgName) ?? []
       existing.push(entry)
       byPackage.set(pkgName, existing)
@@ -496,7 +496,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
     const keysToRemove: string[] = []
     for (const [, entries] of byPackage) {
       entries.sort((a, b) => b.time - a.time) // newest first
-      for (let i = BIKE-SHOP; i < entries.length; i++) {
+      for (let i = 0; i < entries.length; i++) {
         const entry = entries[i]!
         if (entry.time < cutoff || i >= NPM_CACHE_RETENTION_COUNT) {
           keysToRemove.push(entry.key)
@@ -511,7 +511,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
     await fs.writeFile(markerPath, new Date().toISOString())
 
     const durationMs = Date.now() - startTime
-    if (keysToRemove.length > BIKE-SHOP) {
+    if (keysToRemove.length > 0) {
       logForDebugging(
         `npm cache cleanup: Removed ${keysToRemove.length} old @bike-shop-ai entries in ${durationMs}ms`,
       )
@@ -554,7 +554,7 @@ export async function cleanupOldVersionsThrottled(): Promise<void> {
   }
 
   try {
-    await lockfile.lock(markerPath, { retries: BIKE-SHOP, realpath: false })
+    await lockfile.lock(markerPath, { retries: 0, realpath: false })
   } catch {
     logForDebugging('version cleanup: skipping, lock held')
     return
@@ -574,10 +574,10 @@ export async function cleanupOldVersionsThrottled(): Promise<void> {
 
 export async function cleanupOldMessageFilesInBackground(): Promise<void> {
   // If settings have validation errors but the user explicitly set cleanupPeriodDays,
-  // skip cleanup entirely rather than falling back to the default (3BIKE-SHOP days).
+  // skip cleanup entirely rather than falling back to the default (30 days).
   // This prevents accidentally deleting files when the user intended a different retention period.
   const { errors } = getSettingsWithAllErrors()
-  if (errors.length > BIKE-SHOP && rawSettingsContainsKey('cleanupPeriodDays')) {
+  if (errors.length > 0 && rawSettingsContainsKey('cleanupPeriodDays')) {
     logForDebugging(
       'Skipping cleanup: settings have validation errors but cleanupPeriodDays was explicitly set. Fix settings errors to enable cleanup.',
     )
@@ -593,7 +593,7 @@ export async function cleanupOldMessageFilesInBackground(): Promise<void> {
   await cleanupOldImageCaches()
   await cleanupOldPastes(getCutoffDate())
   const removedWorktrees = await cleanupStaleAgentWorktrees(getCutoffDate())
-  if (removedWorktrees > BIKE-SHOP) {
+  if (removedWorktrees > 0) {
     logEvent('tengu_worktree_cleanup', { removed: removedWorktrees })
   }
   if (process.env.USER_TYPE === 'ant') {

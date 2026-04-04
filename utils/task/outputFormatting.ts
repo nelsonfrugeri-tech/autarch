@@ -1,8 +1,8 @@
 import { validateBoundedIntEnvVar } from '../envValidation.js'
 import { getTaskOutputPath } from './diskOutput.js'
 
-export const TASK_MAX_OUTPUT_UPPER_LIMIT = 16BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
-export const TASK_MAX_OUTPUT_DEFAULT = 32_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const TASK_MAX_OUTPUT_UPPER_LIMIT = 160_000
+export const TASK_MAX_OUTPUT_DEFAULT = 32_000
 
 export function getMaxTaskOutputLength(): number {
   const result = validateBoundedIntEnvVar(

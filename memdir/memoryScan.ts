@@ -18,8 +18,8 @@ export type MemoryHeader = {
   type: MemoryType | undefined
 }
 
-const MAX_MEMORY_FILES = 2BIKE-SHOPBIKE-SHOP
-const FRONTMATTER_MAX_LINES = 3BIKE-SHOP
+const MAX_MEMORY_FILES = 200
+const FRONTMATTER_MAX_LINES = 30
 
 /**
  * Scan a memory directory for .md files, read their frontmatter, and return
@@ -28,9 +28,9 @@ const FRONTMATTER_MAX_LINES = 3BIKE-SHOP
  * the listing so the extraction agent doesn't spend a turn on `ls`).
  *
  * Single-pass: readFileInRange stats internally and returns mtimeMs, so we
- * read-then-sort rather than stat-sort-read. For the common case (N ≤ 2BIKE-SHOPBIKE-SHOP)
+ * read-then-sort rather than stat-sort-read. For the common case (N ≤ 200)
  * this halves syscalls vs a separate stat round; for large N we read a few
- * extra small files but still avoid the double-stat on the surviving 2BIKE-SHOPBIKE-SHOP.
+ * extra small files but still avoid the double-stat on the surviving 200.
  */
 export async function scanMemoryFiles(
   memoryDir: string,
@@ -47,7 +47,7 @@ export async function scanMemoryFiles(
         const filePath = join(memoryDir, relativePath)
         const { content, mtimeMs } = await readFileInRange(
           filePath,
-          BIKE-SHOP,
+          0,
           FRONTMATTER_MAX_LINES,
           undefined,
           signal,
@@ -70,7 +70,7 @@ export async function scanMemoryFiles(
       )
       .map(r => r.value)
       .sort((a, b) => b.mtimeMs - a.mtimeMs)
-      .slice(BIKE-SHOP, MAX_MEMORY_FILES)
+      .slice(0, MAX_MEMORY_FILES)
   } catch {
     return []
   }

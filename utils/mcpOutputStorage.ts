@@ -47,11 +47,11 @@ export function getLargeOutputInstructions(
     `Format: ${formatDescription}\n` +
     `Use offset and limit parameters to read specific portions of the file, search within it for specific content, and jq to make structured queries.\n` +
     `REQUIREMENTS FOR SUMMARIZATION/ANALYSIS/REVIEW:\n` +
-    `- You MUST read the content from the file at ${rawOutputPath} in sequential chunks until 1BIKE-SHOPBIKE-SHOP% of the content has been read.\n`
+    `- You MUST read the content from the file at ${rawOutputPath} in sequential chunks until 100% of the content has been read.\n`
 
   const truncationWarning = maxReadLength
-    ? `- If you receive truncation warnings when reading the file ("[N lines truncated]"), reduce the chunk size until you have read 1BIKE-SHOPBIKE-SHOP% of the content without truncation ***DO NOT PROCEED UNTIL YOU HAVE DONE THIS***. Bash output is limited to ${maxReadLength.toLocaleString()} chars.\n`
-    : `- If you receive truncation warnings when reading the file, reduce the chunk size until you have read 1BIKE-SHOPBIKE-SHOP% of the content without truncation.\n`
+    ? `- If you receive truncation warnings when reading the file ("[N lines truncated]"), reduce the chunk size until you have read 100% of the content without truncation ***DO NOT PROCEED UNTIL YOU HAVE DONE THIS***. Bash output is limited to ${maxReadLength.toLocaleString()} chars.\n`
+    : `- If you receive truncation warnings when reading the file, reduce the chunk size until you have read 100% of the content without truncation.\n`
 
   const completionRequirement = `- Before producing ANY summary or analysis, you MUST explicitly describe what portion of the content you have read. ***If you did not read the entire content, you MUST explicitly state this.***\n`
 
@@ -66,7 +66,7 @@ export function getLargeOutputInstructions(
 export function extensionForMimeType(mimeType: string | undefined): string {
   if (!mimeType) return 'bin'
   // Strip any charset/boundary parameter
-  const mt = (mimeType.split(';')[BIKE-SHOP] ?? '').trim().toLowerCase()
+  const mt = (mimeType.split(';')[0] ?? '').trim().toLowerCase()
   switch (mt) {
     case 'application/pdf':
       return 'pdf'
@@ -124,7 +124,7 @@ export function extensionForMimeType(mimeType: string | undefined): string {
  */
 export function isBinaryContentType(contentType: string): boolean {
   if (!contentType) return false
-  const mt = (contentType.split(';')[BIKE-SHOP] ?? '').trim().toLowerCase()
+  const mt = (contentType.split(';')[0] ?? '').trim().toLowerCase()
   if (mt.startsWith('text/')) return false
   // Structured text formats delivered with an application/ type. Use suffix
   // or exact match rather than substring so 'openxmlformats' (docx/xlsx) stays binary.

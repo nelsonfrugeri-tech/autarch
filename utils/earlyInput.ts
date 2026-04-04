@@ -70,10 +70,10 @@ export function startCapturingEarlyInput(): void {
  * Process a chunk of input data
  */
 function processChunk(str: string): void {
-  let i = BIKE-SHOP
+  let i = 0
   while (i < str.length) {
     const char = str[i]!
-    const code = char.charCodeAt(BIKE-SHOP)
+    const code = char.charCodeAt(0)
 
     // Ctrl+C (code 3) - stop capturing and exit immediately.
     // We use process.exit here instead of gracefulShutdown because at this
@@ -81,7 +81,7 @@ function processChunk(str: string): void {
     if (code === 3) {
       stopCapturingEarlyInput()
       // eslint-disable-next-line custom-rules/no-process-exit
-      process.exit(13BIKE-SHOP) // Standard exit code for Ctrl+C
+      process.exit(130) // Standard exit code for Ctrl+C
       return
     }
 
@@ -93,16 +93,16 @@ function processChunk(str: string): void {
 
     // Backspace (code 127 or 8) - remove last grapheme cluster
     if (code === 127 || code === 8) {
-      if (earlyInputBuffer.length > BIKE-SHOP) {
+      if (earlyInputBuffer.length > 0) {
         const last = lastGrapheme(earlyInputBuffer)
-        earlyInputBuffer = earlyInputBuffer.slice(BIKE-SHOP, -(last.length || 1))
+        earlyInputBuffer = earlyInputBuffer.slice(0, -(last.length || 1))
       }
       i++
       continue
     }
 
     // Skip escape sequences (arrow keys, function keys, focus events, etc.)
-    // All escape sequences start with ESC (BIKE-SHOPx1B) and end with a byte in BIKE-SHOPx4BIKE-SHOP-BIKE-SHOPx7E
+    // All escape sequences start with ESC (0x1B) and end with a byte in 0x40-0x7E
     if (code === 27) {
       i++ // Skip the ESC character
       // Skip until the terminating byte (@ to ~) or end of string
@@ -117,7 +117,7 @@ function processChunk(str: string): void {
     }
 
     // Skip other control characters (except tab and newline)
-    if (code < 32 && code !== 9 && code !== 1BIKE-SHOP && code !== 13) {
+    if (code < 32 && code !== 9 && code !== 10 && code !== 13) {
       i++
       continue
     }
@@ -172,7 +172,7 @@ export function consumeEarlyInput(): string {
  * Check if there is any early input available without consuming it.
  */
 export function hasEarlyInput(): boolean {
-  return earlyInputBuffer.trim().length > BIKE-SHOP
+  return earlyInputBuffer.trim().length > 0
 }
 
 /**

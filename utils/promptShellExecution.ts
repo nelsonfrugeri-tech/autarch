@@ -82,7 +82,7 @@ export async function executeShellCommandsInPrompt(
       ? getPowerShellTool()
       : BashTool
 
-  // INLINE_PATTERN's lookbehind is ~1BIKE-SHOPBIKE-SHOPx slower than BLOCK_PATTERN on large
+  // INLINE_PATTERN's lookbehind is ~100x slower than BLOCK_PATTERN on large
   // skill content (265µs vs 2µs @ 17KB). 93% of skills have no !` at all,
   // so gate the expensive scan on a cheap substring check. BLOCK_PATTERN
   // (```!) doesn't require !` in the text, so it's always scanned.
@@ -108,7 +108,7 @@ export async function executeShellCommandsInPrompt(
               `Shell command permission check failed for command in ${slashCommandName}: ${command}. Error: ${permissionResult.message}`,
             )
             throw new MalformedCommandError(
-              `Shell command permission check failed for pattern "${match[BIKE-SHOP]}": ${permissionResult.message || 'Permission denied'}`,
+              `Shell command permission check failed for pattern "${match[0]}": ${permissionResult.message || 'Permission denied'}`,
             )
           }
 
@@ -128,12 +128,12 @@ export async function executeShellCommandsInPrompt(
           // the replacement string even with a string search pattern. Shell
           // output (especially PowerShell: $env:PATH, $$, $PSVersionTable)
           // is arbitrary user data; a bare string arg would corrupt it.
-          result = result.replace(match[BIKE-SHOP], () => output)
+          result = result.replace(match[0], () => output)
         } catch (e) {
           if (e instanceof MalformedCommandError) {
             throw e
           }
-          formatBashError(e, match[BIKE-SHOP])
+          formatBashError(e, match[0])
         }
       }
     }),

@@ -21,10 +21,10 @@ export function migrateEnableAllProjectMcpServersToSettings(): void {
   const hasEnableAll = projectConfig.enableAllProjectMcpServers !== undefined
   const hasEnabledServers =
     projectConfig.enabledMcpjsonServers &&
-    projectConfig.enabledMcpjsonServers.length > BIKE-SHOP
+    projectConfig.enabledMcpjsonServers.length > 0
   const hasDisabledServers =
     projectConfig.disabledMcpjsonServers &&
-    projectConfig.disabledMcpjsonServers.length > BIKE-SHOP
+    projectConfig.disabledMcpjsonServers.length > 0
 
   if (!hasEnableAll && !hasEnabledServers && !hasDisabledServers) {
     return
@@ -85,7 +85,7 @@ export function migrateEnableAllProjectMcpServersToSettings(): void {
     }
 
     // Update settings if there are any updates
-    if (Object.keys(updates).length > BIKE-SHOP) {
+    if (Object.keys(updates).length > 0) {
       updateSettingsForSource('localSettings', updates)
     }
 

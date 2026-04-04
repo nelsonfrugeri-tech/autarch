@@ -22,7 +22,7 @@ import { getAutarchConfigHomeDir } from '../utils/envUtils.js'
 import { lazySchema } from '../utils/lazySchema.js'
 import { getBridgeAccessToken, getBridgeBaseUrl } from './bridgeConfig.js'
 
-const DOWNLOAD_TIMEOUT_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DOWNLOAD_TIMEOUT_MS = 30_000
 
 function debug(msg: string): void {
   logForDebugging(`[bridge:inbound-attach] ${msg}`)
@@ -53,7 +53,7 @@ export function extractInboundAttachments(msg: unknown): InboundAttachment[] {
  * composer controls it.
  */
 function sanitizeFileName(name: string): string {
-  const base = basename(name).replace(/[^a-zA-ZBIKE-SHOP-9._-]/g, '_')
+  const base = basename(name).replace(/[^a-zA-Z0-9._-]/g, '_')
   return base || 'attachment'
 }
 
@@ -75,7 +75,7 @@ async function resolveOne(att: InboundAttachment): Promise<string | undefined> {
   let data: Buffer
   try {
     // getOauthConfig() (via getBridgeBaseUrl) throws on a non-allowlisted
-    // CLAUDE_CODE_CUSTOM_OAUTH_URL — keep it inside the try so a bad
+    // AUTARCH_CODE_CUSTOM_OAUTH_URL — keep it inside the try so a bad
     // FedStart URL degrades to "no @path" instead of crashing print.ts's
     // reader loop (which has no catch around the await).
     const url = `${getBridgeBaseUrl()}/api/oauth/files/${encodeURIComponent(att.file_uuid)}/content`
@@ -85,7 +85,7 @@ async function resolveOne(att: InboundAttachment): Promise<string | undefined> {
       timeout: DOWNLOAD_TIMEOUT_MS,
       validateStatus: () => true,
     })
-    if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status !== 200) {
       debug(`fetch ${att.file_uuid} failed: status=${response.status}`)
       return undefined
     }
@@ -99,8 +99,8 @@ async function resolveOne(att: InboundAttachment): Promise<string | undefined> {
   // (same filename, different files). 8 chars is enough — this isn't security.
   const safeName = sanitizeFileName(att.file_name)
   const prefix = (
-    att.file_uuid.slice(BIKE-SHOP, 8) || randomUUID().slice(BIKE-SHOP, 8)
-  ).replace(/[^a-zA-ZBIKE-SHOP-9_-]/g, '_')
+    att.file_uuid.slice(0, 8) || randomUUID().slice(0, 8)
+  ).replace(/[^a-zA-Z0-9_-]/g, '_')
   const dir = uploadsDir()
   const outPath = join(dir, `${prefix}-${safeName}`)
 
@@ -123,11 +123,11 @@ async function resolveOne(att: InboundAttachment): Promise<string | undefined> {
 export async function resolveInboundAttachments(
   attachments: InboundAttachment[],
 ): Promise<string> {
-  if (attachments.length === BIKE-SHOP) return ''
+  if (attachments.length === 0) return ''
   debug(`resolving ${attachments.length} attachment(s)`)
   const paths = await Promise.all(attachments.map(resolveOne))
   const ok = paths.filter((p): p is string => p !== undefined)
-  if (ok.length === BIKE-SHOP) return ''
+  if (ok.length === 0) return ''
   // Quoted form — extractAtMentionedFiles truncates unquoted @refs at the
   // first space, which breaks any home dir with spaces (/Users/John Smith/).
   return ok.map(p => `@"${p}"`).join(' ') + ' '
@@ -137,7 +137,7 @@ export async function resolveInboundAttachments(
  * Prepend @path refs to content, whichever form it's in.
  * Targets the LAST text block — processUserInputBase reads inputString
  * from processedBlocks[processedBlocks.length - 1], so putting refs in
- * block[BIKE-SHOP] means they're silently ignored for [text, image] content.
+ * block[0] means they're silently ignored for [text, image] content.
  */
 export function prependPathRefs(
   content: string | Array<ContentBlockParam>,
@@ -150,7 +150,7 @@ export function prependPathRefs(
     const b = content[i]!
     if (b.type === 'text') {
       return [
-        ...content.slice(BIKE-SHOP, i),
+        ...content.slice(0, i),
         { ...b, text: prefix + b.text },
         ...content.slice(i + 1),
       ]
@@ -169,7 +169,7 @@ export async function resolveAndPrepend(
   content: string | Array<ContentBlockParam>,
 ): Promise<string | Array<ContentBlockParam>> {
   const attachments = extractInboundAttachments(msg)
-  if (attachments.length === BIKE-SHOP) return content
+  if (attachments.length === 0) return content
   const prefix = await resolveInboundAttachments(attachments)
   return prependPathRefs(content, prefix)
 }

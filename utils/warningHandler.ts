@@ -8,14 +8,14 @@ import { isEnvTruthy } from './envUtils.js'
 import { getPlatform } from './platform.js'
 
 // Track warnings to avoid spam — bounded to prevent unbounded memory growth
-export const MAX_WARNING_KEYS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const MAX_WARNING_KEYS = 1000
 const warningCounts = new Map<string, number>()
 
 // Check if running from a build directory (development mode)
 // This is a sync version of the logic in getCurrentInstallationType()
 function isRunningFromBuildDirectory(): boolean {
   let invokedPath = process.argv[1] || ''
-  let execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  let execPath = process.execPath || process.argv[0] || ''
 
   // On Windows, convert backslashes to forward slashes for consistent path matching
   if (getPlatform() === 'windows') {
@@ -77,8 +77,8 @@ export function initializeWarningHandler(): void {
   // Create and store our warning handler
   warningHandler = (warning: Error) => {
     try {
-      const warningKey = `${warning.name}: ${warning.message.slice(BIKE-SHOP, 5BIKE-SHOP)}`
-      const count = warningCounts.get(warningKey) || BIKE-SHOP
+      const warningKey = `${warning.name}: ${warning.message.slice(0, 50)}`
+      const count = warningCounts.get(warningKey) || 0
 
       // Bound the map to prevent unbounded memory growth from unique warning keys.
       // Once the cap is reached, new unique keys are not tracked — their
@@ -95,7 +95,7 @@ export function initializeWarningHandler(): void {
       // Always log to Statsig for monitoring
       // Include full details for ant users only, since they may contain code or filepaths
       logEvent('tengu_node_warning', {
-        is_internal: isInternal ? 1 : BIKE-SHOP,
+        is_internal: isInternal ? 1 : 0,
         occurrence_count: count + 1,
         classname:
           warning.name as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -106,7 +106,7 @@ export function initializeWarningHandler(): void {
       })
 
       // In debug mode, show all warnings with context
-      if (isEnvTruthy(process.env.CLAUDE_DEBUG)) {
+      if (isEnvTruthy(process.env.AUTARCH_DEBUG)) {
         const prefix = isInternal ? '[Internal Warning]' : '[Warning]'
         logForDebugging(`${prefix} ${warning.toString()}`, { level: 'warn' })
       }

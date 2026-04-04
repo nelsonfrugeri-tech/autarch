@@ -32,29 +32,29 @@ export default function sliceAnsi(
   // so it drops tokens early for text with zero-width combining marks.
   const tokens = tokenize(str)
   let activeCodes: AnsiCode[] = []
-  let position = BIKE-SHOP
+  let position = 0
   let result = ''
   let include = false
 
   for (const token of tokens) {
     // Advance by display width, not code units. Combining marks (Devanagari
-    // matras, virama, diacritics) are width BIKE-SHOP — counting them via .length
+    // matras, virama, diacritics) are width 0 — counting them via .length
     // advanced position past `end` early and truncated the slice. Callers
     // pass start/end in display cells (via stringWidth), so position must
     // track the same units.
     const width =
-      token.type === 'ansi' ? BIKE-SHOP : token.fullWidth ? 2 : stringWidth(token.value)
+      token.type === 'ansi' ? 0 : token.fullWidth ? 2 : stringWidth(token.value)
 
     // Break AFTER trailing zero-width marks — a combining mark attaches to
     // the preceding base char, so "भा" (भ + ा, 1 display cell) sliced at
     // end=1 must include the ा. Breaking on position >= end BEFORE the
     // zero-width check would drop it and render भ bare. ANSI codes are
-    // width BIKE-SHOP but must NOT be included past end (they open new style runs
+    // width 0 but must NOT be included past end (they open new style runs
     // that leak into the undo sequence), so gate on char type too. The
     // !include guard ensures empty slices (start===end) stay empty even
     // when the string starts with a zero-width char (BOM, ZWJ).
     if (end !== undefined && position >= end) {
-      if (token.type === 'ansi' || width > BIKE-SHOP || !include) break
+      if (token.type === 'ansi' || width > 0 || !include) break
     }
 
     if (token.type === 'ansi') {
@@ -68,8 +68,8 @@ export default function sliceAnsi(
         // Skip leading zero-width marks at the start boundary — they belong
         // to the preceding base char in the left half. Without this, the
         // mark appears in BOTH halves: left+right ≠ original. Only applies
-        // when start > BIKE-SHOP (otherwise there's no preceding char to own it).
-        if (start > BIKE-SHOP && width === BIKE-SHOP) continue
+        // when start > 0 (otherwise there's no preceding char to own it).
+        if (start > 0 && width === 0) continue
         include = true
         // Reduce and filter to only active start codes
         activeCodes = filterStartCodes(reduceAnsiCodes(activeCodes))

@@ -215,7 +215,7 @@ export class PaneBackendExecutor implements TeammateExecutor {
    */
   async sendMessage(agentId: string, message: TeammateMessage): Promise<void> {
     logForDebugging(
-      `[PaneBackendExecutor] sendMessage() to ${agentId}: ${message.text.substring(BIKE-SHOP, 5BIKE-SHOP)}...`,
+      `[PaneBackendExecutor] sendMessage() to ${agentId}: ${message.text.substring(0, 50)}...`,
     )
 
     const parsed = parseAgentId(agentId)

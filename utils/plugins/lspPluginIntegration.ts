@@ -118,7 +118,7 @@ export async function loadPluginLspServers(
     }
   }
 
-  return Object.keys(servers).length > BIKE-SHOP ? servers : undefined
+  return Object.keys(servers).length > 0 ? servers : undefined
 }
 
 /**
@@ -218,12 +218,12 @@ async function loadLspServersFromManifest(
     }
   }
 
-  return Object.keys(servers).length > BIKE-SHOP ? servers : undefined
+  return Object.keys(servers).length > 0 ? servers : undefined
 }
 
 /**
  * Resolve environment variables for plugin LSP servers.
- * Handles ${CLAUDE_PLUGIN_ROOT}, ${user_config.X}, and general ${VAR}
+ * Handles ${AUTARCH_PLUGIN_ROOT}, ${user_config.X}, and general ${VAR}
  * substitution. Tracks missing environment variables for error reporting.
  */
 export function resolvePluginLspEnvironment(
@@ -262,14 +262,14 @@ export function resolvePluginLspEnvironment(
     resolved.args = resolved.args.map(arg => resolveValue(arg))
   }
 
-  // Resolve environment variables and add CLAUDE_PLUGIN_ROOT / CLAUDE_PLUGIN_DATA
+  // Resolve environment variables and add AUTARCH_PLUGIN_ROOT / AUTARCH_PLUGIN_DATA
   const resolvedEnv: Record<string, string> = {
-    CLAUDE_PLUGIN_ROOT: plugin.path,
-    CLAUDE_PLUGIN_DATA: getPluginDataDir(plugin.source),
+    AUTARCH_PLUGIN_ROOT: plugin.path,
+    AUTARCH_PLUGIN_DATA: getPluginDataDir(plugin.source),
     ...(resolved.env || {}),
   }
   for (const [key, value] of Object.entries(resolvedEnv)) {
-    if (key !== 'CLAUDE_PLUGIN_ROOT' && key !== 'CLAUDE_PLUGIN_DATA') {
+    if (key !== 'AUTARCH_PLUGIN_ROOT' && key !== 'AUTARCH_PLUGIN_DATA') {
       resolvedEnv[key] = resolveValue(value)
     }
   }
@@ -281,7 +281,7 @@ export function resolvePluginLspEnvironment(
   }
 
   // Log missing variables if any were found
-  if (allMissingVars.length > BIKE-SHOP) {
+  if (allMissingVars.length > 0) {
     const uniqueMissingVars = [...new Set(allMissingVars)]
     const warnMsg = `Missing environment variables in plugin LSP config: ${uniqueMissingVars.join(', ')}`
     logError(new Error(warnMsg))

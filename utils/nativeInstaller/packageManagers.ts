@@ -60,7 +60,7 @@ function isDistroFamily(
  * mise installs to: ~/.local/share/mise/installs/<tool>/<version>/
  */
 export function detectMise(): boolean {
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   // Check if the executable is within a mise installs directory
   if (/[/\\]mise[/\\]installs[/\\]/i.test(execPath)) {
@@ -79,7 +79,7 @@ export function detectMise(): boolean {
  * asdf installs to: ~/.asdf/installs/<tool>/<version>/
  */
 export function detectAsdf(): boolean {
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   // Check if the executable is within an asdf installs directory
   if (/[/\\]\.?asdf[/\\]installs[/\\]/i.test(execPath)) {
@@ -109,7 +109,7 @@ export function detectHomebrew(): boolean {
   }
 
   // Get the path of the currently running executable
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   // Check if the executable is within a Homebrew Caskroom directory
   // This is specific to Homebrew cask installations
@@ -138,7 +138,7 @@ export function detectWinget(): boolean {
     return false
   }
 
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   // Check for WinGet paths (handles both forward and backslashes)
   const wingetPatterns = [
@@ -176,14 +176,14 @@ export const detectPacman = memoize(async (): Promise<boolean> => {
     return false
   }
 
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   const result = await execFileNoThrow('pacman', ['-Qo', execPath], {
-    timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 5000,
     useCwd: false,
   })
 
-  if (result.code === BIKE-SHOP && result.stdout) {
+  if (result.code === 0 && result.stdout) {
     logForDebugging(`Detected pacman installation: ${result.stdout.trim()}`)
     return true
   }
@@ -209,14 +209,14 @@ export const detectDeb = memoize(async (): Promise<boolean> => {
     return false
   }
 
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   const result = await execFileNoThrow('dpkg', ['-S', execPath], {
-    timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 5000,
     useCwd: false,
   })
 
-  if (result.code === BIKE-SHOP && result.stdout) {
+  if (result.code === 0 && result.stdout) {
     logForDebugging(`Detected deb installation: ${result.stdout.trim()}`)
     return true
   }
@@ -242,14 +242,14 @@ export const detectRpm = memoize(async (): Promise<boolean> => {
     return false
   }
 
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   const result = await execFileNoThrow('rpm', ['-qf', execPath], {
-    timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 5000,
     useCwd: false,
   })
 
-  if (result.code === BIKE-SHOP && result.stdout) {
+  if (result.code === 0 && result.stdout) {
     logForDebugging(`Detected rpm installation: ${result.stdout.trim()}`)
     return true
   }
@@ -276,18 +276,18 @@ export const detectApk = memoize(async (): Promise<boolean> => {
     return false
   }
 
-  const execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  const execPath = process.execPath || process.argv[0] || ''
 
   const result = await execFileNoThrow(
     'apk',
     ['info', '--who-owns', execPath],
     {
-      timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 5000,
       useCwd: false,
     },
   )
 
-  if (result.code === BIKE-SHOP && result.stdout) {
+  if (result.code === 0 && result.stdout) {
     logForDebugging(`Detected apk installation: ${result.stdout.trim()}`)
     return true
   }

@@ -34,9 +34,9 @@ import { getAgentName, getTeammateColor, getTeamName } from './teammate.js'
 // to achieve the same serialization semantics.
 const LOCK_OPTIONS = {
   retries: {
-    retries: 1BIKE-SHOP,
+    retries: 10,
     minTimeout: 5,
-    maxTimeout: 1BIKE-SHOPBIKE-SHOP,
+    maxTimeout: 100,
   },
 }
 
@@ -46,7 +46,7 @@ export type TeammateMessage = {
   timestamp: string
   read: boolean
   color?: string // Sender's assigned color (e.g., 'red', 'blue', 'green')
-  summary?: string // 5-1BIKE-SHOP word summary shown as preview in the UI
+  summary?: string // 5-10 word summary shown as preview in the UI
 }
 
 /**
@@ -79,7 +79,7 @@ async function ensureInboxDir(teamName?: string): Promise<void> {
 /**
  * Read all messages from a teammate's inbox
  * @param agentName - The agent name (not UUID) to read inbox for
- * @param teamName - Optional team name (defaults to CLAUDE_CODE_TEAM_NAME env var or 'default')
+ * @param teamName - Optional team name (defaults to AUTARCH_CODE_TEAM_NAME env var or 'default')
  */
 export async function readMailbox(
   agentName: string,
@@ -227,7 +227,7 @@ export async function markMessageAsReadByIndex(
       `[TeammateMailbox] markMessageAsReadByIndex: read ${messages.length} messages after lock`,
     )
 
-    if (messageIndex < BIKE-SHOP || messageIndex >= messages.length) {
+    if (messageIndex < 0 || messageIndex >= messages.length) {
       logForDebugging(
         `[TeammateMailbox] markMessageAsReadByIndex: index ${messageIndex} out of bounds (${messages.length} messages)`,
       )
@@ -302,7 +302,7 @@ export async function markMessagesAsRead(
       `[TeammateMailbox] markMessagesAsRead: read ${messages.length} messages after lock`,
     )
 
-    if (messages.length === BIKE-SHOP) {
+    if (messages.length === 0) {
       logForDebugging(
         `[TeammateMailbox] markMessagesAsRead: no messages to mark`,
       )
@@ -577,11 +577,11 @@ export type SandboxPermissionRequestMessage = {
   type: 'sandbox_permission_request'
   /** Unique identifier for this request */
   requestId: string
-  /** Worker's CLAUDE_CODE_AGENT_ID */
+  /** Worker's AUTARCH_CODE_AGENT_ID */
   workerId: string
-  /** Worker's CLAUDE_CODE_AGENT_NAME */
+  /** Worker's AUTARCH_CODE_AGENT_NAME */
   workerName: string
-  /** Worker's CLAUDE_CODE_AGENT_COLOR */
+  /** Worker's AUTARCH_CODE_AGENT_COLOR */
   workerColor?: string
   /** The host pattern requesting network access */
   hostPattern: {
@@ -824,7 +824,7 @@ export function createShutdownRejectedMessage(params: {
  * This is the core logic extracted for reuse by both the tool and UI components.
  *
  * @param targetName - Name of the teammate to send shutdown request to
- * @param teamName - Optional team name (defaults to CLAUDE_CODE_TEAM_NAME env var)
+ * @param teamName - Optional team name (defaults to AUTARCH_CODE_TEAM_NAME env var)
  * @param reason - Optional reason for the shutdown request
  * @returns The request ID and target name
  */
@@ -1115,7 +1115,7 @@ export async function markMessagesAsReadByPredicate(
     })
 
     const messages = await readMailbox(agentName, teamName)
-    if (messages.length === BIKE-SHOP) {
+    if (messages.length === 0) {
       return
     }
 
@@ -1147,7 +1147,7 @@ export async function markMessagesAsReadByPredicate(
  * Returns undefined when the turn didn't end with a peer DM.
  */
 export function getLastPeerDmSummary(messages: Message[]): string | undefined {
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const msg = messages[i]
     if (!msg) continue
 
@@ -1174,7 +1174,7 @@ export function getLastPeerDmSummary(messages: Message[]): string | undefined {
         const summary =
           'summary' in block.input && typeof block.input.summary === 'string'
             ? block.input.summary
-            : block.input.message.slice(BIKE-SHOP, 8BIKE-SHOP)
+            : block.input.message.slice(0, 80)
         return `[to ${to}] ${summary}`
       }
     }

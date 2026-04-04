@@ -148,9 +148,9 @@ function transformPluginSkillFiles(
 
   for (const [dir, dirFiles] of filesByDir) {
     const skillFiles = dirFiles.filter(f => isSkillFile(f.filePath))
-    if (skillFiles.length > BIKE-SHOP) {
+    if (skillFiles.length > 0) {
       // Use the first skill file if multiple exist
-      const skillFile = skillFiles[BIKE-SHOP]!
+      const skillFile = skillFiles[0]!
       if (skillFiles.length > 1) {
         logForDebugging(
           `Multiple skill files found in ${dir}, using ${basename(skillFile.filePath)}`,
@@ -238,7 +238,7 @@ function createPluginCommand(
         isSkill ? 'Plugin skill' : 'Plugin command',
       )
 
-    // Substitute ${CLAUDE_PLUGIN_ROOT} in allowed-tools before parsing
+    // Substitute ${AUTARCH_PLUGIN_ROOT} in allowed-tools before parsing
     const rawAllowedTools = frontmatter['allowed-tools']
     const substitutedAllowedTools =
       typeof rawAllowedTools === 'string'
@@ -304,7 +304,7 @@ function createPluginCommand(
       hasUserSpecifiedDescription: validatedDescription !== null,
       allowedTools,
       argumentHint,
-      argNames: argumentNames.length > BIKE-SHOP ? argumentNames : undefined,
+      argNames: argumentNames.length > 0 ? argumentNames : undefined,
       whenToUse,
       version,
       model,
@@ -336,7 +336,7 @@ function createPluginCommand(
           argumentNames,
         )
 
-        // Replace ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PLUGIN_DATA} with their paths
+        // Replace ${AUTARCH_PLUGIN_ROOT} and ${AUTARCH_PLUGIN_DATA} with their paths
         finalContent = substitutePluginVariables(finalContent, {
           path: pluginPath,
           source: sourceName,
@@ -353,10 +353,10 @@ function createPluginCommand(
           )
         }
 
-        // Replace ${CLAUDE_SKILL_DIR} with this specific skill's directory.
-        // Distinct from ${CLAUDE_PLUGIN_ROOT}: a plugin can contain multiple
-        // skills, so CLAUDE_PLUGIN_ROOT points to the plugin root while
-        // CLAUDE_SKILL_DIR points to the individual skill's subdirectory.
+        // Replace ${AUTARCH_SKILL_DIR} with this specific skill's directory.
+        // Distinct from ${AUTARCH_PLUGIN_ROOT}: a plugin can contain multiple
+        // skills, so AUTARCH_PLUGIN_ROOT points to the plugin root while
+        // AUTARCH_SKILL_DIR points to the individual skill's subdirectory.
         if (config.isSkillMode) {
           const rawSkillDir = dirname(file.filePath)
           const skillDir =
@@ -364,14 +364,14 @@ function createPluginCommand(
               ? rawSkillDir.replace(/\\/g, '/')
               : rawSkillDir
           finalContent = finalContent.replace(
-            /\$\{CLAUDE_SKILL_DIR\}/g,
+            /\$\{AUTARCH_SKILL_DIR\}/g,
             skillDir,
           )
         }
 
-        // Replace ${CLAUDE_SESSION_ID} with the current session ID
+        // Replace ${AUTARCH_SESSION_ID} with the current session ID
         finalContent = finalContent.replace(
-          /\$\{CLAUDE_SESSION_ID\}/g,
+          /\$\{AUTARCH_SESSION_ID\}/g,
           getSessionId(),
         )
 
@@ -415,14 +415,14 @@ export const getPluginCommands = memoize(async (): Promise<Command[]> => {
   // --bare: skip marketplace plugin auto-load. Explicit --plugin-dir still
   // works — getInlinePlugins() is set by main.tsx from --plugin-dir.
   // loadAllPluginsCacheOnly already short-circuits to inline-only when
-  // inlinePlugins.length > BIKE-SHOP.
-  if (isBareMode() && getInlinePlugins().length === BIKE-SHOP) {
+  // inlinePlugins.length > 0.
+  if (isBareMode() && getInlinePlugins().length === 0) {
     return []
   }
   // Only load commands from enabled plugins
   const { enabled, errors } = await loadAllPluginsCacheOnly()
 
-  if (errors.length > BIKE-SHOP) {
+  if (errors.length > 0) {
     logForDebugging(
       `Plugin loading errors: ${errors.map(e => getPluginErrorMessage(e)).join(', ')}`,
     )
@@ -449,7 +449,7 @@ export const getPluginCommands = memoize(async (): Promise<Command[]> => {
           )
           pluginCommands.push(...commands)
 
-          if (commands.length > BIKE-SHOP) {
+          if (commands.length > 0) {
             logForDebugging(
               `Loaded ${commands.length} commands from plugin ${plugin.name} default directory`,
             )
@@ -490,7 +490,7 @@ export const getPluginCommands = memoize(async (): Promise<Command[]> => {
                   loadedPaths,
                 )
 
-                if (commands.length > BIKE-SHOP) {
+                if (commands.length > 0) {
                   logForDebugging(
                     `Loaded ${commands.length} commands from plugin ${plugin.name} custom path: ${commandPath}`,
                   )
@@ -840,13 +840,13 @@ async function loadSkillsFromDirectory(
 export const getPluginSkills = memoize(async (): Promise<Command[]> => {
   // --bare: same gate as getPluginCommands above — honor explicit
   // --plugin-dir, skip marketplace auto-load.
-  if (isBareMode() && getInlinePlugins().length === BIKE-SHOP) {
+  if (isBareMode() && getInlinePlugins().length === 0) {
     return []
   }
   // Only load skills from enabled plugins
   const { enabled, errors } = await loadAllPluginsCacheOnly()
 
-  if (errors.length > BIKE-SHOP) {
+  if (errors.length > 0) {
     logForDebugging(
       `Plugin loading errors: ${errors.map(e => getPluginErrorMessage(e)).join(', ')}`,
     )
@@ -864,7 +864,7 @@ export const getPluginSkills = memoize(async (): Promise<Command[]> => {
       const pluginSkills: Command[] = []
 
       logForDebugging(
-        `Checking plugin ${plugin.name}: skillsPath=${plugin.skillsPath ? 'exists' : 'none'}, skillsPaths=${plugin.skillsPaths ? plugin.skillsPaths.length : BIKE-SHOP} paths`,
+        `Checking plugin ${plugin.name}: skillsPath=${plugin.skillsPath ? 'exists' : 'none'}, skillsPaths=${plugin.skillsPaths ? plugin.skillsPaths.length : 0} paths`,
       )
       // Load skills from default skills directory
       if (plugin.skillsPath) {

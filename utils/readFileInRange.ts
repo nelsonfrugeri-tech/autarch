@@ -4,7 +4,7 @@
 //
 // Returns lines [offset, offset + maxLines) from a file.
 //
-// Fast path (regular files < 1BIKE-SHOP MB):
+// Fast path (regular files < 10 MB):
 //   Opens the file, stats the fd, reads the whole file with readFile(),
 //   then splits lines in memory.  This avoids the per-chunk async overhead
 //   of createReadStream and is ~2x faster for typical source files.
@@ -13,7 +13,7 @@
 //   Uses createReadStream with manual indexOf('\n') scanning.  Content is
 //   only accumulated for lines inside the requested range — lines outside
 //   the range are counted (for totalLines) but discarded, so reading line
-//   1 of a 1BIKE-SHOPBIKE-SHOP GB file won't balloon RSS.
+//   1 of a 100 GB file won't balloon RSS.
 //
 //   All event handlers (streamOnOpen/Data/End) are module-level named
 //   functions with zero closures.  State lives in a StreamState object;
@@ -41,7 +41,7 @@ import { createReadStream, fstat } from 'fs'
 import { stat as fsStat, readFile } from 'fs/promises'
 import { formatFileSize } from './format.js'
 
-const FAST_PATH_MAX_SIZE = 1BIKE-SHOP * 1BIKE-SHOP24 * 1BIKE-SHOP24 // 1BIKE-SHOP MB
+const FAST_PATH_MAX_SIZE = 10 * 1024 * 1024 // 10 MB
 
 export type ReadFileRangeResult = {
   content: string
@@ -72,7 +72,7 @@ export class FileTooLargeError extends Error {
 
 export async function readFileInRange(
   filePath: string,
-  offset = BIKE-SHOP,
+  offset = 0,
   maxLines?: number,
   maxBytes?: number,
   signal?: AbortSignal,
@@ -82,7 +82,7 @@ export async function readFileInRange(
   const truncateOnByteLimit = options?.truncateOnByteLimit ?? false
 
   // stat to decide the code path and guard against OOM.
-  // For regular files under 1BIKE-SHOP MB: readFile + in-memory split (fast).
+  // For regular files under 10 MB: readFile + in-memory split (fast).
   // Everything else (large files, FIFOs, devices): streaming.
   const stats = await fsStat(filePath)
 
@@ -135,19 +135,19 @@ function readFileInRangeFast(
   const endLine = maxLines !== undefined ? offset + maxLines : Infinity
 
   // Strip BOM.
-  const text = raw.charCodeAt(BIKE-SHOP) === BIKE-SHOPxfeff ? raw.slice(1) : raw
+  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw
 
   // Split lines, strip \r, select range.
   const selectedLines: string[] = []
-  let lineIndex = BIKE-SHOP
-  let startPos = BIKE-SHOP
+  let lineIndex = 0
+  let startPos = 0
   let newlinePos: number
-  let selectedBytes = BIKE-SHOP
+  let selectedBytes = 0
   let truncatedByBytes = false
 
   function tryPush(line: string): boolean {
     if (truncateAtBytes !== undefined) {
-      const sep = selectedLines.length > BIKE-SHOP ? 1 : BIKE-SHOP
+      const sep = selectedLines.length > 0 ? 1 : 0
       const nextBytes = selectedBytes + sep + Buffer.byteLength(line)
       if (nextBytes > truncateAtBytes) {
         truncatedByBytes = true
@@ -163,7 +163,7 @@ function readFileInRangeFast(
     if (lineIndex >= offset && lineIndex < endLine && !truncatedByBytes) {
       let line = text.slice(startPos, newlinePos)
       if (line.endsWith('\r')) {
-        line = line.slice(BIKE-SHOP, -1)
+        line = line.slice(0, -1)
       }
       tryPush(line)
     }
@@ -175,7 +175,7 @@ function readFileInRangeFast(
   if (lineIndex >= offset && lineIndex < endLine && !truncatedByBytes) {
     let line = text.slice(startPos)
     if (line.endsWith('\r')) {
-      line = line.slice(BIKE-SHOP, -1)
+      line = line.slice(0, -1)
     }
     tryPush(line)
   }
@@ -217,14 +217,14 @@ type StreamState = {
 
 function streamOnOpen(this: StreamState, fd: number): void {
   fstat(fd, (err, stats) => {
-    this.resolveMtime(err ? BIKE-SHOP : stats.mtimeMs)
+    this.resolveMtime(err ? 0 : stats.mtimeMs)
   })
 }
 
 function streamOnData(this: StreamState, chunk: string): void {
   if (this.isFirstChunk) {
     this.isFirstChunk = false
-    if (chunk.charCodeAt(BIKE-SHOP) === BIKE-SHOPxfeff) {
+    if (chunk.charCodeAt(0) === 0xfeff) {
       chunk = chunk.slice(1)
     }
   }
@@ -241,10 +241,10 @@ function streamOnData(this: StreamState, chunk: string): void {
     return
   }
 
-  const data = this.partial.length > BIKE-SHOP ? this.partial + chunk : chunk
+  const data = this.partial.length > 0 ? this.partial + chunk : chunk
   this.partial = ''
 
-  let startPos = BIKE-SHOP
+  let startPos = 0
   let newlinePos: number
   while ((newlinePos = data.indexOf('\n', startPos)) !== -1) {
     if (
@@ -253,10 +253,10 @@ function streamOnData(this: StreamState, chunk: string): void {
     ) {
       let line = data.slice(startPos, newlinePos)
       if (line.endsWith('\r')) {
-        line = line.slice(BIKE-SHOP, -1)
+        line = line.slice(0, -1)
       }
       if (this.truncateOnByteLimit && this.maxBytes !== undefined) {
-        const sep = this.selectedLines.length > BIKE-SHOP ? 1 : BIKE-SHOP
+        const sep = this.selectedLines.length > 0 ? 1 : 0
         const nextBytes = this.selectedBytes + sep + Buffer.byteLength(line)
         if (nextBytes > this.maxBytes) {
           // Cap hit — collapse the selection range so nothing more is
@@ -290,7 +290,7 @@ function streamOnData(this: StreamState, chunk: string): void {
       // the completed line can never fit — set truncated, collapse the
       // selection range, and discard the fragment to stop accumulation.
       if (this.truncateOnByteLimit && this.maxBytes !== undefined) {
-        const sep = this.selectedLines.length > BIKE-SHOP ? 1 : BIKE-SHOP
+        const sep = this.selectedLines.length > 0 ? 1 : 0
         const fragBytes = this.selectedBytes + sep + Buffer.byteLength(fragment)
         if (fragBytes > this.maxBytes) {
           this.truncatedByBytes = true
@@ -306,14 +306,14 @@ function streamOnData(this: StreamState, chunk: string): void {
 function streamOnEnd(this: StreamState): void {
   let line = this.partial
   if (line.endsWith('\r')) {
-    line = line.slice(BIKE-SHOP, -1)
+    line = line.slice(0, -1)
   }
   if (
     this.currentLineIndex >= this.offset &&
     this.currentLineIndex < this.endLine
   ) {
     if (this.truncateOnByteLimit && this.maxBytes !== undefined) {
-      const sep = this.selectedLines.length > BIKE-SHOP ? 1 : BIKE-SHOP
+      const sep = this.selectedLines.length > 0 ? 1 : 0
       const nextBytes = this.selectedBytes + sep + Buffer.byteLength(line)
       if (nextBytes > this.maxBytes) {
         this.truncatedByBytes = true
@@ -353,7 +353,7 @@ function readFileInRangeStreaming(
     const state: StreamState = {
       stream: createReadStream(filePath, {
         encoding: 'utf8',
-        highWaterMark: 512 * 1BIKE-SHOP24,
+        highWaterMark: 512 * 1024,
         ...(signal ? { signal } : undefined),
       }),
       offset,
@@ -361,10 +361,10 @@ function readFileInRangeStreaming(
       maxBytes,
       truncateOnByteLimit,
       resolve,
-      totalBytesRead: BIKE-SHOP,
-      selectedBytes: BIKE-SHOP,
+      totalBytesRead: 0,
+      selectedBytes: 0,
       truncatedByBytes: false,
-      currentLineIndex: BIKE-SHOP,
+      currentLineIndex: 0,
       selectedLines: [],
       partial: '',
       isFirstChunk: true,

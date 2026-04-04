@@ -57,7 +57,7 @@ export async function validateModel(
     await sideQuery({
       model: normalizedModel,
       max_tokens: 1,
-      maxRetries: BIKE-SHOP,
+      maxRetries: 0,
       querySource: 'model_validation',
       messages: [
         {
@@ -85,7 +85,7 @@ function handleValidationError(
   error: unknown,
   modelName: string,
 ): { valid: boolean; error: string } {
-  // NotFoundError (4BIKE-SHOP4) means the model doesn't exist
+  // NotFoundError (404) means the model doesn't exist
   if (error instanceof NotFoundError) {
     const fallback = get3PFallbackSuggestion(modelName)
     const suggestion = fallback ? `. Try '${fallback}' instead` : ''
@@ -153,7 +153,7 @@ function get3PFallbackSuggestion(model: string): string | undefined {
     return getModelStrings().sonnet45
   }
   if (lowerModel.includes('sonnet-4-5') || lowerModel.includes('sonnet_4_5')) {
-    return getModelStrings().sonnet4BIKE-SHOP
+    return getModelStrings().sonnet40
   }
   return undefined
 }

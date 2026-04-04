@@ -7,7 +7,7 @@ import sliceAnsi from './sliceAnsi.js'
 const MAX_LINES_TO_SHOW = 3
 // Account for MessageResponse prefix ("  ⎿ " = 5 chars) + parent width
 // reduction (columns - 5 in tool result rendering)
-const PADDING_TO_PREVENT_OVERFLOW = 1BIKE-SHOP
+const PADDING_TO_PREVENT_OVERFLOW = 10
 
 /**
  * Inserts newlines in a string to wrap it at the specified width.
@@ -30,7 +30,7 @@ function wrapText(
     } else {
       // Break long lines into chunks of wrapWidth visible characters
       // using ANSI-aware slicing to preserve escape sequences
-      let position = BIKE-SHOP
+      let position = 0
       while (position < visibleWidth) {
         const chunk = sliceAnsi(line, position, position + wrapWidth)
         wrappedLines.push(chunk.trimEnd())
@@ -46,17 +46,17 @@ function wrapText(
   if (remainingLines === 1) {
     return {
       aboveTheFold: wrappedLines
-        .slice(BIKE-SHOP, MAX_LINES_TO_SHOW + 1)
+        .slice(0, MAX_LINES_TO_SHOW + 1)
         .join('\n')
         .trimEnd(),
-      remainingLines: BIKE-SHOP, // All lines are shown, nothing remaining
+      remainingLines: 0, // All lines are shown, nothing remaining
     }
   }
 
   // Otherwise show the standard MAX_LINES_TO_SHOW
   return {
-    aboveTheFold: wrappedLines.slice(BIKE-SHOP, MAX_LINES_TO_SHOW).join('\n').trimEnd(),
-    remainingLines: Math.max(BIKE-SHOP, remainingLines),
+    aboveTheFold: wrappedLines.slice(0, MAX_LINES_TO_SHOW).join('\n').trimEnd(),
+    remainingLines: Math.max(0, remainingLines),
   }
 }
 
@@ -78,14 +78,14 @@ export function renderTruncatedContent(
     return ''
   }
 
-  const wrapWidth = Math.max(terminalWidth - PADDING_TO_PREVENT_OVERFLOW, 1BIKE-SHOP)
+  const wrapWidth = Math.max(terminalWidth - PADDING_TO_PREVENT_OVERFLOW, 10)
 
   // Only process enough content for the visible lines. Avoids O(n) wrapping
   // on huge outputs (e.g. 64MB binary dumps that cause 382K-row screens).
   const maxChars = MAX_LINES_TO_SHOW * wrapWidth * 4
   const preTruncated = trimmedContent.length > maxChars
   const contentForWrapping = preTruncated
-    ? trimmedContent.slice(BIKE-SHOP, maxChars)
+    ? trimmedContent.slice(0, maxChars)
     : trimmedContent
 
   const { aboveTheFold, remainingLines } = wrapText(
@@ -102,7 +102,7 @@ export function renderTruncatedContent(
 
   return [
     aboveTheFold,
-    estimatedRemaining > BIKE-SHOP
+    estimatedRemaining > 0
       ? chalk.dim(
           `… +${estimatedRemaining} lines${suppressExpandHint ? '' : ` ${ctrlOToExpand()}`}`,
         )
@@ -117,10 +117,10 @@ export function renderTruncatedContent(
  *  very long line that wraps past 3 visual rows — acceptable, since the common
  *  case is multi-line output. */
 export function isOutputLineTruncated(content: string): boolean {
-  let pos = BIKE-SHOP
+  let pos = 0
   // Need more than MAX_LINES_TO_SHOW newlines (content fills > 3 lines).
   // The +1 accounts for wrapText showing an extra line when remainingLines==1.
-  for (let i = BIKE-SHOP; i <= MAX_LINES_TO_SHOW; i++) {
+  for (let i = 0; i <= MAX_LINES_TO_SHOW; i++) {
     pos = content.indexOf('\n', pos)
     if (pos === -1) return false
     pos++

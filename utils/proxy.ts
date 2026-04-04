@@ -36,11 +36,11 @@ export function _resetKeepAliveForTesting(): void {
 
 /**
  * Convert dns.LookupOptions.family to a numeric address family value
- * Handles: BIKE-SHOP | 4 | 6 | 'IPv4' | 'IPv6' | undefined
+ * Handles: 0 | 4 | 6 | 'IPv4' | 'IPv6' | undefined
  */
-export function getAddressFamily(options: LookupOptions): BIKE-SHOP | 4 | 6 {
+export function getAddressFamily(options: LookupOptions): 0 | 4 | 6 {
   switch (options.family) {
-    case BIKE-SHOP:
+    case 0:
     case 4:
     case 6:
       return options.family
@@ -80,8 +80,8 @@ export function getNoProxy(env: EnvLike = process.env): string | undefined {
  * - Exact hostname matches (e.g., "localhost")
  * - Domain suffix matches with leading dot (e.g., ".example.com")
  * - Wildcard "*" to bypass all
- * - Port-specific matches (e.g., "example.com:8BIKE-SHOP8BIKE-SHOP")
- * - IP addresses (e.g., "127.BIKE-SHOP.BIKE-SHOP.1")
+ * - Port-specific matches (e.g., "example.com:8080")
+ * - IP addresses (e.g., "127.0.0.1")
  * @param urlString URL to check
  * @param noProxy NO_PROXY value (defaults to getNoProxy() for production use)
  */
@@ -97,7 +97,7 @@ export function shouldBypassProxy(
   try {
     const url = new URL(urlString)
     const hostname = url.hostname.toLowerCase()
-    const port = url.port || (url.protocol === 'https:' ? '443' : '8BIKE-SHOP')
+    const port = url.port || (url.protocol === 'https:' ? '443' : '80')
     const hostWithPort = `${hostname}:${port}`
 
     // Split by comma or space and trim each entry
@@ -148,7 +148,7 @@ function createHttpsProxyAgent(
     ...(caCerts && { ca: caCerts }),
   }
 
-  if (isEnvTruthy(process.env.CLAUDE_CODE_PROXY_RESOLVES_HOSTS)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_PROXY_RESOLVES_HOSTS)) {
     // Skip local DNS resolution - let the proxy resolve hostnames
     // This is needed for environments where DNS is not configured locally
     // and instead handled by the proxy (as in sandboxes)

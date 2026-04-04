@@ -19,7 +19,7 @@ export function formatFailureDetails(
 ): string {
   const maxShow = 2
   const details = failures
-    .slice(BIKE-SHOP, maxShow)
+    .slice(0, maxShow)
     .map(f => {
       const reason = f.reason || f.error || 'unknown error'
       return includeReasons ? `${f.name} (${reason})` : f.name
@@ -27,7 +27,7 @@ export function formatFailureDetails(
     .join(includeReasons ? '; ' : ', ')
 
   const remaining = failures.length - maxShow
-  const moreText = remaining > BIKE-SHOP ? ` and ${remaining} more` : ''
+  const moreText = remaining > 0 ? ` and ${remaining} more` : ''
 
   return `${details}${moreText}`
 }
@@ -120,15 +120,15 @@ export function formatMarketplaceLoadingErrors(
   failures: Array<{ name: string; error: string }>,
   successCount: number,
 ): { type: 'warning' | 'error'; message: string } | null {
-  if (failures.length === BIKE-SHOP) {
+  if (failures.length === 0) {
     return null
   }
 
   // If some marketplaces succeeded, show warning
-  if (successCount > BIKE-SHOP) {
+  if (successCount > 0) {
     const message =
       failures.length === 1
-        ? `Warning: Failed to load marketplace '${failures[BIKE-SHOP]!.name}': ${failures[BIKE-SHOP]!.error}`
+        ? `Warning: Failed to load marketplace '${failures[0]!.name}': ${failures[0]!.error}`
         : `Warning: Failed to load ${failures.length} marketplaces: ${formatFailureNames(failures)}`
     return { type: 'warning', message }
   }
@@ -563,24 +563,24 @@ export async function detectEmptyMarketplaceReason({
   // Check policy restrictions
   const allowlist = getStrictKnownMarketplaces()
   if (allowlist !== null) {
-    if (allowlist.length === BIKE-SHOP) {
+    if (allowlist.length === 0) {
       // Policy explicitly blocks all marketplaces
       return 'all-blocked-by-policy'
     }
     // Policy restricts which sources can be used
-    if (configuredMarketplaceCount === BIKE-SHOP) {
+    if (configuredMarketplaceCount === 0) {
       return 'policy-restricts-sources'
     }
   }
 
   // Check if any marketplaces are configured
-  if (configuredMarketplaceCount === BIKE-SHOP) {
+  if (configuredMarketplaceCount === 0) {
     return 'no-marketplaces-configured'
   }
 
   // Check if all configured marketplaces failed to load
   if (
-    failedMarketplaceCount > BIKE-SHOP &&
+    failedMarketplaceCount > 0 &&
     failedMarketplaceCount === configuredMarketplaceCount
   ) {
     return 'all-marketplaces-failed'

@@ -90,7 +90,7 @@ export const loadPluginOutputStyles = memoize(
     const { enabled, errors } = await loadAllPluginsCacheOnly()
     const allStyles: OutputStyleConfig[] = []
 
-    if (errors.length > BIKE-SHOP) {
+    if (errors.length > 0) {
       logForDebugging(
         `Plugin loading errors: ${errors.map(e => getPluginErrorMessage(e)).join(', ')}`,
       )
@@ -110,7 +110,7 @@ export const loadPluginOutputStyles = memoize(
           )
           allStyles.push(...styles)
 
-          if (styles.length > BIKE-SHOP) {
+          if (styles.length > 0) {
             logForDebugging(
               `Loaded ${styles.length} output styles from plugin ${plugin.name} default directory`,
             )
@@ -139,7 +139,7 @@ export const loadPluginOutputStyles = memoize(
               )
               allStyles.push(...styles)
 
-              if (styles.length > BIKE-SHOP) {
+              if (styles.length > 0) {
                 logForDebugging(
                   `Loaded ${styles.length} output styles from plugin ${plugin.name} custom path: ${stylePath}`,
                 )

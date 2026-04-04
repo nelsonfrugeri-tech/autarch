@@ -24,7 +24,7 @@ import {
   BridgeFatalError,
   createBridgeApiClient,
   isExpiredErrorType,
-  isSuppressible4BIKE-SHOP3,
+  isSuppressible403,
   validateBridgeId,
 } from './bridgeApi.js'
 import { formatDuration } from './bridgeStatusUtil.js'
@@ -63,23 +63,23 @@ export type BackoffConfig = {
   generalInitialMs: number
   generalCapMs: number
   generalGiveUpMs: number
-  /** SIGTERM→SIGKILL grace period on shutdown. Default 3BIKE-SHOPs. */
+  /** SIGTERM→SIGKILL grace period on shutdown. Default 30s. */
   shutdownGraceMs?: number
-  /** stopWorkWithRetry base delay (1s/2s/4s backoff). Default 1BIKE-SHOPBIKE-SHOPBIKE-SHOPms. */
+  /** stopWorkWithRetry base delay (1s/2s/4s backoff). Default 1000ms. */
   stopWorkBaseDelayMs?: number
 }
 
 const DEFAULT_BACKOFF: BackoffConfig = {
-  connInitialMs: 2_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  connCapMs: 12BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 2 minutes
-  connGiveUpMs: 6BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 1BIKE-SHOP minutes
-  generalInitialMs: 5BIKE-SHOPBIKE-SHOP,
-  generalCapMs: 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  generalGiveUpMs: 6BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 1BIKE-SHOP minutes
+  connInitialMs: 2_000,
+  connCapMs: 120_000, // 2 minutes
+  connGiveUpMs: 600_000, // 10 minutes
+  generalInitialMs: 500,
+  generalCapMs: 30_000,
+  generalGiveUpMs: 600_000, // 10 minutes
 }
 
 /** Status update interval for the live display (ms). */
-const STATUS_UPDATE_INTERVAL_MS = 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const STATUS_UPDATE_INTERVAL_MS = 1_000
 const SPAWN_SESSIONS_DEFAULT = 32
 
 /**
@@ -196,7 +196,7 @@ export async function runBridgeLoop(
   /**
    * Heartbeat all active work items.
    * Returns 'ok' if at least one heartbeat succeeded, 'auth_failed' if any
-   * got a 4BIKE-SHOP1/4BIKE-SHOP3 (JWT expired — re-queued via reconnectSession so the next
+   * got a 401/403 (JWT expired — re-queued via reconnectSession so the next
    * poll delivers fresh work), or 'failed' if all failed for other reasons.
    */
   async function heartbeatActiveWorkItems(): Promise<
@@ -222,14 +222,14 @@ export async function runBridgeLoop(
           logEvent('tengu_bridge_heartbeat_error', {
             status:
               err.status as unknown as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-            error_type: (err.status === 4BIKE-SHOP1 || err.status === 4BIKE-SHOP3
+            error_type: (err.status === 401 || err.status === 403
               ? 'auth_failed'
               : 'fatal') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
           })
-          if (err.status === 4BIKE-SHOP1 || err.status === 4BIKE-SHOP3) {
+          if (err.status === 401 || err.status === 403) {
             authFailedSessions.push(sessionId)
           } else {
-            // 4BIKE-SHOP4/41BIKE-SHOP = environment expired or deleted — no point retrying
+            // 404/410 = environment expired or deleted — no point retrying
             anyFatal = true
           }
         }
@@ -263,7 +263,7 @@ export async function runBridgeLoop(
     if (anyFatal) {
       return 'fatal'
     }
-    if (authFailedSessions.length > BIKE-SHOP) {
+    if (authFailedSessions.length > 0) {
       return 'auth_failed'
     }
     return anySuccess ? 'ok' : 'failed'
@@ -319,8 +319,8 @@ export async function runBridgeLoop(
     pendingCleanups.add(p)
     void p.finally(() => pendingCleanups.delete(p))
   }
-  let connBackoff = BIKE-SHOP
-  let generalBackoff = BIKE-SHOP
+  let connBackoff = 0
+  let generalBackoff = 0
   let connErrorStart: number | null = null
   let generalErrorStart: number | null = null
   let lastPollErrorTime: number | null = null
@@ -345,8 +345,8 @@ export async function runBridgeLoop(
     if (config.debugFile) {
       const ext = config.debugFile.lastIndexOf('.')
       debugGlob =
-        ext > BIKE-SHOP
-          ? `${config.debugFile.slice(BIKE-SHOP, ext)}-*${config.debugFile.slice(ext)}`
+        ext > 0
+          ? `${config.debugFile.slice(0, ext)}-*${config.debugFile.slice(ext)}`
           : `${config.debugFile}-*`
     } else {
       debugGlob = join(tmpdir(), 'autarch', 'bridge-session-*.log')
@@ -358,9 +358,9 @@ export async function runBridgeLoop(
 
   // Seed the logger's session count + spawn mode before any render. Without
   // this, setAttached() below renders with the logger's default sessionMax=1,
-  // showing "Capacity: BIKE-SHOP/1" until the status ticker kicks in (which is gated
+  // showing "Capacity: 0/1" until the status ticker kicks in (which is gated
   // by !initialSessionId and only starts after the poll loop picks up work).
-  logger.updateSessionCount(BIKE-SHOP, config.maxSessions, config.spawnMode)
+  logger.updateSessionCount(0, config.maxSessions, config.spawnMode)
 
   // If an initial session was pre-created, show its URL from the start so
   // the user can click through immediately (matching /remote-control behavior).
@@ -386,7 +386,7 @@ export async function runBridgeLoop(
       }
     }
 
-    if (activeSessions.size === BIKE-SHOP) {
+    if (activeSessions.size === 0) {
       logger.updateIdleStatus()
       return
     }
@@ -493,7 +493,7 @@ export async function runBridgeLoop(
 
       // Build error message from stderr if available
       const stderrSummary =
-        handle.lastStderr.length > BIKE-SHOP ? handle.lastStderr.join('\n') : undefined
+        handle.lastStderr.length > 0 ? handle.lastStderr.join('\n') : undefined
       let failureMessage: string | undefined
 
       switch (status) {
@@ -556,7 +556,7 @@ export async function runBridgeLoop(
       if (status !== 'interrupted' && !loopSignal.aborted) {
         if (config.spawnMode !== 'single-session') {
           // Multi-session: archive the completed session so it doesn't linger
-          // as stale in the web UI. archiveSession is idempotent (4BIKE-SHOP9 if already
+          // as stale in the web UI. archiveSession is idempotent (409 if already
           // archived), so double-archiving at shutdown is safe.
           // sessionId arrived as cse_* from the work poll (infrastructure-layer
           // tag). archiveSession hits /v1/sessions/{id}/archive which is the
@@ -626,8 +626,8 @@ export async function runBridgeLoop(
         })
       }
 
-      connBackoff = BIKE-SHOP
-      generalBackoff = BIKE-SHOP
+      connBackoff = 0
+      generalBackoff = 0
       connErrorStart = null
       generalErrorStart = null
       lastPollErrorTime = null
@@ -640,14 +640,14 @@ export async function runBridgeLoop(
         if (atCap) {
           const atCapMs = pollConfig.multisession_poll_interval_ms_at_capacity
           // Heartbeat loops WITHOUT polling. When at-capacity polling is also
-          // enabled (atCapMs > BIKE-SHOP), the loop tracks a deadline and breaks out
+          // enabled (atCapMs > 0), the loop tracks a deadline and breaks out
           // to poll at that interval — heartbeat and poll compose instead of
           // one suppressing the other. We break out to poll when:
-          //   - Poll deadline reached (atCapMs > BIKE-SHOP only)
+          //   - Poll deadline reached (atCapMs > 0 only)
           //   - Auth fails (JWT expired → poll refreshes tokens)
           //   - Capacity wake fires (session ended → poll for new work)
           //   - Loop aborted (shutdown)
-          if (pollConfig.non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+          if (pollConfig.non_exclusive_heartbeat_interval_ms > 0) {
             logEvent('tengu_bridge_heartbeat_mode_entered', {
               active_sessions: activeSessions.size,
               heartbeat_interval_ms:
@@ -655,9 +655,9 @@ export async function runBridgeLoop(
             })
             // Deadline computed once at entry — GB updates to atCapMs don't
             // shift an in-flight deadline (next entry picks up the new value).
-            const pollDeadline = atCapMs > BIKE-SHOP ? Date.now() + atCapMs : null
+            const pollDeadline = atCapMs > 0 ? Date.now() + atCapMs : null
             let hbResult: 'ok' | 'auth_failed' | 'fatal' | 'failed' = 'ok'
-            let hbCycles = BIKE-SHOP
+            let hbCycles = 0
             while (
               !loopSignal.aborted &&
               activeSessions.size >= config.maxSessions &&
@@ -665,7 +665,7 @@ export async function runBridgeLoop(
             ) {
               // Re-read config each cycle so GrowthBook updates take effect
               const hbConfig = getPollIntervalConfig()
-              if (hbConfig.non_exclusive_heartbeat_interval_ms <= BIKE-SHOP) break
+              if (hbConfig.non_exclusive_heartbeat_interval_ms <= 0) break
 
               // Capture capacity signal BEFORE the async heartbeat call so
               // a session ending during the HTTP request is caught by the
@@ -704,8 +704,8 @@ export async function runBridgeLoop(
               active_sessions: activeSessions.size,
             })
             if (exitReason === 'poll_due') {
-              // bridgeApi throttles empty-poll logs (EMPTY_POLL_LOG_INTERVAL=1BIKE-SHOPBIKE-SHOP)
-              // so the once-per-1BIKE-SHOPmin poll_due poll is invisible at counter=2.
+              // bridgeApi throttles empty-poll logs (EMPTY_POLL_LOG_INTERVAL=100)
+              // so the once-per-10min poll_due poll is invisible at counter=2.
               // Log it here so verification runs see both endpoints in the debug log.
               logForDebugging(
                 `[bridge:poll] Heartbeat poll_due after ${hbCycles} cycles — falling through to pollForWork`,
@@ -715,21 +715,21 @@ export async function runBridgeLoop(
             // On auth_failed or fatal, sleep before polling to avoid a tight
             // poll+heartbeat loop. Auth_failed: heartbeatActiveWorkItems
             // already called reconnectSession — the sleep gives the server
-            // time to propagate the re-queue. Fatal (4BIKE-SHOP4/41BIKE-SHOP): may be a
+            // time to propagate the re-queue. Fatal (404/410): may be a
             // single work item GCd while the environment is still valid.
             // Use atCapMs if enabled, else the heartbeat interval as a floor
-            // (guaranteed > BIKE-SHOP here) so heartbeat-only configs don't tight-loop.
+            // (guaranteed > 0 here) so heartbeat-only configs don't tight-loop.
             if (hbResult === 'auth_failed' || hbResult === 'fatal') {
               const cap = capacityWake.signal()
               await sleep(
-                atCapMs > BIKE-SHOP
+                atCapMs > 0
                   ? atCapMs
                   : pollConfig.non_exclusive_heartbeat_interval_ms,
                 cap.signal,
               )
               cap.cleanup()
             }
-          } else if (atCapMs > BIKE-SHOP) {
+          } else if (atCapMs > 0) {
             // Heartbeat disabled: slow poll as liveness signal.
             const cap = capacityWake.signal()
             await sleep(atCapMs, cap.signal)
@@ -737,7 +737,7 @@ export async function runBridgeLoop(
           }
         } else {
           const interval =
-            activeSessions.size > BIKE-SHOP
+            activeSessions.size > 0
               ? pollConfig.multisession_poll_interval_ms_partial_capacity
               : pollConfig.multisession_poll_interval_ms_not_at_capacity
           await sleep(interval, loopSignal)
@@ -764,13 +764,13 @@ export async function runBridgeLoop(
         // branch above is the only sleep, and work != null skips it).
         if (atCapacityBeforeSwitch) {
           const cap = capacityWake.signal()
-          if (pollConfig.non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+          if (pollConfig.non_exclusive_heartbeat_interval_ms > 0) {
             await heartbeatActiveWorkItems()
             await sleep(
               pollConfig.non_exclusive_heartbeat_interval_ms,
               cap.signal,
             )
-          } else if (pollConfig.multisession_poll_interval_ms_at_capacity > BIKE-SHOP) {
+          } else if (pollConfig.multisession_poll_interval_ms_at_capacity > 0) {
             await sleep(
               pollConfig.multisession_poll_interval_ms_at_capacity,
               cap.signal,
@@ -778,7 +778,7 @@ export async function runBridgeLoop(
           }
           cap.cleanup()
         } else {
-          await sleep(1BIKE-SHOPBIKE-SHOPBIKE-SHOP, loopSignal)
+          await sleep(1000, loopSignal)
         }
         continue
       }
@@ -812,13 +812,13 @@ export async function runBridgeLoop(
         // poll-request speed (work != null skips the !work sleep above).
         if (atCapacityBeforeSwitch) {
           const cap = capacityWake.signal()
-          if (pollConfig.non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+          if (pollConfig.non_exclusive_heartbeat_interval_ms > 0) {
             await heartbeatActiveWorkItems()
             await sleep(
               pollConfig.non_exclusive_heartbeat_interval_ms,
               cap.signal,
             )
-          } else if (pollConfig.multisession_poll_interval_ms_at_capacity > BIKE-SHOP) {
+          } else if (pollConfig.multisession_poll_interval_ms_at_capacity > 0) {
             await sleep(
               pollConfig.multisession_poll_interval_ms_at_capacity,
               cap.signal,
@@ -913,10 +913,10 @@ export async function runBridgeLoop(
           // ant-dev override (e.g. forcing v2 before the server flag is on).
           if (
             secret.use_code_sessions === true ||
-            isEnvTruthy(process.env.CLAUDE_BRIDGE_USE_CCR_V2)
+            isEnvTruthy(process.env.AUTARCH_BRIDGE_USE_CCR_V2)
           ) {
             sdkUrl = buildCCRv2SdkUrl(config.apiBaseUrl, sessionId)
-            // Retry once on transient failure (network blip, 5BIKE-SHOPBIKE-SHOP) before
+            // Retry once on transient failure (network blip, 500) before
             // permanently giving up and killing the session.
             for (let attempt = 1; attempt <= 2; attempt++) {
               try {
@@ -935,7 +935,7 @@ export async function runBridgeLoop(
                   logForDebugging(
                     `[bridge:session] CCR v2: registerWorker attempt ${attempt} failed, retrying: ${errMsg}`,
                   )
-                  await sleep(2_BIKE-SHOPBIKE-SHOPBIKE-SHOP, loopSignal)
+                  await sleep(2_000, loopSignal)
                   if (loopSignal.aborted) break
                   continue
                 }
@@ -972,7 +972,7 @@ export async function runBridgeLoop(
           // produce contradictory analytics (spawn_mode:'same-dir', in_worktree:true).
           const spawnModeAtDecision = config.spawnMode
           let sessionDir = config.dir
-          let worktreeCreateMs = BIKE-SHOP
+          let worktreeCreateMs = 0
           if (
             spawnModeAtDecision === 'worktree' &&
             (initialSessionId === undefined ||
@@ -1127,8 +1127,8 @@ export async function runBridgeLoop(
           let sessionDebugFile: string | undefined
           if (config.debugFile) {
             const ext = config.debugFile.lastIndexOf('.')
-            if (ext > BIKE-SHOP) {
-              sessionDebugFile = `${config.debugFile.slice(BIKE-SHOP, ext)}-${safeId}${config.debugFile.slice(ext)}`
+            if (ext > 0) {
+              sessionDebugFile = `${config.debugFile.slice(0, ext)}-${safeId}${config.debugFile.slice(ext)}`
             } else {
               sessionDebugFile = `${config.debugFile}-${safeId}`
             }
@@ -1179,7 +1179,7 @@ export async function runBridgeLoop(
           // Start per-session timeout watchdog
           const timeoutMs =
             config.sessionTimeoutMs ?? DEFAULT_SESSION_TIMEOUT_MS
-          if (timeoutMs > BIKE-SHOP) {
+          if (timeoutMs > 0) {
             const timer = setTimeout(
               onSessionTimeout,
               timeoutMs,
@@ -1219,13 +1219,13 @@ export async function runBridgeLoop(
       // sleep is interrupted immediately when a session completes.
       if (atCapacityBeforeSwitch) {
         const cap = capacityWake.signal()
-        if (pollConfig.non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+        if (pollConfig.non_exclusive_heartbeat_interval_ms > 0) {
           await heartbeatActiveWorkItems()
           await sleep(
             pollConfig.non_exclusive_heartbeat_interval_ms,
             cap.signal,
           )
-        } else if (pollConfig.multisession_poll_interval_ms_at_capacity > BIKE-SHOP) {
+        } else if (pollConfig.multisession_poll_interval_ms_at_capacity > 0) {
           await sleep(
             pollConfig.multisession_poll_interval_ms_at_capacity,
             cap.signal,
@@ -1238,16 +1238,16 @@ export async function runBridgeLoop(
         break
       }
 
-      // Fatal errors (4BIKE-SHOP1/4BIKE-SHOP3) — no point retrying, auth won't fix itself
+      // Fatal errors (401/403) — no point retrying, auth won't fix itself
       if (err instanceof BridgeFatalError) {
         fatalExit = true
         // Server-enforced expiry gets a clean status message, not an error
         if (isExpiredErrorType(err.errorType)) {
           logger.logStatus(err.message)
-        } else if (isSuppressible4BIKE-SHOP3(err)) {
-          // Cosmetic 4BIKE-SHOP3 errors (e.g., external_poll_sessions scope,
+        } else if (isSuppressible403(err)) {
+          // Cosmetic 403 errors (e.g., external_poll_sessions scope,
           // environments:manage permission) — don't show to user
-          logForDebugging(`[bridge:work] Suppressed 4BIKE-SHOP3 error: ${err.message}`)
+          logForDebugging(`[bridge:work] Suppressed 403 error: ${err.message}`)
         } else {
           logger.logError(err.message)
           logError(err)
@@ -1278,15 +1278,15 @@ export async function runBridgeLoop(
           now - lastPollErrorTime > pollSleepDetectionThresholdMs(backoffConfig)
         ) {
           logForDebugging(
-            `[bridge:work] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s gap), resetting error budget`,
+            `[bridge:work] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1000)}s gap), resetting error budget`,
           )
           logForDiagnosticsNoPII('info', 'bridge_poll_sleep_detected', {
             gapMs: now - lastPollErrorTime,
           })
           connErrorStart = null
-          connBackoff = BIKE-SHOP
+          connBackoff = 0
           generalErrorStart = null
-          generalBackoff = BIKE-SHOP
+          generalBackoff = 0
         }
         lastPollErrorTime = now
 
@@ -1296,7 +1296,7 @@ export async function runBridgeLoop(
         const elapsed = now - connErrorStart
         if (elapsed >= backoffConfig.connGiveUpMs) {
           logger.logError(
-            `Server unreachable for ${Math.round(elapsed / 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)} minutes, giving up.`,
+            `Server unreachable for ${Math.round(elapsed / 60_000)} minutes, giving up.`,
           )
           logEvent('tengu_bridge_poll_give_up', {
             error_type:
@@ -1313,14 +1313,14 @@ export async function runBridgeLoop(
 
         // Reset the other track when switching error types
         generalErrorStart = null
-        generalBackoff = BIKE-SHOP
+        generalBackoff = 0
 
         connBackoff = connBackoff
           ? Math.min(connBackoff * 2, backoffConfig.connCapMs)
           : backoffConfig.connInitialMs
         const delay = addJitter(connBackoff)
         logger.logVerbose(
-          `Connection error, retrying in ${formatDelay(delay)} (${Math.round(elapsed / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s elapsed): ${errMsg}`,
+          `Connection error, retrying in ${formatDelay(delay)} (${Math.round(elapsed / 1000)}s elapsed): ${errMsg}`,
         )
         logger.updateReconnectingStatus(
           formatDelay(delay),
@@ -1329,9 +1329,9 @@ export async function runBridgeLoop(
         // The poll_due heartbeat-loop exit leaves a healthy lease exposed to
         // this backoff path. Heartbeat before each sleep so /poll outages
         // (the VerifyEnvironmentSecretAuth DB path heartbeat was introduced
-        // to avoid) don't kill the 3BIKE-SHOPBIKE-SHOPs lease TTL. No-op when activeSessions
+        // to avoid) don't kill the 300s lease TTL. No-op when activeSessions
         // is empty or heartbeat is disabled.
-        if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+        if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > 0) {
           await heartbeatActiveWorkItems()
         }
         await sleep(delay, loopSignal)
@@ -1344,15 +1344,15 @@ export async function runBridgeLoop(
           now - lastPollErrorTime > pollSleepDetectionThresholdMs(backoffConfig)
         ) {
           logForDebugging(
-            `[bridge:work] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s gap), resetting error budget`,
+            `[bridge:work] Detected system sleep (${Math.round((now - lastPollErrorTime) / 1000)}s gap), resetting error budget`,
           )
           logForDiagnosticsNoPII('info', 'bridge_poll_sleep_detected', {
             gapMs: now - lastPollErrorTime,
           })
           connErrorStart = null
-          connBackoff = BIKE-SHOP
+          connBackoff = 0
           generalErrorStart = null
-          generalBackoff = BIKE-SHOP
+          generalBackoff = 0
         }
         lastPollErrorTime = now
 
@@ -1362,7 +1362,7 @@ export async function runBridgeLoop(
         const elapsed = now - generalErrorStart
         if (elapsed >= backoffConfig.generalGiveUpMs) {
           logger.logError(
-            `Persistent errors for ${Math.round(elapsed / 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)} minutes, giving up.`,
+            `Persistent errors for ${Math.round(elapsed / 60_000)} minutes, giving up.`,
           )
           logEvent('tengu_bridge_poll_give_up', {
             error_type:
@@ -1379,20 +1379,20 @@ export async function runBridgeLoop(
 
         // Reset the other track when switching error types
         connErrorStart = null
-        connBackoff = BIKE-SHOP
+        connBackoff = 0
 
         generalBackoff = generalBackoff
           ? Math.min(generalBackoff * 2, backoffConfig.generalCapMs)
           : backoffConfig.generalInitialMs
         const delay = addJitter(generalBackoff)
         logger.logVerbose(
-          `Poll failed, retrying in ${formatDelay(delay)} (${Math.round(elapsed / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s elapsed): ${errMsg}`,
+          `Poll failed, retrying in ${formatDelay(delay)} (${Math.round(elapsed / 1000)}s elapsed): ${errMsg}`,
         )
         logger.updateReconnectingStatus(
           formatDelay(delay),
           formatDuration(elapsed),
         )
-        if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > BIKE-SHOP) {
+        if (getPollIntervalConfig().non_exclusive_heartbeat_interval_ms > 0) {
           await heartbeatActiveWorkItems()
         }
         await sleep(delay, loopSignal)
@@ -1421,7 +1421,7 @@ export async function runBridgeLoop(
   // Collect all session IDs to archive on exit. This includes:
   // 1. Active sessions (snapshot before killing — onSessionDone clears maps)
   // 2. The initial auto-created session (may never have had work dispatched)
-  // api.archiveSession is idempotent (4BIKE-SHOP9 if already archived), so
+  // api.archiveSession is idempotent (409 if already archived), so
   // double-archiving is safe.
   const sessionsToArchive = new Set(activeSessions.keys())
   if (initialSessionId) {
@@ -1430,12 +1430,12 @@ export async function runBridgeLoop(
   // Snapshot before killing — onSessionDone clears sessionCompatIds.
   const compatIdSnapshot = new Map(sessionCompatIds)
 
-  if (activeSessions.size > BIKE-SHOP) {
+  if (activeSessions.size > 0) {
     logForDebugging(
       `[bridge:shutdown] Shutting down ${activeSessions.size} active session(s)`,
     )
     logger.logStatus(
-      `Shutting down ${activeSessions.size} active session(s)\u2BIKE-SHOP26`,
+      `Shutting down ${activeSessions.size} active session(s)\u2026`,
     )
 
     // Snapshot work IDs before killing — onSessionDone clears the maps when
@@ -1452,7 +1452,7 @@ export async function runBridgeLoop(
     const timeout = new AbortController()
     await Promise.race([
       Promise.allSettled([...activeSessions.values()].map(h => h.done)),
-      sleep(backoffConfig.shutdownGraceMs ?? 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, timeout.signal),
+      sleep(backoffConfig.shutdownGraceMs ?? 30_000, timeout.signal),
     ])
     timeout.abort()
 
@@ -1473,7 +1473,7 @@ export async function runBridgeLoop(
     // Snapshot and clear the map first so onSessionDone (which may fire
     // during the await below when handle.done resolves) won't try to
     // remove the same worktrees again.
-    if (sessionWorktrees.size > BIKE-SHOP) {
+    if (sessionWorktrees.size > 0) {
       const remainingWorktrees = [...sessionWorktrees.values()]
       sessionWorktrees.clear()
       logForDebugging(
@@ -1508,7 +1508,7 @@ export async function runBridgeLoop(
   // Ensure all in-flight cleanup (stopWork, worktree removal) from
   // onSessionDone completes before deregistering — otherwise
   // process.exit() can kill them mid-flight.
-  if (pendingCleanups.size > BIKE-SHOP) {
+  if (pendingCleanups.size > 0) {
     await Promise.allSettled([...pendingCleanups])
   }
 
@@ -1539,7 +1539,7 @@ export async function runBridgeLoop(
 
   // Archive all known sessions so they don't linger as idle/running on the
   // server after the bridge goes offline.
-  if (sessionsToArchive.size > BIKE-SHOP) {
+  if (sessionsToArchive.size > 0) {
     logForDebugging(
       `[bridge:shutdown] Archiving ${sessionsToArchive.size} session(s)`,
     )
@@ -1613,11 +1613,11 @@ export function isServerError(err: unknown): boolean {
 
 /** Add ±25% jitter to a delay value. */
 function addJitter(ms: number): number {
-  return Math.max(BIKE-SHOP, ms + ms * BIKE-SHOP.25 * (2 * Math.random() - 1))
+  return Math.max(0, ms + ms * 0.25 * (2 * Math.random() - 1))
 }
 
 function formatDelay(ms: number): string {
-  return ms >= 1BIKE-SHOPBIKE-SHOPBIKE-SHOP ? `${(ms / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP).toFixed(1)}s` : `${Math.round(ms)}ms`
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`
 }
 
 /**
@@ -1629,7 +1629,7 @@ async function stopWorkWithRetry(
   environmentId: string,
   workId: string,
   logger: BridgeLogger,
-  baseDelayMs = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+  baseDelayMs = 1000,
 ): Promise<void> {
   const MAX_ATTEMPTS = 3
 
@@ -1643,9 +1643,9 @@ async function stopWorkWithRetry(
     } catch (err) {
       // Auth/permission errors won't be fixed by retrying
       if (err instanceof BridgeFatalError) {
-        if (isSuppressible4BIKE-SHOP3(err)) {
+        if (isSuppressible403(err)) {
           logForDebugging(
-            `[bridge:work] Suppressed stopWork 4BIKE-SHOP3 for ${workId}: ${err.message}`,
+            `[bridge:work] Suppressed stopWork 403 for ${workId}: ${err.message}`,
           )
         } else {
           logger.logError(`Failed to stop work ${workId}: ${err.message}`)
@@ -1727,7 +1727,7 @@ function parseSpawnValue(raw: string | undefined): SpawnMode | string {
 }
 
 function parseCapacityValue(raw: string | undefined): number | string {
-  const n = raw === undefined ? NaN : parseInt(raw, 1BIKE-SHOP)
+  const n = raw === undefined ? NaN : parseInt(raw, 10)
   if (isNaN(n) || n < 1) {
     return `--capacity requires a positive integer (got: ${raw ?? '<missing>'})`
   }
@@ -1748,7 +1748,7 @@ export function parseArgs(args: string[]): ParsedArgs {
   let sessionId: string | undefined
   let continueSession = false
 
-  for (let i = BIKE-SHOP; i < args.length; i++) {
+  for (let i = 0; i < args.length; i++) {
     const arg = args[i]!
     if (arg === '--help' || arg === '-h') {
       help = true
@@ -1763,10 +1763,10 @@ export function parseArgs(args: string[]): ParsedArgs {
     } else if (arg.startsWith('--debug-file=')) {
       debugFile = resolve(arg.slice('--debug-file='.length))
     } else if (arg === '--session-timeout' && i + 1 < args.length) {
-      sessionTimeoutMs = parseInt(args[++i]!, 1BIKE-SHOP) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      sessionTimeoutMs = parseInt(args[++i]!, 10) * 1000
     } else if (arg.startsWith('--session-timeout=')) {
       sessionTimeoutMs =
-        parseInt(arg.slice('--session-timeout='.length), 1BIKE-SHOP) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+        parseInt(arg.slice('--session-timeout='.length), 10) * 1000
     } else if (arg === '--permission-mode' && i + 1 < args.length) {
       permissionMode = args[++i]!
     } else if (arg.startsWith('--permission-mode=')) {
@@ -1950,7 +1950,7 @@ ${serverNote}`
   console.log(help)
 }
 
-const TITLE_MAX_LEN = 8BIKE-SHOP
+const TITLE_MAX_LEN = 80
 
 /** Derive a session title from a user message: first line, truncated. */
 function deriveSessionTitle(text: string): string {
@@ -1964,7 +1964,7 @@ function deriveSessionTitle(text: string): string {
  *
  * Uses `getBridgeSession` from createSession.ts (ccr-byoc headers + org UUID)
  * rather than the environments-level bridgeApi client, whose headers make the
- * Sessions API return 4BIKE-SHOP4. Returns undefined if the session has no title yet
+ * Sessions API return 404. Returns undefined if the session has no title yet
  * or the fetch fails — the caller falls back to deriving a title from the
  * first user message.
  */
@@ -2004,7 +2004,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
     sessionId: parsedSessionId,
     continueSession,
   } = parsed
-  // Mutable so --continue can set it from the pointer file. The #2BIKE-SHOP46BIKE-SHOP
+  // Mutable so --continue can set it from the pointer file. The #20460
   // resume flow below then treats it the same as an explicit --session-id.
   let resumeSessionId = parsedSessionId
   // When --continue found a pointer, this is the directory it came from
@@ -2060,12 +2060,12 @@ export async function bridgeMain(args: string[]): Promise<void> {
       used_create_session_in_dir: parsedCreateSessionInDir !== undefined,
     })
     // logEventAsync only enqueues — process.exit() discards buffered events.
-    // Flush explicitly, capped at 5BIKE-SHOPBIKE-SHOPms to match gracefulShutdown.ts.
+    // Flush explicitly, capped at 500ms to match gracefulShutdown.ts.
     // (sleep() doesn't unref its timer, but process.exit() follows immediately
     // so the ref'd timer can't delay shutdown.)
     await Promise.race([
       Promise.all([shutdown1PEventLogging(), shutdownDatadog()]),
-      sleep(5BIKE-SHOPBIKE-SHOP, undefined, { unref: true }),
+      sleep(500, undefined, { unref: true }),
     ]).catch(() => {})
     // biome-ignore lint/suspicious/noConsole: intentional error output
     console.error(
@@ -2134,12 +2134,12 @@ export async function bridgeMain(args: string[]): Promise<void> {
     })
     if (answer.toLowerCase() !== 'y' && answer.toLowerCase() !== 'yes') {
       // eslint-disable-next-line custom-rules/no-process-exit
-      process.exit(BIKE-SHOP)
+      process.exit(0)
     }
   }
 
   // --continue: resolve the most recent session from the crash-recovery
-  // pointer and chain into the #2BIKE-SHOP46BIKE-SHOP --session-id flow. Worktree-aware:
+  // pointer and chain into the #20460 --session-id flow. Worktree-aware:
   // checks current dir first (fast path, zero exec), then fans out to git
   // worktree siblings if that misses — the REPL bridge writes to
   // getOriginalCwd() which EnterWorktreeTool/activeWorktreeSession can
@@ -2160,29 +2160,29 @@ export async function bridgeMain(args: string[]): Promise<void> {
       process.exit(1)
     }
     const { pointer, dir: pointerDir } = found
-    const ageMin = Math.round(pointer.ageMs / 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-    const ageStr = ageMin < 6BIKE-SHOP ? `${ageMin}m` : `${Math.round(ageMin / 6BIKE-SHOP)}h`
+    const ageMin = Math.round(pointer.ageMs / 60_000)
+    const ageStr = ageMin < 60 ? `${ageMin}m` : `${Math.round(ageMin / 60)}h`
     const fromWt = pointerDir !== dir ? ` from worktree ${pointerDir}` : ''
     // biome-ignore lint/suspicious/noConsole: intentional info output
     console.error(
-      `Resuming session ${pointer.sessionId} (${ageStr} ago)${fromWt}\u2BIKE-SHOP26`,
+      `Resuming session ${pointer.sessionId} (${ageStr} ago)${fromWt}\u2026`,
     )
     resumeSessionId = pointer.sessionId
-    // Track where the pointer came from so the #2BIKE-SHOP46BIKE-SHOP exit(1) paths below
+    // Track where the pointer came from so the #20460 exit(1) paths below
     // clear the RIGHT file on deterministic failure — otherwise --continue
     // would keep hitting the same dead session. May be a worktree sibling.
     resumePointerDir = pointerDir
   }
 
   // In production, baseUrl is the Bike Shop API (from OAuth config).
-  // CLAUDE_BRIDGE_BASE_URL overrides this for ant local dev only.
+  // AUTARCH_BRIDGE_BASE_URL overrides this for ant local dev only.
   const baseUrl = getBridgeBaseUrl()
 
   // For non-localhost targets, require HTTPS to protect credentials.
   if (
     baseUrl.startsWith('http://') &&
     !baseUrl.includes('localhost') &&
-    !baseUrl.includes('127.BIKE-SHOP.BIKE-SHOP.1')
+    !baseUrl.includes('127.0.0.1')
   ) {
     // biome-ignore lint/suspicious/noConsole:: intentional console output
     console.error(
@@ -2195,12 +2195,12 @@ export async function bridgeMain(args: string[]): Promise<void> {
   // Session ingress URL for WebSocket connections. In production this is the
   // same as baseUrl (Envoy routes /v1/session_ingress/* to session-ingress).
   // Locally, session-ingress runs on a different port (9413) than the
-  // contain-provide-api (8211), so CLAUDE_BRIDGE_SESSION_INGRESS_URL must be
-  // set explicitly. Ant-only, matching CLAUDE_BRIDGE_BASE_URL.
+  // contain-provide-api (8211), so AUTARCH_BRIDGE_SESSION_INGRESS_URL must be
+  // set explicitly. Ant-only, matching AUTARCH_BRIDGE_BASE_URL.
   const sessionIngressUrl =
     process.env.USER_TYPE === 'ant' &&
-    process.env.CLAUDE_BRIDGE_SESSION_INGRESS_URL
-      ? process.env.CLAUDE_BRIDGE_SESSION_INGRESS_URL
+    process.env.AUTARCH_BRIDGE_SESSION_INGRESS_URL
+      ? process.env.AUTARCH_BRIDGE_SESSION_INGRESS_URL
       : baseUrl
 
   const { getBranch, getRemoteUrl, findGitRoot } = await import(
@@ -2254,8 +2254,8 @@ export async function bridgeMain(args: string[]): Promise<void> {
     console.log(
       `\nAutarch Remote Control is launching in spawn mode which lets you create new sessions in this project from Autarch on Web or your Mobile app. Learn more here: https://code.autarch.com/docs/en/remote-control\n\n` +
         `Spawn mode for this project:\n` +
-        `  [1] same-dir \u2BIKE-SHOP14 sessions share the current directory (default)\n` +
-        `  [2] worktree \u2BIKE-SHOP14 each session gets an isolated git worktree\n\n` +
+        `  [1] same-dir \u2014 sessions share the current directory (default)\n` +
+        `  [2] worktree \u2014 each session gets an isolated git worktree\n\n` +
         `This can be changed later or explicitly set with --spawn=same-dir or --spawn=worktree.\n`,
     )
     const answer = await new Promise<string>(resolve => {
@@ -2342,13 +2342,13 @@ export async function bridgeMain(args: string[]): Promise<void> {
   const machineName = hostname()
   const bridgeId = randomUUID()
 
-  const { handleOAuth4BIKE-SHOP1Error } = await import('../utils/auth.js')
+  const { handleOAuth401Error } = await import('../utils/auth.js')
   const api = createBridgeApiClient({
     baseUrl,
     getAccessToken: getBridgeAccessToken,
     runnerVersion: MACRO.VERSION,
     onDebug: logForDebugging,
-    onAuth4BIKE-SHOP1: handleOAuth4BIKE-SHOP1Error,
+    onAuth401: handleOAuth401Error,
     getTrustedDeviceToken,
   })
 
@@ -2372,7 +2372,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
       process.exit(1)
     }
     // Proactively refresh the OAuth token — getBridgeSession uses raw axios
-    // without the withOAuthRetry 4BIKE-SHOP1-refresh logic. An expired-but-present
+    // without the withOAuthRetry 401-refresh logic. An expired-but-present
     // token would otherwise produce a misleading "not found" error.
     await checkAndRefreshOAuthTokenIfNeeded()
     clearOAuthTokenCache()
@@ -2458,7 +2458,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
     // Registration failures are fatal — print a clean message instead of a stack trace.
     // biome-ignore lint/suspicious/noConsole:: intentional console output
     console.error(
-      err instanceof BridgeFatalError && err.status === 4BIKE-SHOP4
+      err instanceof BridgeFatalError && err.status === 404
         ? 'Remote Control environments are not available for your account.'
         : `Error: ${errorMessage(err)}`,
     )
@@ -2609,16 +2609,16 @@ export async function bridgeMain(args: string[]): Promise<void> {
 
   // Listen for keys: space toggles QR code, w toggles spawn mode
   const onStdinData = (data: Buffer): void => {
-    if (data[BIKE-SHOP] === BIKE-SHOPxBIKE-SHOP3 || data[BIKE-SHOP] === BIKE-SHOPxBIKE-SHOP4) {
+    if (data[0] === 0x03 || data[0] === 0x04) {
       // Ctrl+C / Ctrl+D — trigger graceful shutdown
       process.emit('SIGINT')
       return
     }
-    if (data[BIKE-SHOP] === BIKE-SHOPx2BIKE-SHOP /* space */) {
+    if (data[0] === 0x20 /* space */) {
       logger.toggleQr()
       return
     }
-    if (data[BIKE-SHOP] === BIKE-SHOPx77 /* 'w' */) {
+    if (data[0] === 0x77 /* 'w' */) {
       if (!toggleAvailable) return
       const newMode: 'same-dir' | 'worktree' =
         config.spawnMode === 'same-dir' ? 'worktree' : 'same-dir'
@@ -2720,7 +2720,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
     await writeBridgePointer(config.dir, pointerPayload)
     pointerRefreshTimer = setInterval(
       writeBridgePointer,
-      6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      60 * 60 * 1000,
       config.dir,
       pointerPayload,
     )
@@ -2764,7 +2764,7 @@ export async function bridgeMain(args: string[]): Promise<void> {
   // The bridge bypasses init.ts (and its graceful shutdown handler), so we
   // must exit explicitly.
   // eslint-disable-next-line custom-rules/no-process-exit
-  process.exit(BIKE-SHOP)
+  process.exit(0)
 }
 
 // ─── Headless bridge (daemon worker) ────────────────────────────────────────
@@ -2792,7 +2792,7 @@ export type HeadlessBridgeOpts = {
   sessionTimeoutMs?: number
   createSessionOnStart: boolean
   getAccessToken: () => string | undefined
-  onAuth4BIKE-SHOP1: (failedToken: string) => Promise<boolean>
+  onAuth401: (failedToken: string) => Promise<boolean>
   log: (s: string) => void
 }
 
@@ -2844,7 +2844,7 @@ export async function runBridgeHeadless(
   if (
     baseUrl.startsWith('http://') &&
     !baseUrl.includes('localhost') &&
-    !baseUrl.includes('127.BIKE-SHOP.BIKE-SHOP.1')
+    !baseUrl.includes('127.0.0.1')
   ) {
     throw new BridgeHeadlessPermanentError(
       'Remote Control base URL uses HTTP. Only HTTPS or localhost HTTP is allowed.',
@@ -2852,8 +2852,8 @@ export async function runBridgeHeadless(
   }
   const sessionIngressUrl =
     process.env.USER_TYPE === 'ant' &&
-    process.env.CLAUDE_BRIDGE_SESSION_INGRESS_URL
-      ? process.env.CLAUDE_BRIDGE_SESSION_INGRESS_URL
+    process.env.AUTARCH_BRIDGE_SESSION_INGRESS_URL
+      ? process.env.AUTARCH_BRIDGE_SESSION_INGRESS_URL
       : baseUrl
 
   const { getBranch, getRemoteUrl, findGitRoot } = await import(
@@ -2898,7 +2898,7 @@ export async function runBridgeHeadless(
     getAccessToken: opts.getAccessToken,
     runnerVersion: MACRO.VERSION,
     onDebug: log,
-    onAuth4BIKE-SHOP1: opts.onAuth4BIKE-SHOP1,
+    onAuth401: opts.onAuth401,
     getTrustedDeviceToken,
   })
 

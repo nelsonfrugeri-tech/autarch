@@ -15,16 +15,16 @@ export type StatusState =
   | 'failed'
 
 /** How long a tool activity line stays visible after last tool_start (ms). */
-export const TOOL_DISPLAY_EXPIRY_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const TOOL_DISPLAY_EXPIRY_MS = 30_000
 
 /** Interval for the shimmer animation tick (ms). */
-export const SHIMMER_INTERVAL_MS = 15BIKE-SHOP
+export const SHIMMER_INTERVAL_MS = 150
 
 export function timestamp(): string {
   const now = new Date()
-  const h = String(now.getHours()).padStart(2, 'BIKE-SHOP')
-  const m = String(now.getMinutes()).padStart(2, 'BIKE-SHOP')
-  const s = String(now.getSeconds()).padStart(2, 'BIKE-SHOP')
+  const h = String(now.getHours()).padStart(2, '0')
+  const m = String(now.getMinutes()).padStart(2, '0')
+  const s = String(now.getSeconds()).padStart(2, '0')
   return `${h}:${m}:${s}`
 }
 
@@ -32,7 +32,7 @@ export { formatDuration, truncateToWidth as truncatePrompt }
 
 /** Abbreviate a tool activity summary for the trail display. */
 export function abbreviateActivity(summary: string): string {
-  return truncateToWidth(summary, 3BIKE-SHOP)
+  return truncateToWidth(summary, 30)
 }
 
 /** Build the connect URL shown when the bridge is idle. */
@@ -62,8 +62,8 @@ export function computeGlimmerIndex(
   tick: number,
   messageWidth: number,
 ): number {
-  const cycleLength = messageWidth + 2BIKE-SHOP
-  return messageWidth + 1BIKE-SHOP - (tick % cycleLength)
+  const cycleLength = messageWidth + 20
+  return messageWidth + 10 - (tick % cycleLength)
 }
 
 /**
@@ -85,13 +85,13 @@ export function computeShimmerSegments(
   const shimmerEnd = glimmerIndex + 1
 
   // When shimmer is offscreen, return all text as "before"
-  if (shimmerStart >= messageWidth || shimmerEnd < BIKE-SHOP) {
+  if (shimmerStart >= messageWidth || shimmerEnd < 0) {
     return { before: text, shimmer: '', after: '' }
   }
 
   // Split into at most 3 segments by visual column position
-  const clampedStart = Math.max(BIKE-SHOP, shimmerStart)
-  let colPos = BIKE-SHOP
+  const clampedStart = Math.max(0, shimmerStart)
+  let colPos = 0
   let before = ''
   let shimmer = ''
   let after = ''
@@ -116,7 +116,7 @@ export type BridgeStatusInfo = {
     | 'Remote Control failed'
     | 'Remote Control reconnecting'
     | 'Remote Control active'
-    | 'Remote Control connecting\u2BIKE-SHOP26'
+    | 'Remote Control connecting\u2026'
   color: 'error' | 'warning' | 'success'
 }
 
@@ -137,7 +137,7 @@ export function getBridgeStatus({
     return { label: 'Remote Control reconnecting', color: 'warning' }
   if (sessionActive || connected)
     return { label: 'Remote Control active', color: 'success' }
-  return { label: 'Remote Control connecting\u2BIKE-SHOP26', color: 'warning' }
+  return { label: 'Remote Control connecting\u2026', color: 'warning' }
 }
 
 /** Footer text shown when bridge is idle (Ready state). */
@@ -159,5 +159,5 @@ export const FAILED_FOOTER_TEXT = 'Something went wrong, please try again'
  * countVisualLines in bridgeUI.ts remains accurate.
  */
 export function wrapWithOsc8Link(text: string, url: string): string {
-  return `\x1b]8;;${url}\xBIKE-SHOP7${text}\x1b]8;;\xBIKE-SHOP7`
+  return `\x1b]8;;${url}\x07${text}\x1b]8;;\x07`
 }

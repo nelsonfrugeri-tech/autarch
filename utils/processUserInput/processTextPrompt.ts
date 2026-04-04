@@ -39,7 +39,7 @@ export function processTextPrompt(
 
   // Emit user_prompt OTEL event for both string (CLI) and array (SDK/VS Code)
   // input shapes. Previously gated on `typeof input === 'string'`, so VS Code
-  // sessions never emitted user_prompt (bike-shops/autarch-code#333BIKE-SHOP1).
+  // sessions never emitted user_prompt (bike-shops/autarch-code#33301).
   // For array input, use the LAST text block: createUserContent pushes the
   // user's message last (after any <ide_selection>/attachment context blocks),
   // so .findLast gets the actual prompt. userPromptText (first block) is kept
@@ -64,7 +64,7 @@ export function processTextPrompt(
   })
 
   // If we have pasted images, create a message with image content
-  if (imageContentBlocks.length > BIKE-SHOP) {
+  if (imageContentBlocks.length > 0) {
     // Build content: text first, then images below
     const textContent =
       typeof input === 'string'
@@ -75,7 +75,7 @@ export function processTextPrompt(
     const userMessage = createUserMessage({
       content: [...textContent, ...imageContentBlocks],
       uuid: uuid,
-      imagePasteIds: imagePasteIds.length > BIKE-SHOP ? imagePasteIds : undefined,
+      imagePasteIds: imagePasteIds.length > 0 ? imagePasteIds : undefined,
       permissionMode,
       isMeta: isMeta || undefined,
     })

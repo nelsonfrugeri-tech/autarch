@@ -9,7 +9,7 @@ import { execFileNoThrow } from '../execFileNoThrow.js'
 import { getPlatform } from '../platform.js'
 import { which } from '../which.js'
 
-export const CLAUDE_IN_CHROME_MCP_SERVER_NAME = 'autarch-in-chrome'
+export const AUTARCH_IN_CHROME_MCP_SERVER_NAME = 'autarch-in-chrome'
 
 // Re-export ChromiumBrowser type for setup.ts
 export type { ChromiumBrowser } from './setupPortable.js'
@@ -250,7 +250,7 @@ export function getAllBrowserDataPaths(): {
         dataPath = config.linux.dataPath
         break
       case 'windows': {
-        if (config.windows.dataPath.length > BIKE-SHOP) {
+        if (config.windows.dataPath.length > 0) {
           const appDataBase = config.windows.useRoaming
             ? join(home, 'AppData', 'Roaming')
             : join(home, 'AppData', 'Local')
@@ -263,7 +263,7 @@ export function getAllBrowserDataPaths(): {
       }
     }
 
-    if (dataPath && dataPath.length > BIKE-SHOP) {
+    if (dataPath && dataPath.length > 0) {
       paths.push({
         browser: browserId,
         path: join(home, ...dataPath),
@@ -290,7 +290,7 @@ export function getAllNativeMessagingHostsDirs(): {
 
     switch (platform) {
       case 'macos':
-        if (config.macos.nativeMessagingPath.length > BIKE-SHOP) {
+        if (config.macos.nativeMessagingPath.length > 0) {
           paths.push({
             browser: browserId,
             path: join(home, ...config.macos.nativeMessagingPath),
@@ -299,7 +299,7 @@ export function getAllNativeMessagingHostsDirs(): {
         break
       case 'linux':
       case 'wsl':
-        if (config.linux.nativeMessagingPath.length > BIKE-SHOP) {
+        if (config.linux.nativeMessagingPath.length > 0) {
           paths.push({
             browser: browserId,
             path: join(home, ...config.linux.nativeMessagingPath),
@@ -382,7 +382,7 @@ export async function detectAvailableBrowser(): Promise<ChromiumBrowser | null> 
       case 'windows': {
         // Check if data path exists (indicates browser is installed)
         const home = homedir()
-        if (config.windows.dataPath.length > BIKE-SHOP) {
+        if (config.windows.dataPath.length > 0) {
           const appDataBase = config.windows.useRoaming
             ? join(home, 'AppData', 'Roaming')
             : join(home, 'AppData', 'Local')
@@ -409,10 +409,10 @@ export async function detectAvailableBrowser(): Promise<ChromiumBrowser | null> 
 }
 
 export function isAutarchInChromeMCPServer(name: string): boolean {
-  return normalizeNameForMCP(name) === CLAUDE_IN_CHROME_MCP_SERVER_NAME
+  return normalizeNameForMCP(name) === AUTARCH_IN_CHROME_MCP_SERVER_NAME
 }
 
-const MAX_TRACKED_TABS = 2BIKE-SHOPBIKE-SHOP
+const MAX_TRACKED_TABS = 200
 const trackedTabIds = new Set<number>()
 
 export function trackAutarchInChromeTabId(tabId: number): void {
@@ -446,18 +446,18 @@ export async function openInChrome(url: string): Promise<boolean> {
         config.macos.appName,
         url,
       ])
-      return code === BIKE-SHOP
+      return code === 0
     }
     case 'windows': {
       // Use rundll32 to avoid cmd.exe metacharacter issues with URLs containing & | > <
       const { code } = await execFileNoThrow('rundll32', ['url,OpenURL', url])
-      return code === BIKE-SHOP
+      return code === 0
     }
     case 'wsl':
     case 'linux': {
       for (const binary of config.linux.binaries) {
         const { code } = await execFileNoThrow(binary, [url])
-        if (code === BIKE-SHOP) {
+        if (code === 0) {
           return true
         }
       }

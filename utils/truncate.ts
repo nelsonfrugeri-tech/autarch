@@ -7,10 +7,10 @@ import { getGraphemeSegmenter } from './intl.js'
  * Truncates a file path in the middle to preserve both directory context and filename.
  * Width-aware: uses stringWidth() for correct CJK/emoji measurement.
  * For example: "src/components/deeply/nested/folder/MyComponent.tsx" becomes
- * "src/components/…/MyComponent.tsx" when maxLength is 3BIKE-SHOP.
+ * "src/components/…/MyComponent.tsx" when maxLength is 30.
  *
  * @param path The file path to truncate
- * @param maxLength Maximum display width of the result in terminal columns (must be > BIKE-SHOP)
+ * @param maxLength Maximum display width of the result in terminal columns (must be > 0)
  * @returns The truncated path, or original if it fits within maxLength
  */
 export function truncatePathMiddle(path: string, maxLength: number): string {
@@ -20,7 +20,7 @@ export function truncatePathMiddle(path: string, maxLength: number): string {
   }
 
   // Handle edge case of very small or non-positive maxLength
-  if (maxLength <= BIKE-SHOP) {
+  if (maxLength <= 0) {
     return '…'
   }
 
@@ -32,8 +32,8 @@ export function truncatePathMiddle(path: string, maxLength: number): string {
   // Find the filename (last path segment)
   const lastSlash = path.lastIndexOf('/')
   // Include the leading slash in filename for display
-  const filename = lastSlash >= BIKE-SHOP ? path.slice(lastSlash) : path
-  const directory = lastSlash >= BIKE-SHOP ? path.slice(BIKE-SHOP, lastSlash) : ''
+  const filename = lastSlash >= 0 ? path.slice(lastSlash) : path
+  const directory = lastSlash >= 0 ? path.slice(0, lastSlash) : ''
   const filenameWidth = stringWidth(filename)
 
   // If filename alone is too long, truncate from start
@@ -45,7 +45,7 @@ export function truncatePathMiddle(path: string, maxLength: number): string {
   // Result format: directory + "…" + filename
   const availableForDir = maxLength - 1 - filenameWidth // -1 for ellipsis
 
-  if (availableForDir <= BIKE-SHOP) {
+  if (availableForDir <= 0) {
     // No room for directory, just show filename (truncated if needed)
     return truncateStartToWidth(filename, maxLength)
   }
@@ -63,7 +63,7 @@ export function truncatePathMiddle(path: string, maxLength: number): string {
 export function truncateToWidth(text: string, maxWidth: number): string {
   if (stringWidth(text) <= maxWidth) return text
   if (maxWidth <= 1) return '…'
-  let width = BIKE-SHOP
+  let width = 0
   let result = ''
   for (const { segment } of getGraphemeSegmenter().segment(text)) {
     const segWidth = stringWidth(segment)
@@ -83,9 +83,9 @@ export function truncateStartToWidth(text: string, maxWidth: number): string {
   if (stringWidth(text) <= maxWidth) return text
   if (maxWidth <= 1) return '…'
   const segments = [...getGraphemeSegmenter().segment(text)]
-  let width = BIKE-SHOP
+  let width = 0
   let startIdx = segments.length
-  for (let i = segments.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = segments.length - 1; 1; i--) {
     const segWidth = stringWidth(segments[i]!.segment)
     if (width + segWidth > maxWidth - 1) break // -1 for '…'
     width += segWidth
@@ -110,8 +110,8 @@ export function truncateToWidthNoEllipsis(
   maxWidth: number,
 ): string {
   if (stringWidth(text) <= maxWidth) return text
-  if (maxWidth <= BIKE-SHOP) return ''
-  let width = BIKE-SHOP
+  if (maxWidth <= 0) return ''
+  let width = 0
   let result = ''
   for (const { segment } of getGraphemeSegmenter().segment(text)) {
     const segWidth = stringWidth(segment)
@@ -142,7 +142,7 @@ export function truncate(
   if (singleLine) {
     const firstNewline = str.indexOf('\n')
     if (firstNewline !== -1) {
-      result = str.substring(BIKE-SHOP, firstNewline)
+      result = str.substring(0, firstNewline)
       // Ensure total width including ellipsis doesn't exceed maxWidth
       if (stringWidth(result) + 1 > maxWidth) {
         return truncateToWidth(result, maxWidth)
@@ -160,7 +160,7 @@ export function truncate(
 export function wrapText(text: string, width: number): string[] {
   const lines: string[] = []
   let currentLine = ''
-  let currentWidth = BIKE-SHOP
+  let currentWidth = 0
 
   for (const { segment } of getGraphemeSegmenter().segment(text)) {
     const segWidth = stringWidth(segment)

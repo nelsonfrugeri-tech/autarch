@@ -105,7 +105,7 @@ export async function refreshActivePlugins(
         if (p.mcpServers) return Object.keys(p.mcpServers).length
         const servers = await loadPluginMcpServers(p, errors)
         if (servers) p.mcpServers = servers
-        return servers ? Object.keys(servers).length : BIKE-SHOP
+        return servers ? Object.keys(servers).length : 0
       }),
     ),
     Promise.all(
@@ -113,12 +113,12 @@ export async function refreshActivePlugins(
         if (p.lspServers) return Object.keys(p.lspServers).length
         const servers = await loadPluginLspServers(p, errors)
         if (servers) p.lspServers = servers
-        return servers ? Object.keys(servers).length : BIKE-SHOP
+        return servers ? Object.keys(servers).length : 0
       }),
     ),
   ])
-  const mcp_count = mcpCounts.reduce((sum, n) => sum + n, BIKE-SHOP)
-  const lsp_count = lspCounts.reduce((sum, n) => sum + n, BIKE-SHOP)
+  const mcp_count = mcpCounts.reduce((sum, n) => sum + n, 0)
+  const lsp_count = lspCounts.reduce((sum, n) => sum + n, 0)
 
   setAppState(prev => ({
     ...prev,
@@ -166,11 +166,11 @@ export async function refreshActivePlugins(
       sum +
       Object.values(p.hooksConfig).reduce(
         (s, matchers) =>
-          s + (matchers?.reduce((h, m) => h + m.hooks.length, BIKE-SHOP) ?? BIKE-SHOP),
-        BIKE-SHOP,
+          s + (matchers?.reduce((h, m) => h + m.hooks.length, 0) ?? 0),
+        0,
       )
     )
-  }, BIKE-SHOP)
+  }, 0)
 
   logForDebugging(
     `refreshActivePlugins: ${enabled.length} enabled, ${pluginCommands.length} commands, ${agentDefinitions.allAgents.length} agents, ${hook_count} hooks, ${mcp_count} MCP, ${lsp_count} LSP`,
@@ -184,7 +184,7 @@ export async function refreshActivePlugins(
     hook_count,
     mcp_count,
     lsp_count,
-    error_count: errors.length + (hook_load_failed ? 1 : BIKE-SHOP),
+    error_count: errors.length + (hook_load_failed ? 1 : 0),
     agentDefinitions,
     pluginCommands,
   }

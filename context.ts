@@ -17,7 +17,7 @@ import { getBranch, getDefaultBranch, getIsGit, gitExe } from './utils/git.js'
 import { shouldIncludeGitInstructions } from './utils/gitSettings.js'
 import { logError } from './utils/log.js'
 
-const MAX_STATUS_CHARS = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_STATUS_CHARS = 2000
 
 // System prompt injection for cache breaking (ant-only, ephemeral debugging state)
 let systemPromptInjection: string | null = null
@@ -84,7 +84,7 @@ export const getGitStatus = memoize(async (): Promise<string | null> => {
     // Check if status exceeds character limit
     const truncatedStatus =
       status.length > MAX_STATUS_CHARS
-        ? status.substring(BIKE-SHOP, MAX_STATUS_CHARS) +
+        ? status.substring(0, MAX_STATUS_CHARS) +
           '\n... (truncated because it exceeds 2k characters. If you need more information, run "git status" using BashTool)'
         : status
 
@@ -122,7 +122,7 @@ export const getSystemContext = memoize(
 
     // Skip git status in CCR (unnecessary overhead on resume) or when git instructions are disabled
     const gitStatus =
-      isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) ||
+      isEnvTruthy(process.env.AUTARCH_CODE_REMOTE) ||
       !shouldIncludeGitInstructions()
         ? null
         : await getGitStatus()
@@ -159,12 +159,12 @@ export const getUserContext = memoize(
     const startTime = Date.now()
     logForDiagnosticsNoPII('info', 'user_context_started')
 
-    // CLAUDE_CODE_DISABLE_CLAUDE_MDS: hard off, always.
+    // AUTARCH_CODE_DISABLE_AUTARCH_MDS: hard off, always.
     // --bare: skip auto-discovery (cwd walk), BUT honor explicit --add-dir.
     // --bare means "skip what I didn't ask for", not "ignore what I asked for".
     const shouldDisableAutarchMd =
-      isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_CLAUDE_MDS) ||
-      (isBareMode() && getAdditionalDirectoriesForAutarchMd().length === BIKE-SHOP)
+      isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_AUTARCH_MDS) ||
+      (isBareMode() && getAdditionalDirectoriesForAutarchMd().length === 0)
     // Await the async I/O (readFile/readdir directory walk) so the event
     // loop yields naturally at the first fs.readFile.
     const autarchMd = shouldDisableAutarchMd
@@ -177,7 +177,7 @@ export const getUserContext = memoize(
 
     logForDiagnosticsNoPII('info', 'user_context_completed', {
       duration_ms: Date.now() - startTime,
-      autarchmd_length: autarchMd?.length ?? BIKE-SHOP,
+      autarchmd_length: autarchMd?.length ?? 0,
       autarchmd_disabled: Boolean(shouldDisableAutarchMd),
     })
 

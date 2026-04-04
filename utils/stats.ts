@@ -125,8 +125,8 @@ async function processSessionFiles(
   const dailyModelTokensMap = new Map<string, { [modelName: string]: number }>()
   const sessions: SessionStats[] = []
   const hourCounts = new Map<number, number>()
-  let totalMessages = BIKE-SHOP
-  let totalSpeculationTimeSavedMs = BIKE-SHOP
+  let totalMessages = 0
+  let totalSpeculationTimeSavedMs = 0
   const modelUsageAgg: { [modelName: string]: ModelUsage } = {}
   const shotDistributionMap = feature('SHOT_STATS')
     ? new Map<number, number>()
@@ -135,15 +135,15 @@ async function processSessionFiles(
   const sessionsWithShotCount = new Set<string>()
 
   // Process session files in parallel batches for better performance
-  const BATCH_SIZE = 2BIKE-SHOP
-  for (let i = BIKE-SHOP; i < sessionFiles.length; i += BATCH_SIZE) {
+  const BATCH_SIZE = 20
+  for (let i = 0; i < sessionFiles.length; i += BATCH_SIZE) {
     const batch = sessionFiles.slice(i, i + BATCH_SIZE)
     const results = await Promise.all(
       batch.map(async sessionFile => {
         try {
           // If we have a fromDate filter, skip files that haven't been modified since then
           if (fromDate) {
-            let fileSize = BIKE-SHOP
+            let fileSize = 0
             try {
               const fileStat = await fs.stat(sessionFile)
               const fileModifiedDate = toDateString(fileStat.mtime)
@@ -202,7 +202,7 @@ async function processSessionFiles(
         }
       }
 
-      if (messages.length === BIKE-SHOP) continue
+      if (messages.length === 0) continue
 
       // Subagent transcripts mark all messages as sidechain. We still want
       // their token usage counted, but not as separate sessions.
@@ -222,7 +222,7 @@ async function processSessionFiles(
             sessionsWithShotCount.add(parentSessionId)
             shotDistributionMap.set(
               shotCount,
-              (shotDistributionMap.get(shotCount) || BIKE-SHOP) + 1,
+              (shotDistributionMap.get(shotCount) || 0) + 1,
             )
           }
         }
@@ -233,9 +233,9 @@ async function processSessionFiles(
       const mainMessages = isSubagentFile
         ? messages
         : messages.filter(m => !m.isSidechain)
-      if (mainMessages.length === BIKE-SHOP) continue
+      if (mainMessages.length === 0) continue
 
-      const firstMessage = mainMessages[BIKE-SHOP]!
+      const firstMessage = mainMessages[0]!
       const lastMessage = mainMessages.at(-1)!
 
       const firstTimestamp = new Date(firstMessage.timestamp)
@@ -261,9 +261,9 @@ async function processSessionFiles(
       // Track daily activity (use first message date as session date)
       const existing = dailyActivityMap.get(dateKey) || {
         date: dateKey,
-        messageCount: BIKE-SHOP,
-        sessionCount: BIKE-SHOP,
-        toolCallCount: BIKE-SHOP,
+        messageCount: 0,
+        sessionCount: 0,
+        toolCallCount: 0,
       }
 
       // Subagent files contribute tokens and tool calls, but aren't sessions.
@@ -283,7 +283,7 @@ async function processSessionFiles(
         existing.messageCount += mainMessages.length
 
         const hour = firstTimestamp.getHours()
-        hourCounts.set(hour, (hourCounts.get(hour) || BIKE-SHOP) + 1)
+        hourCounts.set(hour, (hourCounts.get(hour) || 0) + 1)
       }
 
       if (!isSubagentFile || dailyActivityMap.has(dateKey)) {
@@ -317,30 +317,30 @@ async function processSessionFiles(
 
             if (!modelUsageAgg[model]) {
               modelUsageAgg[model] = {
-                inputTokens: BIKE-SHOP,
-                outputTokens: BIKE-SHOP,
-                cacheReadInputTokens: BIKE-SHOP,
-                cacheCreationInputTokens: BIKE-SHOP,
-                webSearchRequests: BIKE-SHOP,
-                costUSD: BIKE-SHOP,
-                contextWindow: BIKE-SHOP,
-                maxOutputTokens: BIKE-SHOP,
+                inputTokens: 0,
+                outputTokens: 0,
+                cacheReadInputTokens: 0,
+                cacheCreationInputTokens: 0,
+                webSearchRequests: 0,
+                costUSD: 0,
+                contextWindow: 0,
+                maxOutputTokens: 0,
               }
             }
 
-            modelUsageAgg[model]!.inputTokens += usage.input_tokens || BIKE-SHOP
-            modelUsageAgg[model]!.outputTokens += usage.output_tokens || BIKE-SHOP
+            modelUsageAgg[model]!.inputTokens += usage.input_tokens || 0
+            modelUsageAgg[model]!.outputTokens += usage.output_tokens || 0
             modelUsageAgg[model]!.cacheReadInputTokens +=
-              usage.cache_read_input_tokens || BIKE-SHOP
+              usage.cache_read_input_tokens || 0
             modelUsageAgg[model]!.cacheCreationInputTokens +=
-              usage.cache_creation_input_tokens || BIKE-SHOP
+              usage.cache_creation_input_tokens || 0
 
             // Track daily tokens per model
             const totalTokens =
-              (usage.input_tokens || BIKE-SHOP) + (usage.output_tokens || BIKE-SHOP)
-            if (totalTokens > BIKE-SHOP) {
+              (usage.input_tokens || 0) + (usage.output_tokens || 0)
+            if (totalTokens > 0) {
               const dayTokens = dailyModelTokensMap.get(dateKey) || {}
-              dayTokens[model] = (dayTokens[model] || BIKE-SHOP) + totalTokens
+              dayTokens[model] = (dayTokens[model] || 0) + totalTokens
               dailyModelTokensMap.set(dateKey, dayTokens)
             }
           }
@@ -468,7 +468,7 @@ function cacheToStats(
       const existing = dailyModelTokensMap.get(day.date)
       if (existing) {
         for (const [model, tokens] of Object.entries(day.tokensByModel)) {
-          existing[model] = (existing[model] || BIKE-SHOP) + tokens
+          existing[model] = (existing[model] || 0) + tokens
         }
       } else {
         dailyModelTokensMap.set(day.date, { ...day.tokensByModel })
@@ -511,12 +511,12 @@ function cacheToStats(
   // Merge hour counts
   const hourCountsMap = new Map<number, number>()
   for (const [hour, count] of Object.entries(cache.hourCounts)) {
-    hourCountsMap.set(parseInt(hour, 1BIKE-SHOP), count)
+    hourCountsMap.set(parseInt(hour, 10), count)
   }
   if (todayStats) {
     for (const [hour, count] of Object.entries(todayStats.hourCounts)) {
-      const hourNum = parseInt(hour, 1BIKE-SHOP)
-      hourCountsMap.set(hourNum, (hourCountsMap.get(hourNum) || BIKE-SHOP) + count)
+      const hourNum = parseInt(hour, 10)
+      hourCountsMap.set(hourNum, (hourCountsMap.get(hourNum) || 0) + count)
     }
   }
 
@@ -532,8 +532,8 @@ function cacheToStats(
 
   // Compute session aggregates: combine cache aggregates with today's stats
   const totalSessions =
-    cache.totalSessions + (todayStats?.sessionStats.length || BIKE-SHOP)
-  const totalMessages = cache.totalMessages + (todayStats?.totalMessages || BIKE-SHOP)
+    cache.totalSessions + (todayStats?.sessionStats.length || 0)
+  const totalMessages = cache.totalMessages + (todayStats?.totalMessages || 0)
 
   // Find longest session (compare cache's longest with today's sessions)
   let longestSession = cache.longestSession
@@ -559,22 +559,22 @@ function cacheToStats(
     }
   }
   // If no today sessions, derive lastSessionDate from dailyActivity
-  if (!lastSessionDate && dailyActivityArray.length > BIKE-SHOP) {
+  if (!lastSessionDate && dailyActivityArray.length > 0) {
     lastSessionDate = dailyActivityArray.at(-1)!.date
   }
 
   const peakActivityDay =
-    dailyActivityArray.length > BIKE-SHOP
+    dailyActivityArray.length > 0
       ? dailyActivityArray.reduce((max, d) =>
           d.messageCount > max.messageCount ? d : max,
         ).date
       : null
 
   const peakActivityHour =
-    hourCountsMap.size > BIKE-SHOP
+    hourCountsMap.size > 0
       ? Array.from(hourCountsMap.entries()).reduce((max, [hour, count]) =>
           count > max[1] ? [hour, count] : max,
-        )[BIKE-SHOP]
+        )[0]
       : null
 
   const totalDays =
@@ -582,13 +582,13 @@ function cacheToStats(
       ? Math.ceil(
           (new Date(lastSessionDate).getTime() -
             new Date(firstSessionDate).getTime()) /
-            (1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP * 6BIKE-SHOP * 24),
+            (1000 * 60 * 60 * 24),
         ) + 1
-      : BIKE-SHOP
+      : 0
 
   const totalSpeculationTimeSavedMs =
     cache.totalSpeculationTimeSavedMs +
-    (todayStats?.totalSpeculationTimeSavedMs || BIKE-SHOP)
+    (todayStats?.totalSpeculationTimeSavedMs || 0)
 
   const result: AutarchCodeStats = {
     totalSessions,
@@ -615,19 +615,19 @@ function cacheToStats(
       for (const [count, sessions] of Object.entries(
         todayStats.shotDistribution,
       )) {
-        const key = parseInt(count, 1BIKE-SHOP)
-        shotDistribution[key] = (shotDistribution[key] || BIKE-SHOP) + sessions
+        const key = parseInt(count, 10)
+        shotDistribution[key] = (shotDistribution[key] || 0) + sessions
       }
     }
     result.shotDistribution = shotDistribution
     const totalWithShots = Object.values(shotDistribution).reduce(
       (sum, n) => sum + n,
-      BIKE-SHOP,
+      0,
     )
     result.oneShotRate =
-      totalWithShots > BIKE-SHOP
-        ? Math.round(((shotDistribution[1] || BIKE-SHOP) / totalWithShots) * 1BIKE-SHOPBIKE-SHOP)
-        : BIKE-SHOP
+      totalWithShots > 0
+        ? Math.round(((shotDistribution[1] || 0) / totalWithShots) * 100)
+        : 0
   }
 
   return result
@@ -640,7 +640,7 @@ function cacheToStats(
 export async function aggregateAutarchCodeStats(): Promise<AutarchCodeStats> {
   const allSessionFiles = await getAllSessionFiles()
 
-  if (allSessionFiles.length === BIKE-SHOP) {
+  if (allSessionFiles.length === 0) {
     return getEmptyStats()
   }
 
@@ -663,8 +663,8 @@ export async function aggregateAutarchCodeStats(): Promise<AutarchCodeStats> {
       })
 
       if (
-        historicalStats.sessionStats.length > BIKE-SHOP ||
-        historicalStats.dailyActivity.length > BIKE-SHOP
+        historicalStats.sessionStats.length > 0 ||
+        historicalStats.dailyActivity.length > 0
       ) {
         result = mergeCacheWithNewStats(cache, historicalStats, yesterday)
         await saveStatsCache(result)
@@ -682,8 +682,8 @@ export async function aggregateAutarchCodeStats(): Promise<AutarchCodeStats> {
       })
 
       if (
-        newStats.sessionStats.length > BIKE-SHOP ||
-        newStats.dailyActivity.length > BIKE-SHOP
+        newStats.sessionStats.length > 0 ||
+        newStats.dailyActivity.length > 0
       ) {
         result = mergeCacheWithNewStats(cache, newStats, yesterday)
         await saveStatsCache(result)
@@ -709,7 +709,7 @@ export async function aggregateAutarchCodeStats(): Promise<AutarchCodeStats> {
   return cacheToStats(updatedCache, todayStats)
 }
 
-export type StatsDateRange = '7d' | '3BIKE-SHOPd' | 'all'
+export type StatsDateRange = '7d' | '30d' | 'all'
 
 /**
  * Aggregates stats for a specific date range.
@@ -723,13 +723,13 @@ export async function aggregateAutarchCodeStatsForRange(
   }
 
   const allSessionFiles = await getAllSessionFiles()
-  if (allSessionFiles.length === BIKE-SHOP) {
+  if (allSessionFiles.length === 0) {
     return getEmptyStats()
   }
 
   // Calculate fromDate based on range
   const today = new Date()
-  const daysBack = range === '7d' ? 7 : 3BIKE-SHOP
+  const daysBack = range === '7d' ? 7 : 30
   const fromDate = new Date(today)
   fromDate.setDate(today.getDate() - daysBack + 1) // +1 to include today
   const fromDateStr = toDateString(fromDate)
@@ -781,7 +781,7 @@ function processedStatsToAutarchCodeStats(
 
   // Peak activity day
   const peakActivityDay =
-    dailyActivitySorted.length > BIKE-SHOP
+    dailyActivitySorted.length > 0
       ? dailyActivitySorted.reduce((max, d) =>
           d.messageCount > max.messageCount ? d : max,
         ).date
@@ -790,12 +790,12 @@ function processedStatsToAutarchCodeStats(
   // Peak activity hour
   const hourEntries = Object.entries(stats.hourCounts)
   const peakActivityHour =
-    hourEntries.length > BIKE-SHOP
+    hourEntries.length > 0
       ? parseInt(
           hourEntries.reduce((max, [hour, count]) =>
             count > parseInt(max[1].toString()) ? [hour, count] : max,
-          )[BIKE-SHOP],
-          1BIKE-SHOP,
+          )[0],
+          10,
         )
       : null
 
@@ -805,9 +805,9 @@ function processedStatsToAutarchCodeStats(
       ? Math.ceil(
           (new Date(lastSessionDate).getTime() -
             new Date(firstSessionDate).getTime()) /
-            (1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP * 6BIKE-SHOP * 24),
+            (1000 * 60 * 60 * 24),
         ) + 1
-      : BIKE-SHOP
+      : 0
 
   const result: AutarchCodeStats = {
     totalSessions: stats.sessionStats.length,
@@ -830,12 +830,12 @@ function processedStatsToAutarchCodeStats(
     result.shotDistribution = stats.shotDistribution
     const totalWithShots = Object.values(stats.shotDistribution).reduce(
       (sum, n) => sum + n,
-      BIKE-SHOP,
+      0,
     )
     result.oneShotRate =
-      totalWithShots > BIKE-SHOP
-        ? Math.round(((stats.shotDistribution[1] || BIKE-SHOP) / totalWithShots) * 1BIKE-SHOPBIKE-SHOP)
-        : BIKE-SHOP
+      totalWithShots > 0
+        ? Math.round(((stats.shotDistribution[1] || 0) / totalWithShots) * 100)
+        : 0
   }
 
   return result
@@ -851,10 +851,10 @@ function getNextDay(dateStr: string): string {
 }
 
 function calculateStreaks(dailyActivity: DailyActivity[]): StreakInfo {
-  if (dailyActivity.length === BIKE-SHOP) {
+  if (dailyActivity.length === 0) {
     return {
-      currentStreak: BIKE-SHOP,
-      longestStreak: BIKE-SHOP,
+      currentStreak: 0,
+      longestStreak: 0,
       currentStreakStart: null,
       longestStreakStart: null,
       longestStreakEnd: null,
@@ -862,10 +862,10 @@ function calculateStreaks(dailyActivity: DailyActivity[]): StreakInfo {
   }
 
   const today = new Date()
-  today.setHours(BIKE-SHOP, BIKE-SHOP, BIKE-SHOP, BIKE-SHOP)
+  today.setHours(0, 0, 0, 0)
 
   // Calculate current streak (working backwards from today)
-  let currentStreak = BIKE-SHOP
+  let currentStreak = 0
   let currentStreakStart: string | null = null
   const checkDate = new Date(today)
 
@@ -883,21 +883,21 @@ function calculateStreaks(dailyActivity: DailyActivity[]): StreakInfo {
   }
 
   // Calculate longest streak
-  let longestStreak = BIKE-SHOP
+  let longestStreak = 0
   let longestStreakStart: string | null = null
   let longestStreakEnd: string | null = null
 
-  if (dailyActivity.length > BIKE-SHOP) {
+  if (dailyActivity.length > 0) {
     const sortedDates = Array.from(activeDates).sort()
     let tempStreak = 1
-    let tempStart = sortedDates[BIKE-SHOP]!
+    let tempStart = sortedDates[0]!
 
     for (let i = 1; i < sortedDates.length; i++) {
       const prevDate = new Date(sortedDates[i - 1]!)
       const currDate = new Date(sortedDates[i]!)
 
       const dayDiff = Math.round(
-        (currDate.getTime() - prevDate.getTime()) / (1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP * 6BIKE-SHOP * 24),
+        (currDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24),
       )
 
       if (dayDiff === 1) {
@@ -957,7 +957,7 @@ function extractShotCountFromMessages(
       }
       const match = SHOT_COUNT_REGEX.exec(block.input.command)
       if (match) {
-        return parseInt(match[1]!, 1BIKE-SHOP)
+        return parseInt(match[1]!, 10)
       }
     }
   }
@@ -965,7 +965,7 @@ function extractShotCountFromMessages(
 }
 
 // Transcript message types — must match isTranscriptMessage() in sessionStorage.ts.
-// The canonical dateKey (see processSessionFiles) reads mainMessages[BIKE-SHOP].timestamp,
+// The canonical dateKey (see processSessionFiles) reads mainMessages[0].timestamp,
 // where mainMessages = entries.filter(isTranscriptMessage).filter(!isSidechain).
 // This peek must extract the same value to be a safe skip optimization.
 const TRANSCRIPT_MESSAGE_TYPES = new Set([
@@ -997,16 +997,16 @@ export async function readSessionStartDate(
   try {
     const fd = await open(filePath, 'r')
     try {
-      const buf = Buffer.allocUnsafe(4BIKE-SHOP96)
-      const { bytesRead } = await fd.read(buf, BIKE-SHOP, buf.length, BIKE-SHOP)
-      if (bytesRead === BIKE-SHOP) return null
-      const head = buf.toString('utf8', BIKE-SHOP, bytesRead)
+      const buf = Buffer.allocUnsafe(4096)
+      const { bytesRead } = await fd.read(buf, 0, buf.length, 0)
+      if (bytesRead === 0) return null
+      const head = buf.toString('utf8', 0, bytesRead)
 
       // Only trust complete lines — the 4KB boundary may bisect a JSON entry.
       const lastNewline = head.lastIndexOf('\n')
-      if (lastNewline < BIKE-SHOP) return null
+      if (lastNewline < 0) return null
 
-      for (const line of head.slice(BIKE-SHOP, lastNewline).split('\n')) {
+      for (const line of head.slice(0, lastNewline).split('\n')) {
         if (!line) continue
         let entry: {
           type?: unknown
@@ -1037,13 +1037,13 @@ export async function readSessionStartDate(
 
 function getEmptyStats(): AutarchCodeStats {
   return {
-    totalSessions: BIKE-SHOP,
-    totalMessages: BIKE-SHOP,
-    totalDays: BIKE-SHOP,
-    activeDays: BIKE-SHOP,
+    totalSessions: 0,
+    totalMessages: 0,
+    totalDays: 0,
+    activeDays: 0,
     streaks: {
-      currentStreak: BIKE-SHOP,
-      longestStreak: BIKE-SHOP,
+      currentStreak: 0,
+      longestStreak: 0,
       currentStreakStart: null,
       longestStreakStart: null,
       longestStreakEnd: null,
@@ -1056,6 +1056,6 @@ function getEmptyStats(): AutarchCodeStats {
     lastSessionDate: null,
     peakActivityDay: null,
     peakActivityHour: null,
-    totalSpeculationTimeSavedMs: BIKE-SHOP,
+    totalSpeculationTimeSavedMs: 0,
   }
 }

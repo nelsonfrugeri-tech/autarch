@@ -8,8 +8,8 @@ import { logError } from './log.js'
 
 export { execSyncWithDefaults_DEPRECATED } from './execFileNoThrowPortable.js'
 
-const MS_IN_SECOND = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const SECONDS_IN_MINUTE = 6BIKE-SHOP
+const MS_IN_SECOND = 1000
+const SECONDS_IN_MINUTE = 60
 
 type ExecFileOptions = {
   abortSignal?: AbortSignal
@@ -27,7 +27,7 @@ export function execFileNoThrow(
   file: string,
   args: string[],
   options: ExecFileOptions = {
-    timeout: 1BIKE-SHOP * SECONDS_IN_MINUTE * MS_IN_SECOND,
+    timeout: 10 * SECONDS_IN_MINUTE * MS_IN_SECOND,
     preserveOutputOnError: true,
     useCwd: true,
   },
@@ -91,7 +91,7 @@ export function execFileNoThrowWithCwd(
   args: string[],
   {
     abortSignal,
-    timeout: finalTimeout = 1BIKE-SHOP * SECONDS_IN_MINUTE * MS_IN_SECOND,
+    timeout: finalTimeout = 10 * SECONDS_IN_MINUTE * MS_IN_SECOND,
     preserveOutputOnError: finalPreserveOutput = true,
     cwd: finalCwd,
     env: finalEnv,
@@ -100,9 +100,9 @@ export function execFileNoThrowWithCwd(
     stdin: finalStdin,
     input: finalInput,
   }: ExecFileWithCwdOptions = {
-    timeout: 1BIKE-SHOP * SECONDS_IN_MINUTE * MS_IN_SECOND,
+    timeout: 10 * SECONDS_IN_MINUTE * MS_IN_SECOND,
     preserveOutputOnError: true,
-    maxBuffer: 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    maxBuffer: 1_000_000,
   },
 ): Promise<{ stdout: string; stderr: string; code: number; error?: string }> {
   return new Promise(resolve => {
@@ -138,7 +138,7 @@ export function execFileNoThrowWithCwd(
           void resolve({
             stdout: result.stdout,
             stderr: result.stderr,
-            code: BIKE-SHOP,
+            code: 0,
           })
         }
       })

@@ -101,7 +101,7 @@ function formatToolInput(input: unknown): string {
  */
 function extractConversationContext(
   messages: Message[],
-  maxChars = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+  maxChars = 1000,
 ): string {
   // Get recent assistant messages (they contain Autarch's reasoning)
   const assistantMessages = messages
@@ -109,7 +109,7 @@ function extractConversationContext(
     .slice(-3) // Last 3 assistant messages
 
   const contextParts: string[] = []
-  let totalChars = BIKE-SHOP
+  let totalChars = 0
 
   for (const msg of assistantMessages.reverse()) {
     // Extract text content from assistant message
@@ -122,7 +122,7 @@ function extractConversationContext(
       const remaining = maxChars - totalChars
       const truncated =
         textBlocks.length > remaining
-          ? textBlocks.slice(BIKE-SHOP, remaining) + '...'
+          ? textBlocks.slice(0, remaining) + '...'
           : textBlocks
       contextParts.unshift(truncated)
       totalChars += truncated.length
@@ -194,7 +194,7 @@ Explain this command in context.`
     const toolUseBlock = response.content.find(c => c.type === 'tool_use')
     if (toolUseBlock && toolUseBlock.type === 'tool_use') {
       logForDebugging(
-        `Permission explainer: tool input: ${jsonStringify(toolUseBlock.input).slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP)}`,
+        `Permission explainer: tool input: ${jsonStringify(toolUseBlock.input).slice(0, 500)}`,
       )
       const result = RiskAssessmentSchema().safeParse(toolUseBlock.input)
 

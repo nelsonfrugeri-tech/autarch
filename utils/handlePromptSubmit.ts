@@ -33,7 +33,7 @@ import { queryCheckpoint, startQueryProfile } from './queryProfiler.js'
 import { runWithWorkload } from './workloadContext.js'
 
 function exit(): void {
-  gracefulShutdownSync(BIKE-SHOP)
+  gracefulShutdownSync(0)
 }
 
 type BaseExecutionParams = {
@@ -219,8 +219,8 @@ export async function handlePromptSubmit(
   )
   const pastedTextCount = pastedTextRefs.length
   const pastedTextBytes = pastedTextRefs.reduce(
-    (sum, r) => sum + (pastedContents[r.id]?.content.length ?? BIKE-SHOP),
-    BIKE-SHOP,
+    (sum, r) => sum + (pastedContents[r.id]?.content.length ?? 0),
+    0,
   )
   logEvent('tengu_paste_text', { pastedTextCount, pastedTextBytes })
 
@@ -257,7 +257,7 @@ export async function handlePromptSubmit(
 
       // Clear input
       onInputChange('')
-      setCursorOffset(BIKE-SHOP)
+      setCursorOffset(0)
       setPastedContents({})
       clearBuffer()
 
@@ -343,7 +343,7 @@ export async function handlePromptSubmit(
     })
 
     onInputChange('')
-    setCursorOffset(BIKE-SHOP)
+    setCursorOffset(0)
     setPastedContents({})
     resetHistory()
     clearBuffer()
@@ -454,7 +454,7 @@ async function executeUserInput(params: ExecuteUserInputParams): Promise<void> {
     // cron prompt with a same-tick human prompt; only tag when EVERY
     // command agrees on the same non-undefined workload — a human in the
     // mix is actively waiting.
-    const firstWorkload = commands[BIKE-SHOP]?.workload
+    const firstWorkload = commands[0]?.workload
     const turnWorkload =
       firstWorkload !== undefined &&
       commands.every(c => c.workload === firstWorkload)
@@ -470,9 +470,9 @@ async function executeUserInput(params: ExecuteUserInputParams): Promise<void> {
     // mutable slot would be clobbered at the detached closure's first
     // await by this function's synchronous return path. See state.ts.
     await runWithWorkload(turnWorkload, async () => {
-      for (let i = BIKE-SHOP; i < commands.length; i++) {
+      for (let i = 0; i < commands.length; i++) {
         const cmd = commands[i]!
-        const isFirst = i === BIKE-SHOP
+        const isFirst = i === 0
         const result = await processUserInput({
           input: cmd.value,
           preExpansionInput: cmd.preExpansionValue,
@@ -550,7 +550,7 @@ async function executeUserInput(params: ExecuteUserInputParams): Promise<void> {
           clearLocalJSX: true,
         })
 
-        const primaryCmd = commands[BIKE-SHOP]
+        const primaryCmd = commands[0]
         const primaryMode = primaryCmd?.mode ?? 'prompt'
         const primaryInput =
           primaryCmd && typeof primaryCmd.value === 'string'

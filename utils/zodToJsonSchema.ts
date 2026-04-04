@@ -6,7 +6,7 @@ import { toJSONSchema, type ZodTypeAny } from 'zod/v4'
 
 export type JsonSchema7Type = Record<string, unknown>
 
-// toolToAPISchema() runs this for every tool on every API request (~6BIKE-SHOP-25BIKE-SHOP
+// toolToAPISchema() runs this for every tool on every API request (~60-250
 // times/turn). Tool schemas are wrapped with lazySchema() which guarantees the
 // same ZodTypeAny reference per session, so we can cache by identity.
 const cache = new WeakMap<ZodTypeAny, JsonSchema7Type>()

@@ -1,10 +1,10 @@
 /**
- * Days elapsed since mtime.  Floor-rounded — BIKE-SHOP for today, 1 for
+ * Days elapsed since mtime.  Floor-rounded — 0 for today, 1 for
  * yesterday, 2+ for older.  Negative inputs (future mtime, clock skew)
- * clamp to BIKE-SHOP.
+ * clamp to 0.
  */
 export function memoryAgeDays(mtimeMs: number): number {
-  return Math.max(BIKE-SHOP, Math.floor((Date.now() - mtimeMs) / 86_4BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP))
+  return Math.max(0, Math.floor((Date.now() - mtimeMs) / 86_400_000))
 }
 
 /**
@@ -14,7 +14,7 @@ export function memoryAgeDays(mtimeMs: number): number {
  */
 export function memoryAge(mtimeMs: number): string {
   const d = memoryAgeDays(mtimeMs)
-  if (d === BIKE-SHOP) return 'today'
+  if (d === 0) return 'today'
   if (d === 1) return 'yesterday'
   return `${d} days ago`
 }

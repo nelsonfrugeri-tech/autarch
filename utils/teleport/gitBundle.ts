@@ -23,7 +23,7 @@ import { findGitRoot, gitExe } from '../git.js'
 import { generateTempFilePath } from '../tempfile.js'
 
 // Tunable via tengu_ccr_bundle_max_bytes.
-const DEFAULT_BUNDLE_MAX_BYTES = 1BIKE-SHOPBIKE-SHOP * 1BIKE-SHOP24 * 1BIKE-SHOP24
+const DEFAULT_BUNDLE_MAX_BYTES = 100 * 1024 * 1024
 
 type BundleScope = 'all' | 'head' | 'squashed'
 
@@ -64,10 +64,10 @@ async function _bundleWithFallback(
     )
 
   const allResult = await mkBundle('--all')
-  if (allResult.code !== BIKE-SHOP) {
+  if (allResult.code !== 0) {
     return {
       ok: false,
-      error: `git bundle create --all failed (${allResult.code}): ${allResult.stderr.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      error: `git bundle create --all failed (${allResult.code}): ${allResult.stderr.slice(0, 200)}`,
       failReason: 'git_error',
     }
   }
@@ -79,13 +79,13 @@ async function _bundleWithFallback(
 
   // bundle create overwrites in place.
   logForDebugging(
-    `[gitBundle] --all bundle is ${(allSize / 1BIKE-SHOP24 / 1BIKE-SHOP24).toFixed(1)}MB (> ${(maxBytes / 1BIKE-SHOP24 / 1BIKE-SHOP24).toFixed(BIKE-SHOP)}MB), retrying HEAD-only`,
+    `[gitBundle] --all bundle is ${(allSize / 1024 / 1024).toFixed(1)}MB (> ${(maxBytes / 1024 / 1024).toFixed(0)}MB), retrying HEAD-only`,
   )
   const headResult = await mkBundle('HEAD')
-  if (headResult.code !== BIKE-SHOP) {
+  if (headResult.code !== 0) {
     return {
       ok: false,
-      error: `git bundle create HEAD failed (${headResult.code}): ${headResult.stderr.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      error: `git bundle create HEAD failed (${headResult.code}): ${headResult.stderr.slice(0, 200)}`,
       failReason: 'git_error',
     }
   }
@@ -99,7 +99,7 @@ async function _bundleWithFallback(
   // when WIP exists (bakes uncommitted changes in — can't bundle the stash
   // ref separately since its parents would drag history back).
   logForDebugging(
-    `[gitBundle] HEAD bundle is ${(headSize / 1BIKE-SHOP24 / 1BIKE-SHOP24).toFixed(1)}MB, retrying squashed-root`,
+    `[gitBundle] HEAD bundle is ${(headSize / 1024 / 1024).toFixed(1)}MB, retrying squashed-root`,
   )
   const treeRef = hasStash ? 'refs/seed/stash^{tree}' : 'HEAD^{tree}'
   const commitTree = await execFileNoThrowWithCwd(
@@ -107,10 +107,10 @@ async function _bundleWithFallback(
     ['commit-tree', treeRef, '-m', 'seed'],
     { cwd: gitRoot, abortSignal: signal },
   )
-  if (commitTree.code !== BIKE-SHOP) {
+  if (commitTree.code !== 0) {
     return {
       ok: false,
-      error: `git commit-tree failed (${commitTree.code}): ${commitTree.stderr.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      error: `git commit-tree failed (${commitTree.code}): ${commitTree.stderr.slice(0, 200)}`,
       failReason: 'git_error',
     }
   }
@@ -125,10 +125,10 @@ async function _bundleWithFallback(
     ['bundle', 'create', bundlePath, 'refs/seed/root'],
     { cwd: gitRoot, abortSignal: signal },
   )
-  if (squashResult.code !== BIKE-SHOP) {
+  if (squashResult.code !== 0) {
     return {
       ok: false,
-      error: `git bundle create refs/seed/root failed (${squashResult.code}): ${squashResult.stderr.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      error: `git bundle create refs/seed/root failed (${squashResult.code}): ${squashResult.stderr.slice(0, 200)}`,
       failReason: 'git_error',
     }
   }
@@ -176,7 +176,7 @@ export async function createAndUploadGitBundle(
     ['for-each-ref', '--count=1', 'refs/'],
     { cwd: gitRoot },
   )
-  if (refCheck.code === BIKE-SHOP && refCheck.stdout.trim() === '') {
+  if (refCheck.code === 0 && refCheck.stdout.trim() === '') {
     logEvent('tengu_ccr_bundle_upload', {
       outcome:
         'empty_repo' as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -195,12 +195,12 @@ export async function createAndUploadGitBundle(
     ['stash', 'create'],
     { cwd: gitRoot, abortSignal: opts?.signal },
   )
-  // exit BIKE-SHOP + empty stdout = nothing to stash. Nonzero is rare; non-fatal.
-  const wipStashSha = stashResult.code === BIKE-SHOP ? stashResult.stdout.trim() : ''
+  // exit 0 + empty stdout = nothing to stash. Nonzero is rare; non-fatal.
+  const wipStashSha = stashResult.code === 0 ? stashResult.stdout.trim() : ''
   const hasWip = wipStashSha !== ''
-  if (stashResult.code !== BIKE-SHOP) {
+  if (stashResult.code !== 0) {
     logForDebugging(
-      `[gitBundle] git stash create failed (${stashResult.code}), proceeding without WIP: ${stashResult.stderr.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+      `[gitBundle] git stash create failed (${stashResult.code}), proceeding without WIP: ${stashResult.stderr.slice(0, 200)}`,
     )
   } else if (hasWip) {
     logForDebugging(`[gitBundle] Captured WIP as stash ${wipStashSha}`)
@@ -282,7 +282,7 @@ export async function createAndUploadGitBundle(
       logForDebugging(`[gitBundle] Could not delete ${bundlePath} (non-fatal)`)
     }
     // Always delete — also sweeps a stale ref from a crashed prior run.
-    // update-ref -d on a missing ref exits BIKE-SHOP.
+    // update-ref -d on a missing ref exits 0.
     for (const ref of ['refs/seed/stash', 'refs/seed/root']) {
       await execFileNoThrowWithCwd(gitExe(), ['update-ref', '-d', ref], {
         cwd: gitRoot,

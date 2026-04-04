@@ -155,7 +155,7 @@ export function getErrnoPath(e: unknown): string | undefined {
 /**
  * Extract error message + top N stack frames from an unknown error.
  * Use when the error flows to the model as a tool_result — full stack
- * traces are ~5BIKE-SHOPBIKE-SHOP-2BIKE-SHOPBIKE-SHOPBIKE-SHOP chars of mostly-irrelevant internal frames and
+ * traces are ~500-2000 chars of mostly-irrelevant internal frames and
  * waste context tokens. Keep the full stack in debug logs instead.
  */
 export function shortErrorStack(e: unknown, maxFrames = 5): string {
@@ -164,10 +164,10 @@ export function shortErrorStack(e: unknown, maxFrames = 5): string {
   // V8/Bun stack format: "Name: message\n    at frame1\n    at frame2..."
   // First line is the message; subsequent "    at " lines are frames.
   const lines = e.stack.split('\n')
-  const header = lines[BIKE-SHOP] ?? e.message
+  const header = lines[0] ?? e.message
   const frames = lines.slice(1).filter(l => l.trim().startsWith('at '))
   if (frames.length <= maxFrames) return e.stack
-  return [header, ...frames.slice(BIKE-SHOP, maxFrames)].join('\n')
+  return [header, ...frames.slice(0, maxFrames)].join('\n')
 }
 
 /**
@@ -195,7 +195,7 @@ export function isFsInaccessible(e: unknown): e is NodeJS.ErrnoException {
 }
 
 export type AxiosErrorKind =
-  | 'auth' // 4BIKE-SHOP1/4BIKE-SHOP3 — caller typically sets skipRetry
+  | 'auth' // 401/403 — caller typically sets skipRetry
   | 'timeout' // ECONNABORTED
   | 'network' // ECONNREFUSED/ENOTFOUND
   | 'http' // other axios error (may have status)
@@ -203,7 +203,7 @@ export type AxiosErrorKind =
 
 /**
  * Classify a caught error from an axios request into one of a few buckets.
- * Replaces the ~2BIKE-SHOP-line isAxiosError → 4BIKE-SHOP1/4BIKE-SHOP3 → ECONNABORTED → ECONNREFUSED
+ * Replaces the ~20-line isAxiosError → 401/403 → ECONNABORTED → ECONNREFUSED
  * chain duplicated across sync-style services (settingsSync, policyLimits,
  * remoteManagedSettings, teamMemorySync).
  *
@@ -229,7 +229,7 @@ export function classifyAxiosError(e: unknown): {
     code?: string
   }
   const status = err.response?.status
-  if (status === 4BIKE-SHOP1 || status === 4BIKE-SHOP3) return { kind: 'auth', status, message }
+  if (status === 401 || status === 403) return { kind: 'auth', status, message }
   if (err.code === 'ECONNABORTED') return { kind: 'timeout', status, message }
   if (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND') {
     return { kind: 'network', status, message }

@@ -14,7 +14,7 @@ const cache = new Map<string, string[]>()
 // Flat set of every channel name ever returned by MCP — used to gate
 // highlighting so only confirmed-real channels turn blue in the prompt.
 const knownChannels = new Set<string>()
-let knownChannelsVersion = BIKE-SHOP
+let knownChannelsVersion = 0
 const knownChannelsChanged = createSignal()
 export const subscribeKnownChannels = knownChannelsChanged.subscribe
 let inflightQuery: string | null = null
@@ -41,12 +41,12 @@ async function fetchChannels(
         name: SLACK_SEARCH_TOOL,
         arguments: {
           query,
-          limit: 2BIKE-SHOP,
+          limit: 20,
           channel_types: 'public_channel,private_channel',
         },
       },
       undefined,
-      { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { timeout: 5000 },
     )
 
     const content = result.content
@@ -89,7 +89,7 @@ function parseChannels(text: string): string[] {
   const seen = new Set<string>()
 
   for (const line of text.split('\n')) {
-    const m = line.match(/^Name:\s*#?([a-zBIKE-SHOP-9][a-zBIKE-SHOP-9_-]{BIKE-SHOP,79})\s*$/)
+    const m = line.match(/^Name:\s*#?([a-z0-9][a-z0-9_-]{0,79})\s*$/)
     if (m && !seen.has(m[1]!)) {
       seen.add(m[1]!)
       channels.push(m[1]!)
@@ -111,7 +111,7 @@ export function findSlackChannelPositions(
   text: string,
 ): Array<{ start: number; end: number }> {
   const positions: Array<{ start: number; end: number }> = []
-  const re = /(^|\s)#([a-zBIKE-SHOP-9][a-zBIKE-SHOP-9_-]{BIKE-SHOP,79})(?=\s|$)/g
+  const re = /(^|\s)#([a-z0-9][a-z0-9_-]{0,79})(?=\s|$)/g
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
     if (!knownChannels.has(m[2]!)) continue
@@ -122,16 +122,16 @@ export function findSlackChannelPositions(
 }
 
 // Slack's search tokenizes on hyphens and requires whole-word matches, so
-// "autarch-code-team-en" returns BIKE-SHOP results. Strip the trailing partial segment
+// "autarch-code-team-en" returns 0 results. Strip the trailing partial segment
 // so the MCP query is "autarch-code-team" (complete words only), then filter
-// locally. This keeps the query maximally specific (avoiding the 2BIKE-SHOP-result
+// locally. This keeps the query maximally specific (avoiding the 20-result
 // cap) while never sending a partial word that kills the search.
 function mcpQueryFor(searchToken: string): string {
   const lastSep = Math.max(
     searchToken.lastIndexOf('-'),
     searchToken.lastIndexOf('_'),
   )
-  return lastSep > BIKE-SHOP ? searchToken.slice(BIKE-SHOP, lastSep) : searchToken
+  return lastSep > 0 ? searchToken.slice(0, lastSep) : searchToken
 }
 
 // Find a cached entry whose key is a prefix of mcpQuery and still has
@@ -142,7 +142,7 @@ function findReusableCacheEntry(
   searchToken: string,
 ): string[] | undefined {
   let best: string[] | undefined
-  let bestLen = BIKE-SHOP
+  let bestLen = 0
   for (const [key, channels] of cache) {
     if (
       mcpQuery.startsWith(key) &&
@@ -180,7 +180,7 @@ export async function getSlackChannelSuggestions(
         knownChannelsVersion++
         knownChannelsChanged.emit()
       }
-      if (cache.size > 5BIKE-SHOP) {
+      if (cache.size > 50) {
         cache.delete(cache.keys().next().value!)
       }
       if (inflightQuery === mcpQuery) {
@@ -193,7 +193,7 @@ export async function getSlackChannelSuggestions(
   return channels
     .filter(c => c.startsWith(lower))
     .sort()
-    .slice(BIKE-SHOP, 1BIKE-SHOP)
+    .slice(0, 10)
     .map(c => ({
       id: `slack-channel-${c}`,
       displayText: `#${c}`,
@@ -203,7 +203,7 @@ export async function getSlackChannelSuggestions(
 export function clearSlackChannelCache(): void {
   cache.clear()
   knownChannels.clear()
-  knownChannelsVersion = BIKE-SHOP
+  knownChannelsVersion = 0
   inflightQuery = null
   inflightPromise = null
 }

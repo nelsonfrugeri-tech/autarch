@@ -198,10 +198,10 @@ export function withMemoryCorrectionHint(message: string): string {
  * Deterministic: same UUID always produces the same short ID.
  */
 export function deriveShortMessageId(uuid: string): string {
-  // Take first 1BIKE-SHOP hex chars from the UUID (skipping dashes)
-  const hex = uuid.replace(/-/g, '').slice(BIKE-SHOP, 1BIKE-SHOP)
+  // Take first 10 hex chars from the UUID (skipping dashes)
+  const hex = uuid.replace(/-/g, '').slice(0, 10)
   // Convert to base36 for shorter representation, take 6 chars
-  return parseInt(hex, 16).toString(36).slice(BIKE-SHOP, 6)
+  return parseInt(hex, 16).toString(36).slice(0, 6)
 }
 
 export const INTERRUPT_MESSAGE = '[Request interrupted by user]'
@@ -313,8 +313,8 @@ export function isSyntheticMessage(message: Message): boolean {
     message.type !== 'attachment' &&
     message.type !== 'system' &&
     Array.isArray(message.message.content) &&
-    message.message.content[BIKE-SHOP]?.type === 'text' &&
-    SYNTHETIC_MESSAGES.has(message.message.content[BIKE-SHOP].text)
+    message.message.content[0]?.type === 'text' &&
+    SYNTHETIC_MESSAGES.has(message.message.content[0].text)
   )
 }
 
@@ -339,7 +339,7 @@ export function getLastAssistantMessage(
 }
 
 export function hasToolCallsInLastAssistantTurn(messages: Message[]): boolean {
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const message = messages[i]
     if (message && message.type === 'assistant') {
       const assistantMessage = message as AssistantMessage
@@ -360,15 +360,15 @@ function baseCreateAssistantMessage({
   errorDetails,
   isVirtual,
   usage = {
-    input_tokens: BIKE-SHOP,
-    output_tokens: BIKE-SHOP,
-    cache_creation_input_tokens: BIKE-SHOP,
-    cache_read_input_tokens: BIKE-SHOP,
-    server_tool_use: { web_search_requests: BIKE-SHOP, web_fetch_requests: BIKE-SHOP },
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+    server_tool_use: { web_search_requests: 0, web_fetch_requests: 0 },
     service_tier: null,
     cache_creation: {
-      ephemeral_1h_input_tokens: BIKE-SHOP,
-      ephemeral_5m_input_tokens: BIKE-SHOP,
+      ephemeral_1h_input_tokens: 0,
+      ephemeral_5m_input_tokens: 0,
     },
     inference_geo: null,
     iterations: null,
@@ -529,7 +529,7 @@ export function prepareUserContent({
   inputString: string
   precedingInputBlocks: ContentBlockParam[]
 }): string | ContentBlockParam[] {
-  if (precedingInputBlocks.length === BIKE-SHOP) {
+  if (precedingInputBlocks.length === 0) {
     return inputString
   }
 
@@ -650,8 +650,8 @@ export function extractTag(html: string, tagName: string): string | null {
   )
 
   let match
-  let depth = BIKE-SHOP
-  let lastIndex = BIKE-SHOP
+  let depth = 0
+  let lastIndex = 0
   const openingTag = new RegExp(`<${escapedTag}(?:\\s+[^>]*?)?>`, 'gi')
   const closingTag = new RegExp(`<\\/${escapedTag}>`, 'gi')
 
@@ -661,26 +661,26 @@ export function extractTag(html: string, tagName: string): string | null {
     const beforeMatch = html.slice(lastIndex, match.index)
 
     // Reset depth counter
-    depth = BIKE-SHOP
+    depth = 0
 
     // Count opening tags before this match
-    openingTag.lastIndex = BIKE-SHOP
+    openingTag.lastIndex = 0
     while (openingTag.exec(beforeMatch) !== null) {
       depth++
     }
 
     // Count closing tags before this match
-    closingTag.lastIndex = BIKE-SHOP
+    closingTag.lastIndex = 0
     while (closingTag.exec(beforeMatch) !== null) {
       depth--
     }
 
     // Only include content if we're at the correct nesting level
-    if (depth === BIKE-SHOP && content) {
+    if (depth === 0 && content) {
       return content
     }
 
-    lastIndex = match.index + match[BIKE-SHOP].length
+    lastIndex = match.index + match[0].length
   }
 
   return null
@@ -696,10 +696,10 @@ export function isNotEmptyMessage(message: Message): boolean {
   }
 
   if (typeof message.message.content === 'string') {
-    return message.message.content.trim().length > BIKE-SHOP
+    return message.message.content.trim().length > 0
   }
 
-  if (message.message.content.length === BIKE-SHOP) {
+  if (message.message.content.length === 0) {
     return false
   }
 
@@ -708,14 +708,14 @@ export function isNotEmptyMessage(message: Message): boolean {
     return true
   }
 
-  if (message.message.content[BIKE-SHOP]!.type !== 'text') {
+  if (message.message.content[0]!.type !== 'text') {
     return true
   }
 
   return (
-    message.message.content[BIKE-SHOP]!.text.trim().length > BIKE-SHOP &&
-    message.message.content[BIKE-SHOP]!.text !== NO_CONTENT_MESSAGE &&
-    message.message.content[BIKE-SHOP]!.text !== INTERRUPT_MESSAGE_FOR_TOOL_USE
+    message.message.content[0]!.text.trim().length > 0 &&
+    message.message.content[0]!.text !== NO_CONTENT_MESSAGE &&
+    message.message.content[0]!.text !== INTERRUPT_MESSAGE_FOR_TOOL_USE
   )
 }
 
@@ -723,8 +723,8 @@ export function isNotEmptyMessage(message: Message): boolean {
 // parent UUID + content block index so that the same input always produces the
 // same key across calls. Used by normalizeMessages and synthetic message creation.
 export function deriveUUID(parentUUID: UUID, index: number): UUID {
-  const hex = index.toString(16).padStart(12, 'BIKE-SHOP')
-  return `${parentUUID.slice(BIKE-SHOP, 24)}${hex}` as UUID
+  const hex = index.toString(16).padStart(12, '0')
+  return `${parentUUID.slice(0, 24)}${hex}` as UUID
 }
 
 // Split messages, so each content block gets its own message
@@ -780,7 +780,7 @@ export function normalizeMessages(messages: Message[]): NormalizedMessage[] {
         return [message]
       case 'user': {
         if (typeof message.message.content === 'string') {
-          const uuid = isNewChain ? deriveUUID(message.uuid, BIKE-SHOP) : message.uuid
+          const uuid = isNewChain ? deriveUUID(message.uuid, 0) : message.uuid
           return [
             {
               ...message,
@@ -793,7 +793,7 @@ export function normalizeMessages(messages: Message[]): NormalizedMessage[] {
           ]
         }
         isNewChain = isNewChain || message.message.content.length > 1
-        let imageIndex = BIKE-SHOP
+        let imageIndex = 0
         return message.message.content.map((_, index) => {
           const isImage = _.type === 'image'
           // For image content blocks, extract just the ID for this image
@@ -846,7 +846,7 @@ export function isToolUseResultMessage(
   return (
     message.type === 'user' &&
     ((Array.isArray(message.message.content) &&
-      message.message.content[BIKE-SHOP]?.type === 'tool_result') ||
+      message.message.content[0]?.type === 'tool_result') ||
       Boolean(message.toolUseResult))
   )
 }
@@ -881,7 +881,7 @@ export function reorderMessagesInUI(
   for (const message of messages) {
     // Handle tool use messages
     if (isToolUseRequestMessage(message)) {
-      const toolUseID = message.message.content[BIKE-SHOP]?.id
+      const toolUseID = message.message.content[0]?.id
       if (toolUseID) {
         if (!toolUseGroups.has(toolUseID)) {
           toolUseGroups.set(toolUseID, {
@@ -917,9 +917,9 @@ export function reorderMessagesInUI(
     // Handle tool results
     if (
       message.type === 'user' &&
-      message.message.content[BIKE-SHOP]?.type === 'tool_result'
+      message.message.content[0]?.type === 'tool_result'
     ) {
-      const toolUseID = message.message.content[BIKE-SHOP].tool_use_id
+      const toolUseID = message.message.content[0].tool_use_id
       if (!toolUseGroups.has(toolUseID)) {
         toolUseGroups.set(toolUseID, {
           toolUse: null,
@@ -963,7 +963,7 @@ export function reorderMessagesInUI(
   for (const message of messages) {
     // Check if this is a tool use
     if (isToolUseRequestMessage(message)) {
-      const toolUseID = message.message.content[BIKE-SHOP]?.id
+      const toolUseID = message.message.content[0]?.id
       if (toolUseID && !processedToolUses.has(toolUseID)) {
         processedToolUses.add(toolUseID)
         const group = toolUseGroups.get(toolUseID)
@@ -992,7 +992,7 @@ export function reorderMessagesInUI(
 
     if (
       message.type === 'user' &&
-      message.message.content[BIKE-SHOP]?.type === 'tool_result'
+      message.message.content[0]?.type === 'tool_result'
     ) {
       // Skip - already handled in tool use groups
       continue
@@ -1100,11 +1100,11 @@ export function getToolResultIDs(normalizedMessages: NormalizedMessage[]): {
 } {
   return Object.fromEntries(
     normalizedMessages.flatMap(_ =>
-      _.type === 'user' && _.message.content[BIKE-SHOP]?.type === 'tool_result'
+      _.type === 'user' && _.message.content[0]?.type === 'tool_result'
         ? [
             [
-              _.message.content[BIKE-SHOP].tool_use_id,
-              _.message.content[BIKE-SHOP].is_error ?? false,
+              _.message.content[0].tool_use_id,
+              _.message.content[0].is_error ?? false,
             ],
           ]
         : ([] as [string, boolean][]),
@@ -1230,7 +1230,7 @@ export function buildMessageLookups(
           byHookEvent = new Map()
           inProgressHookCounts.set(toolUseID, byHookEvent)
         }
-        byHookEvent.set(hookEvent, (byHookEvent.get(hookEvent) ?? BIKE-SHOP) + 1)
+        byHookEvent.set(hookEvent, (byHookEvent.get(hookEvent) ?? 0) + 1)
       }
     }
 
@@ -1347,7 +1347,7 @@ export const EMPTY_LOOKUPS: MessageLookups = {
   resolvedHookCounts: new Map(),
   toolResultByToolUseID: new Map(),
   toolUseByToolUseID: new Map(),
-  normalizedMessageCount: BIKE-SHOP,
+  normalizedMessageCount: 0,
   resolvedToolUseIDs: new Set(),
   erroredToolUseIDs: new Set(),
 }
@@ -1452,9 +1452,9 @@ export function hasUnresolvedHooksFromLookup(
   lookups: MessageLookups,
 ): boolean {
   const inProgressCount =
-    lookups.inProgressHookCounts.get(toolUseID)?.get(hookEvent) ?? BIKE-SHOP
+    lookups.inProgressHookCounts.get(toolUseID)?.get(hookEvent) ?? 0
   const resolvedCount =
-    lookups.resolvedHookCounts.get(toolUseID)?.get(hookEvent) ?? BIKE-SHOP
+    lookups.resolvedHookCounts.get(toolUseID)?.get(hookEvent) ?? 0
   return inProgressCount > resolvedCount
 }
 
@@ -1467,9 +1467,9 @@ export function getToolUseIDs(
         (_): _ is NormalizedAssistantMessage<BetaToolUseBlock> =>
           _.type === 'assistant' &&
           Array.isArray(_.message.content) &&
-          _.message.content[BIKE-SHOP]?.type === 'tool_use',
+          _.message.content[0]?.type === 'tool_use',
       )
-      .map(_ => _.message.content[BIKE-SHOP].id),
+      .map(_ => _.message.content[0].id),
   )
 }
 
@@ -1487,7 +1487,7 @@ export function reorderAttachmentsForAPI(messages: Message[]): Message[] {
   const pendingAttachments: AttachmentMessage[] = []
 
   // Scan from the bottom up
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const message = messages[i]!
 
     if (message.type === 'attachment') {
@@ -1499,17 +1499,17 @@ export function reorderAttachmentsForAPI(messages: Message[]): Message[] {
         message.type === 'assistant' ||
         (message.type === 'user' &&
           Array.isArray(message.message.content) &&
-          message.message.content[BIKE-SHOP]?.type === 'tool_result')
+          message.message.content[0]?.type === 'tool_result')
 
-      if (isStoppingPoint && pendingAttachments.length > BIKE-SHOP) {
+      if (isStoppingPoint && pendingAttachments.length > 0) {
         // Hit a stopping point — attachments stop here (go after the stopping point).
         // pendingAttachments is already reversed; after the final result.reverse()
         // they will appear in original order right after `message`.
-        for (let j = BIKE-SHOP; j < pendingAttachments.length; j++) {
+        for (let j = 0; j < pendingAttachments.length; j++) {
           result.push(pendingAttachments[j]!)
         }
         result.push(message)
-        pendingAttachments.length = BIKE-SHOP
+        pendingAttachments.length = 0
       } else {
         // Regular message
         result.push(message)
@@ -1518,7 +1518,7 @@ export function reorderAttachmentsForAPI(messages: Message[]): Message[] {
   }
 
   // Any remaining attachments bubble all the way to the top.
-  for (let j = BIKE-SHOP; j < pendingAttachments.length; j++) {
+  for (let j = 0; j < pendingAttachments.length; j++) {
     result.push(pendingAttachments[j]!)
   }
 
@@ -1591,7 +1591,7 @@ function stripUnavailableToolReferencesFromUserMessage(
         })
 
         // If all content was filtered out, replace with a placeholder
-        if (filteredContent.length === BIKE-SHOP) {
+        if (filteredContent.length === 0) {
           return {
             ...block,
             content: [
@@ -1637,13 +1637,13 @@ function appendMessageTagToUserMessage(message: UserMessage): UserMessage {
     }
   }
 
-  if (!Array.isArray(content) || content.length === BIKE-SHOP) {
+  if (!Array.isArray(content) || content.length === 0) {
     return message
   }
 
   // Find the last text block
   let lastTextIdx = -1
-  for (let i = content.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = content.length - 1; 1; i--) {
     if (content[i]!.type === 'text') {
       lastTextIdx = i
       break
@@ -1708,7 +1708,7 @@ export function stripToolReferenceBlocksFromUserMessage(
         )
 
         // If all content was tool_reference blocks, replace with a placeholder
-        if (filteredContent.length === BIKE-SHOP) {
+        if (filteredContent.length === 0) {
           return {
             ...block,
             content: [
@@ -1826,9 +1826,9 @@ function ensureSystemReminderWrap(msg: UserMessage): UserMessage {
  *
  * Non-system-reminder text (real user input, TOOL_REFERENCE_TURN_BOUNDARY,
  * context-collapse `<collapsed>` summaries) stays untouched — a Human: boundary
- * before actual user input is semantically correct. A/B (sai-2BIKE-SHOP26BIKE-SHOP31BIKE-SHOP-1619BIKE-SHOP1,
+ * before actual user input is semantically correct. A/B (sai-20260310-161901,
  * Arm B) confirms: real user input left as sibling + 2 SR-text teachers
- * removed → BIKE-SHOP%.
+ * removed → 0%.
  *
  * Idempotent. Pure function of shape.
  */
@@ -1852,7 +1852,7 @@ function smooshSystemReminderSiblings(
         kept.push(b)
       }
     }
-    if (srText.length === BIKE-SHOP) return msg
+    if (srText.length === 0) return msg
 
     // Smoosh into the LAST tool_result (positionally adjacent in rendered prompt)
     const lastTrIdx = kept.findLastIndex(b => b.type === 'tool_result')
@@ -1861,7 +1861,7 @@ function smooshSystemReminderSiblings(
     if (smooshed === null) return msg // tool_ref constraint — leave alone
 
     const newContent = [
-      ...kept.slice(BIKE-SHOP, lastTrIdx),
+      ...kept.slice(0, lastTrIdx),
       smooshed,
       ...kept.slice(lastTrIdx + 1),
     ]
@@ -1878,7 +1878,7 @@ function smooshSystemReminderSiblings(
  *
  * Read-side guard for transcripts persisted before smooshIntoToolResult
  * learned to filter on is_error. Without this a resumed session with one
- * of these 4BIKE-SHOPBIKE-SHOPs on every call and can't be recovered by /fork. Adjacent
+ * of these 400s on every call and can't be recovered by /fork. Adjacent
  * text left behind by a stripped image is re-merged.
  */
 function sanitizeErrorToolResultContent(
@@ -1898,7 +1898,7 @@ function sanitizeErrorToolResultContent(
       changed = true
       const texts = trContent.filter(c => c.type === 'text').map(c => c.text)
       const textOnly: TextBlockParam[] =
-        texts.length > BIKE-SHOP ? [{ type: 'text', text: texts.join('\n\n') }] : []
+        texts.length > 0 ? [{ type: 'text', text: texts.join('\n\n') }] : []
       return { ...b, content: textOnly }
     })
     if (!changed) return msg
@@ -1914,7 +1914,7 @@ function sanitizeErrorToolResultContent(
  * (auto-memory, skill reminders, etc.) create a second human-turn segment
  * right after the functions-close tag — an anomalous pattern the model
  * imprints on. At a later tool-results tail, the model completes the
- * pattern and emits the stop sequence. See #21BIKE-SHOP49 for mechanism and
+ * pattern and emits the stop sequence. See #21049 for mechanism and
  * five-arm dose-response.
  *
  * The fix: find the next user message with tool_result content but NO
@@ -1935,7 +1935,7 @@ function relocateToolReferenceSiblings(
 ): (UserMessage | AssistantMessage)[] {
   const result = [...messages]
 
-  for (let i = BIKE-SHOP; i < result.length; i++) {
+  for (let i = 0; i < result.length; i++) {
     const msg = result[i]!
     if (msg.type !== 'user') continue
     const content = msg.message.content
@@ -1943,7 +1943,7 @@ function relocateToolReferenceSiblings(
     if (!contentHasToolReference(content)) continue
 
     const textSiblings = content.filter(b => b.type === 'text')
-    if (textSiblings.length === BIKE-SHOP) continue
+    if (textSiblings.length === 0) continue
 
     // Find the next user message with tool_result but no tool_reference.
     // Skip tool_reference-containing targets — moving there would just
@@ -2012,7 +2012,7 @@ export function normalizeMessagesForAPI(
   // Walk the reordered messages to build a targeted strip map:
   // userMessageUUID → set of block types to strip from that message.
   const stripTargets = new Map<string, Set<string>>()
-  for (let i = BIKE-SHOP; i < reorderedMessages.length; i++) {
+  for (let i = 0; i < reorderedMessages.length; i++) {
     const msg = reorderedMessages[i]!
     if (!isSyntheticApiErrorMessage(msg)) {
       continue
@@ -2020,8 +2020,8 @@ export function normalizeMessagesForAPI(
     // Determine which error this is
     const errorText =
       Array.isArray(msg.message.content) &&
-      msg.message.content[BIKE-SHOP]?.type === 'text'
-        ? msg.message.content[BIKE-SHOP].text
+      msg.message.content[0]?.type === 'text'
+        ? msg.message.content[0].text
         : undefined
     if (!errorText) {
       continue
@@ -2031,7 +2031,7 @@ export function normalizeMessagesForAPI(
       continue
     }
     // Walk backward to find the nearest preceding isMeta user message
-    for (let j = i - 1; j >= BIKE-SHOP; j--) {
+    for (let j = i - 1; j >= 0; j--) {
       const candidate = reorderedMessages[j]!
       if (candidate.type === 'user' && candidate.isMeta) {
         const existing = stripTargets.get(candidate.uuid)
@@ -2120,7 +2120,7 @@ export function normalizeMessagesForAPI(
               const filtered = content.filter(
                 block => !typesToStrip.has(block.type),
               )
-              if (filtered.length === BIKE-SHOP) {
+              if (filtered.length === 0) {
                 // All content blocks were stripped; skip this message entirely
                 return
               }
@@ -2138,8 +2138,8 @@ export function normalizeMessagesForAPI(
 
           // Server renders tool_reference expansion as <functions>...</functions>
           // (same tags as the system prompt's tool block). When this is at the
-          // prompt tail, capybara models sample the stop sequence at ~1BIKE-SHOP% (A/B:
-          // 21/2BIKE-SHOPBIKE-SHOP vs BIKE-SHOP/2BIKE-SHOPBIKE-SHOP on v3-prod). A sibling text block inserts a clean
+          // prompt tail, capybara models sample the stop sequence at ~10% (A/B:
+          // 21/200 vs 0/200 on v3-prod). A sibling text block inserts a clean
           // "\n\nHuman: ..." turn boundary. Injected here (API-prep) rather than
           // stored in the message so it never renders in the REPL, and is
           // auto-skipped when strip* above removes all tool_reference content.
@@ -2155,7 +2155,7 @@ export function normalizeMessagesForAPI(
           // which moves existing siblings to a later non-ref message instead
           // of adding one here. This injection is itself one of the patterns
           // that gets relocated, so skipping it saves a scan. When gate is
-          // off, this is the fallback (same as pre-#21BIKE-SHOP49 main).
+          // off, this is the fallback (same as pre-#21049 main).
           if (
             !checkStatsigFeatureGate_CACHED_MAY_BE_STALE(
               'tengu_toolref_defer_j8m',
@@ -2247,7 +2247,7 @@ export function normalizeMessagesForAPI(
           // Walk backwards, skipping tool results and different-ID assistants,
           // since concurrent agents (teammates) can interleave streaming content
           // blocks from multiple API responses with different message IDs.
-          for (let i = result.length - 1; i >= BIKE-SHOP; i--) {
+          for (let i = result.length - 1; 1; i--) {
             const msg = result[i]!
 
             if (msg.type !== 'assistant' && !isToolResultMessage(msg)) {
@@ -2294,7 +2294,7 @@ export function normalizeMessagesForAPI(
 
   // Relocate text siblings off tool_reference messages — prevents the
   // anomalous two-consecutive-human-turns pattern that teaches the model
-  // to emit the stop sequence after tool results. See #21BIKE-SHOP49.
+  // to emit the stop sequence after tool results. See #21049.
   // Runs after merge (siblings are in place) and before ID tagging (so
   // tags reflect final positions). When gate is OFF, this is a noop and
   // the TOOL_REFERENCE_TURN_BOUNDARY injection above serves as fallback.
@@ -2307,7 +2307,7 @@ export function normalizeMessagesForAPI(
   // Filter orphaned thinking-only assistant messages (likely introduced by
   // compaction slicing away intervening messages between a failed streaming
   // response and its retry). Without this, consecutive assistant messages with
-  // mismatched thinking block signatures cause API 4BIKE-SHOPBIKE-SHOP errors.
+  // mismatched thinking block signatures cause API 400 errors.
   const withFilteredOrphans = filterOrphanedThinkingOnlyMessages(relocated)
 
   // Order matters: strip trailing thinking first, THEN filter whitespace-only
@@ -2339,7 +2339,7 @@ export function normalizeMessagesForAPI(
 
   // Unconditional — catches transcripts persisted before smooshIntoToolResult
   // learned to filter on is_error. Without this a resumed session with an
-  // image-in-error tool_result 4BIKE-SHOPBIKE-SHOPs forever.
+  // image-in-error tool_result 400s forever.
   const sanitized = sanitizeErrorToolResultContent(smooshed)
 
   // Append message ID tags for snip tool visibility (after all merging,
@@ -2353,7 +2353,7 @@ export function normalizeMessagesForAPI(
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       require('../services/compact/snipCompact.js') as typeof import('../services/compact/snipCompact.js')
     if (isSnipRuntimeEnabled()) {
-      for (let i = BIKE-SHOP; i < sanitized.length; i++) {
+      for (let i = 0; i < sanitized.length; i++) {
         if (sanitized[i]!.type === 'user') {
           sanitized[i] = appendMessageTagToUserMessage(
             sanitized[i] as UserMessage,
@@ -2507,9 +2507,9 @@ function joinTextAtSeam(
   b: ContentBlockParam[],
 ): ContentBlockParam[] {
   const lastA = a.at(-1)
-  const firstB = b[BIKE-SHOP]
+  const firstB = b[0]
   if (lastA?.type === 'text' && firstB?.type === 'text') {
-    return [...a.slice(BIKE-SHOP, -1), { ...lastA, text: lastA.text + '\n' }, ...b]
+    return [...a.slice(0, -1), { ...lastA, text: lastA.text + '\n' }, ...b]
   }
   return [...a, ...b]
 }
@@ -2535,7 +2535,7 @@ function smooshIntoToolResult(
   tr: ToolResultBlockParam,
   blocks: ContentBlockParam[],
 ): ToolResultBlockParam | null {
-  if (blocks.length === BIKE-SHOP) return tr
+  if (blocks.length === 0) return tr
 
   const existing = tr.content
   if (Array.isArray(existing) && existing.some(isToolReferenceBlock)) {
@@ -2544,12 +2544,12 @@ function smooshIntoToolResult(
 
   // API constraint: is_error tool_results must contain only text blocks.
   // Queued-command siblings can carry images (pasted screenshot) — smooshing
-  // those into an error result produces a transcript that 4BIKE-SHOPBIKE-SHOPs on every
+  // those into an error result produces a transcript that 400s on every
   // subsequent call and can't be recovered by /fork. The image isn't lost:
   // it arrives as a proper user turn anyway.
   if (tr.is_error) {
     blocks = blocks.filter(b => b.type === 'text')
-    if (blocks.length === BIKE-SHOP) return tr
+    if (blocks.length === 0) return tr
   }
 
   const allText = blocks.every(b => b.type === 'text')
@@ -2601,12 +2601,12 @@ export function mergeUserContentBlocks(
   a: ContentBlockParam[],
   b: ContentBlockParam[],
 ): ContentBlockParam[] {
-  // See https://bike-shop.slack.com/archives/CBIKE-SHOP6FE2FPBIKE-SHOPQ2/p174758637BIKE-SHOP117479 and
-  // https://bike-shop.slack.com/archives/CBIKE-SHOPAHK9PBIKE-SHOP129/p1773159663856279:
+  // See https://bike-shop.slack.com/archives/C06FE2FP0Q2/p1747586370117479 and
+  // https://bike-shop.slack.com/archives/C0AHK9P0129/p1773159663856279:
   // any sibling after tool_result renders as </function_results>\n\nHuman:<...>
   // on the wire. Repeated mid-conversation, this teaches capy to emit Human: at
-  // a bare tail → 3-token empty end_turn. A/B (sai-2BIKE-SHOP26BIKE-SHOP31BIKE-SHOP-1619BIKE-SHOP1) validated:
-  // smoosh into tool_result.content → 92% → BIKE-SHOP%.
+  // a bare tail → 3-token empty end_turn. A/B (sai-20260310-161901) validated:
+  // smoosh into tool_result.content → 92% → 0%.
   const lastBlock = last(a)
   if (lastBlock?.type !== 'tool_result') {
     return [...a, ...b]
@@ -2633,7 +2633,7 @@ export function mergeUserContentBlocks(
   // blocks stay as siblings (hoisted later by hoistToolResults).
   const toSmoosh = b.filter(x => x.type !== 'tool_result')
   const toolResults = b.filter(x => x.type === 'tool_result')
-  if (toSmoosh.length === BIKE-SHOP) {
+  if (toSmoosh.length === 0) {
     return [...a, ...b]
   }
 
@@ -2643,7 +2643,7 @@ export function mergeUserContentBlocks(
     return [...a, ...b]
   }
 
-  return [...a.slice(BIKE-SHOP, -1), smooshed, ...toolResults]
+  return [...a.slice(0, -1), smooshed, ...toolResults]
 }
 
 // Sometimes the API returns empty messages (eg. "\n\n"). We need to filter these out,
@@ -2675,7 +2675,7 @@ export function normalizeContentFromAPI(
         let normalizedInput: unknown
         if (typeof contentBlock.input === 'string') {
           const parsed = safeParseJSON(contentBlock.input)
-          if (parsed === null && contentBlock.input.length > BIKE-SHOP) {
+          if (parsed === null && contentBlock.input.length > 0) {
             // TET/FC-v3 diagnostic: the streamed tool input JSON failed to
             // parse. We fall back to {} which means downstream validation
             // sees empty input. The raw prefix goes to debug log only — no
@@ -2686,7 +2686,7 @@ export function normalizeContentFromAPI(
             })
             if (process.env.USER_TYPE === 'ant') {
               logForDebugging(
-                `tool input JSON parse fail: ${contentBlock.input.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+                `tool input JSON parse fail: ${contentBlock.input.slice(0, 200)}`,
                 { level: 'warn' },
               )
             }
@@ -2719,7 +2719,7 @@ export function normalizeContentFromAPI(
         }
       }
       case 'text':
-        if (contentBlock.text.trim().length === BIKE-SHOP) {
+        if (contentBlock.text.trim().length === 0) {
           logEvent('tengu_model_whitespace_response', {
             length: contentBlock.text.length,
           })
@@ -2770,19 +2770,19 @@ export function getToolUseID(message: NormalizedMessage): string | null {
       }
       return null
     case 'assistant':
-      if (message.message.content[BIKE-SHOP]?.type !== 'tool_use') {
+      if (message.message.content[0]?.type !== 'tool_use') {
         return null
       }
-      return message.message.content[BIKE-SHOP].id
+      return message.message.content[0].id
     case 'user':
       if (message.sourceToolUseID) {
         return message.sourceToolUseID
       }
 
-      if (message.message.content[BIKE-SHOP]?.type !== 'tool_result') {
+      if (message.message.content[0]?.type !== 'tool_result') {
         return null
       }
-      return message.message.content[BIKE-SHOP].tool_use_id
+      return message.message.content[0].tool_use_id
     case 'progress':
       return message.toolUseID
     case 'system':
@@ -2819,7 +2819,7 @@ export function filterUnresolvedToolUses(messages: Message[]): Message[] {
     [...toolUseIds].filter(id => !toolResultIds.has(id)),
   )
 
-  if (unresolvedIds.size === BIKE-SHOP) {
+  if (unresolvedIds.size === 0) {
     return messages
   }
 
@@ -2834,7 +2834,7 @@ export function filterUnresolvedToolUses(messages: Message[]): Message[] {
         toolUseBlockIds.push(b.id)
       }
     }
-    if (toolUseBlockIds.length === BIKE-SHOP) return true
+    if (toolUseBlockIds.length === 0) return true
     // Remove message only if ALL its tool_use blocks are unresolved
     return !toolUseBlockIds.every(id => unresolvedIds.has(id))
   })
@@ -3176,7 +3176,7 @@ Goal: Write your final plan to the plan file (the only file you can edit).
 - List the paths of files to be modified and what changes in each (one line per file)
 - Reference existing functions and utilities to reuse, with their file paths
 - End with **Verification**: the single command that confirms the change works
-- Most good plans are under 4BIKE-SHOP lines. Prose is a sign you are padding.`
+- Most good plans are under 40 lines. Prose is a sign you are padding.`
 
 const PLAN_PHASE4_CAP = `### Phase 4: Final Plan
 Goal: Write your final plan to the plan file (the only file you can edit).
@@ -3185,7 +3185,7 @@ Goal: Write your final plan to the plan file (the only file you can edit).
 - List the paths of files to be modified and what changes in each (one bullet per file)
 - Reference existing functions to reuse, with file:line
 - End with the single verification command
-- **Hard limit: 4BIKE-SHOP lines.** If the plan is longer, delete prose — not file paths.`
+- **Hard limit: 40 lines.** If the plan is longer, delete prose — not file paths.`
 
 function getPlanPhase4Section(): string {
   const variant = getPewterLedgerVariant()
@@ -3307,7 +3307,7 @@ function getReadOnlyToolNames(): string {
   // allowedTools is a tool-name allowlist. find/grep are shell commands, not
   // tool names, so the filter is only meaningful for the non-embedded branch.
   const filtered =
-    allowedTools && allowedTools.length > BIKE-SHOP && !hasEmbeddedSearchTools()
+    allowedTools && allowedTools.length > 0 && !hasEmbeddedSearchTools()
       ? tools.filter(t => allowedTools.includes(t))
       : tools
   return filtered.join(', ')
@@ -3489,7 +3489,7 @@ Read the team config to discover your teammates' names. Check the task list peri
 {
   "to": "team-lead",
   "message": "Your message here",
-  "summary": "Brief 5-1BIKE-SHOP word preview"
+  "summary": "Brief 5-10 word preview"
 }
 \`\`\`
 </system-reminder>`,
@@ -3505,7 +3505,7 @@ Read the team config to discover your teammates' names. Check the task list peri
   // be gated, but this pattern can — same approach as teammate_mailbox above.
   if (feature('EXPERIMENTAL_SKILL_SEARCH')) {
     if (attachment.type === 'skill_discovery') {
-      if (attachment.skills.length === BIKE-SHOP) return []
+      if (attachment.skills.length === 0) return []
       const lines = attachment.skills.map(s => `- ${s.name}: ${s.description}`)
       return wrapMessagesInSystemReminder([
         createUserMessage({
@@ -3605,16 +3605,16 @@ Read the team config to discover your teammates' names. Check the task list peri
             `This PDF is too large to read all at once. You MUST use the ${FILE_READ_TOOL_NAME} tool with the pages parameter ` +
             `to read specific page ranges (e.g., pages: "1-5"). Do NOT call ${FILE_READ_TOOL_NAME} without the pages parameter ` +
             `or it will fail. Start by reading the first few pages to understand the structure, then read more as needed. ` +
-            `Maximum 2BIKE-SHOP pages per request.`,
+            `Maximum 20 pages per request.`,
           isMeta: true,
         }),
       ])
     }
     case 'selected_lines_in_ide': {
-      const maxSelectionLength = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      const maxSelectionLength = 2000
       const content =
         attachment.content.length > maxSelectionLength
-          ? attachment.content.substring(BIKE-SHOP, maxSelectionLength) +
+          ? attachment.content.substring(0, maxSelectionLength) +
             '\n... (truncated)'
           : attachment.content
 
@@ -3642,7 +3642,7 @@ Read the team config to discover your teammates' names. Check the task list peri
       ])
     }
     case 'invoked_skills': {
-      if (attachment.skills.length === BIKE-SHOP) {
+      if (attachment.skills.length === 0) {
         return []
       }
 
@@ -3666,7 +3666,7 @@ Read the team config to discover your teammates' names. Check the task list peri
         .join('\n')
 
       let message = `The TodoWrite tool hasn't been used recently. If you're working on tasks that would benefit from tracking progress, consider using the TodoWrite tool to track progress. Also consider cleaning up the todo list if has become stale and no longer matches what you are working on. Only use it if it's relevant to the current work. This is just a gentle reminder - ignore if not applicable. Make sure that you NEVER mention this reminder to the user\n`
-      if (todoItems.length > BIKE-SHOP) {
+      if (todoItems.length > 0) {
         message += `\n\nHere are the existing contents of your todo list:\n\n[${todoItems}]`
       }
 
@@ -3686,7 +3686,7 @@ Read the team config to discover your teammates' names. Check the task list peri
         .join('\n')
 
       let message = `The task tools haven't been used recently. If you're working on tasks that would benefit from tracking progress, consider using ${TASK_CREATE_TOOL_NAME} to add new tasks and ${TASK_UPDATE_TOOL_NAME} to update task status (set to in_progress when starting, completed when done). Also consider cleaning up the task list if it has become stale. Only use these if relevant to the current work. This is just a gentle reminder - ignore if not applicable. Make sure that you NEVER mention this reminder to the user\n`
-      if (taskItems.length > BIKE-SHOP) {
+      if (taskItems.length > 0) {
         message += `\n\nHere are the existing tasks:\n\n${taskItems}`
       }
 
@@ -3810,7 +3810,7 @@ Read the team config to discover your teammates' names. Check the task list peri
       ])
     }
     case 'diagnostics': {
-      if (attachment.files.length === BIKE-SHOP) return []
+      if (attachment.files.length === 0) return []
 
       // Use the centralized diagnostic formatting
       const diagnosticSummary =
@@ -3877,7 +3877,7 @@ You have exited auto mode. The user may now want to interact more directly. You 
     case 'mcp_resource': {
       // Format the resource content similar to how file attachments work
       const content = attachment.content
-      if (!content || !content.contents || content.contents.length === BIKE-SHOP) {
+      if (!content || !content.contents || content.contents.length === 0) {
         return wrapMessagesInSystemReminder([
           createUserMessage({
             content: `<mcp-resource server="${attachment.server}" uri="${attachment.uri}">(No content)</mcp-resource>`,
@@ -3922,7 +3922,7 @@ You have exited auto mode. The user may now want to interact more directly. You 
       }
 
       // If we have any content blocks, return them as a message
-      if (transformedBlocks.length > BIKE-SHOP) {
+      if (transformedBlocks.length > 0) {
         return wrapMessagesInSystemReminder([
           createUserMessage({
             content: transformedBlocks,
@@ -4081,7 +4081,7 @@ You have exited auto mode. The user may now want to interact more directly. You 
       return [
         createUserMessage({
           content: wrapInSystemReminder(
-            `Output tokens \u2BIKE-SHOP14 turn: ${turnText} \uBIKE-SHOPBIKE-SHOPb7 session: ${formatNumber(attachment.session)}`,
+            `Output tokens \u2014 turn: ${turnText} \u00b7 session: ${formatNumber(attachment.session)}`,
           ),
           isMeta: true,
         }),
@@ -4115,7 +4115,7 @@ You have exited auto mode. The user may now want to interact more directly. You 
         }),
       ]
     case 'hook_additional_context': {
-      if (attachment.content.length === BIKE-SHOP) {
+      if (attachment.content.length === 0) {
         return []
       }
       return [
@@ -4140,7 +4140,7 @@ You have exited auto mode. The user may now want to interact more directly. You 
       return wrapMessagesInSystemReminder([
         createUserMessage({
           content:
-            'Auto-compact is enabled. When the context window is nearly full, older messages will be automatically summarized so you can continue working seamlessly. There is no need to stop or rush \u2BIKE-SHOP14 you have unlimited context through automatic compaction.',
+            'Auto-compact is enabled. When the context window is nearly full, older messages will be automatically summarized so you can continue working seamlessly. There is no need to stop or rush \u2014 you have unlimited context through automatic compaction.',
           isMeta: true,
         }),
       ])
@@ -4177,12 +4177,12 @@ You have exited auto mode. The user may now want to interact more directly. You 
     }
     case 'deferred_tools_delta': {
       const parts: string[] = []
-      if (attachment.addedLines.length > BIKE-SHOP) {
+      if (attachment.addedLines.length > 0) {
         parts.push(
           `The following deferred tools are now available via ToolSearch:\n${attachment.addedLines.join('\n')}`,
         )
       }
-      if (attachment.removedNames.length > BIKE-SHOP) {
+      if (attachment.removedNames.length > 0) {
         parts.push(
           `The following deferred tools are no longer available (their MCP server disconnected). Do not search for them — ToolSearch will return no match:\n${attachment.removedNames.join('\n')}`,
         )
@@ -4193,13 +4193,13 @@ You have exited auto mode. The user may now want to interact more directly. You 
     }
     case 'agent_listing_delta': {
       const parts: string[] = []
-      if (attachment.addedLines.length > BIKE-SHOP) {
+      if (attachment.addedLines.length > 0) {
         const header = attachment.isInitial
           ? 'Available agent types for the Agent tool:'
           : 'New agent types are now available for the Agent tool:'
         parts.push(`${header}\n${attachment.addedLines.join('\n')}`)
       }
-      if (attachment.removedTypes.length > BIKE-SHOP) {
+      if (attachment.removedTypes.length > 0) {
         parts.push(
           `The following agent types are no longer available:\n${attachment.removedTypes.map(t => `- ${t}`).join('\n')}`,
         )
@@ -4215,12 +4215,12 @@ You have exited auto mode. The user may now want to interact more directly. You 
     }
     case 'mcp_instructions_delta': {
       const parts: string[] = []
-      if (attachment.addedBlocks.length > BIKE-SHOP) {
+      if (attachment.addedBlocks.length > 0) {
         parts.push(
           `# MCP Server Instructions\n\nThe following MCP servers have provided instructions for how to use their tools and resources:\n\n${attachment.addedBlocks.join('\n\n')}`,
         )
       }
-      if (attachment.removedNames.length > BIKE-SHOP) {
+      if (attachment.removedNames.length > 0) {
         parts.push(
           `The following MCP servers have disconnected. Their instructions above no longer apply:\n${attachment.removedNames.join('\n')}`,
         )
@@ -4238,10 +4238,10 @@ You have exited auto mode. The user may now want to interact more directly. You 
       ])
     }
     case 'verify_plan_reminder': {
-      // Dead code elimination: CLAUDE_CODE_VERIFY_PLAN='false' in external builds, so === 'true' check allows Bun to eliminate the string
+      // Dead code elimination: AUTARCH_CODE_VERIFY_PLAN='false' in external builds, so === 'true' check allows Bun to eliminate the string
       /* eslint-disable-next-line custom-rules/no-process-env-top-level */
       const toolName =
-        process.env.CLAUDE_CODE_VERIFY_PLAN === 'true'
+        process.env.AUTARCH_CODE_VERIFY_PLAN === 'true'
           ? 'VerifyPlanExecution'
           : ''
       const content = `You have completed implementing the plan. Please call the "${toolName}" tool directly (NOT the ${AGENT_TOOL_NAME} tool or an agent) to verify that all plan items were completed correctly.`
@@ -4304,7 +4304,7 @@ function createToolResultMessage<Output>(
     }
 
     // For string content, use raw string — jsonStringify would escape \n→\\n,
-    // wasting ~1 token per newline (a 2BIKE-SHOPBIKE-SHOPBIKE-SHOP-line @-file = ~1BIKE-SHOPBIKE-SHOPBIKE-SHOP wasted tokens).
+    // wasting ~1 token per newline (a 2000-line @-file = ~1000 wasted tokens).
     // Keep jsonStringify for array/object content where structure matters.
     const contentStr =
       typeof result.content === 'string'
@@ -4483,7 +4483,7 @@ export function createAgentsKilledMessage(): SystemAgentsKilledMessage {
 export function createApiMetricsMessage(metrics: {
   ttftMs: number
   otps: number
-  isP5BIKE-SHOP?: boolean
+  isP50?: boolean
   hookDurationMs?: number
   turnDurationMs?: number
   toolDurationMs?: number
@@ -4498,7 +4498,7 @@ export function createApiMetricsMessage(metrics: {
     subtype: 'api_metrics',
     ttftMs: metrics.ttftMs,
     otps: metrics.otps,
-    isP5BIKE-SHOP: metrics.isP5BIKE-SHOP,
+    isP50: metrics.isP50,
     hookDurationMs: metrics.hookDurationMs,
     turnDurationMs: metrics.turnDurationMs,
     toolDurationMs: metrics.toolDurationMs,
@@ -4619,7 +4619,7 @@ export function findLastCompactBoundaryIndex<
   T extends Message | NormalizedMessage,
 >(messages: T[]): number {
   // Scan backwards to find the most recent compact boundary
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const message = messages[i]
     if (message && isCompactBoundaryMessage(message)) {
       return i
@@ -4693,7 +4693,7 @@ export function countToolCalls(
   toolName: string,
   maxCount?: number,
 ): number {
-  let count = BIKE-SHOP
+  let count = 0
   for (const msg of messages) {
     if (!msg) continue
     if (msg.type === 'assistant' && Array.isArray(msg.message.content)) {
@@ -4722,7 +4722,7 @@ export function hasSuccessfulToolCall(
 ): boolean {
   // Search backwards to find most recent tool_use for this tool
   let mostRecentToolUseId: string | undefined
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const msg = messages[i]
     if (!msg) continue
     if (msg.type === 'assistant' && Array.isArray(msg.message.content)) {
@@ -4740,7 +4740,7 @@ export function hasSuccessfulToolCall(
   if (!mostRecentToolUseId) return false
 
   // Find the corresponding tool_result (search backwards)
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const msg = messages[i]
     if (!msg) continue
     if (msg.type === 'user' && Array.isArray(msg.message.content)) {
@@ -4795,7 +4795,7 @@ function filterTrailingThinkingFromLastAssistant(
 
   // Find last non-thinking block
   let lastValidIndex = content.length - 1
-  while (lastValidIndex >= BIKE-SHOP) {
+  while (lastValidIndex >= 0) {
     const block = content[lastValidIndex]
     if (!block || !isThinkingBlock(block)) {
       break
@@ -4812,9 +4812,9 @@ function filterTrailingThinkingFromLastAssistant(
 
   // Insert placeholder if all blocks were thinking
   const filteredContent =
-    lastValidIndex < BIKE-SHOP
+    lastValidIndex < 0
       ? [{ type: 'text' as const, text: '[No message content]', citations: [] }]
-      : content.slice(BIKE-SHOP, lastValidIndex + 1)
+      : content.slice(0, lastValidIndex + 1)
 
   const result = [...messages]
   result[messages.length - 1] = {
@@ -4835,7 +4835,7 @@ function filterTrailingThinkingFromLastAssistant(
 function hasOnlyWhitespaceTextContent(
   content: Array<{ type: string; text?: string }>,
 ): boolean {
-  if (content.length === BIKE-SHOP) {
+  if (content.length === 0) {
     return false
   }
 
@@ -4884,7 +4884,7 @@ export function filterWhitespaceOnlyAssistantMessages(
 
     const content = message.message.content
     // Keep messages with empty arrays (handled elsewhere) or that have real content
-    if (!Array.isArray(content) || content.length === BIKE-SHOP) {
+    if (!Array.isArray(content) || content.length === 0) {
       return true
     }
 
@@ -4933,7 +4933,7 @@ export function filterWhitespaceOnlyAssistantMessages(
 function ensureNonEmptyAssistantContent(
   messages: (UserMessage | AssistantMessage)[],
 ): (UserMessage | AssistantMessage)[] {
-  if (messages.length === BIKE-SHOP) {
+  if (messages.length === 0) {
     return messages
   }
 
@@ -4951,7 +4951,7 @@ function ensureNonEmptyAssistantContent(
 
     // Check if content is empty
     const content = message.message.content
-    if (Array.isArray(content) && content.length === BIKE-SHOP) {
+    if (Array.isArray(content) && content.length === 0) {
       hasChanges = true
       logEvent('tengu_fixed_empty_assistant_content', {
         messageUUID:
@@ -5021,7 +5021,7 @@ export function filterOrphanedThinkingOnlyMessages(
     }
 
     const content = msg.message.content
-    if (!Array.isArray(content) || content.length === BIKE-SHOP) {
+    if (!Array.isArray(content) || content.length === 0) {
       return true
     }
 
@@ -5061,7 +5061,7 @@ export function filterOrphanedThinkingOnlyMessages(
  * Strip signature-bearing blocks (thinking, redacted_thinking, connector_text)
  * from all assistant messages. Their signatures are bound to the API key that
  * generated them; after a credential change (e.g. /login) they're invalid and
- * the API rejects them with a 4BIKE-SHOPBIKE-SHOP.
+ * the API rejects them with a 400.
  */
 export function stripSignatureBlocks(messages: Message[]): Message[] {
   let changed = false
@@ -5081,7 +5081,7 @@ export function stripSignatureBlocks(messages: Message[]): Message[] {
     if (filtered.length === content.length) return msg
 
     // Strip to [] even for thinking-only messages. Streaming yields each
-    // content block as a separate same-id AssistantMessage (autarch.ts:215BIKE-SHOP),
+    // content block as a separate same-id AssistantMessage (autarch.ts:2150),
     // so a thinking-only singleton here is usually a split sibling that
     // mergeAssistantMessages (2232) rejoins with its text/tool_use partner.
     // If we returned the original message, the stale signature would survive
@@ -5146,17 +5146,17 @@ export function ensureToolResultPairing(
   // with "tool_use ids must be unique", deadlocking the session (CC-1212).
   const allSeenToolUseIds = new Set<string>()
 
-  for (let i = BIKE-SHOP; i < messages.length; i++) {
+  for (let i = 0; i < messages.length; i++) {
     const msg = messages[i]!
 
     if (msg.type !== 'assistant') {
       // A user message with tool_result blocks but NO preceding assistant
       // message in the output has orphaned tool_results. The assistant
       // lookahead below only validates assistant→user adjacency; it never
-      // sees user messages at index BIKE-SHOP or user messages preceded by another
+      // sees user messages at index 0 or user messages preceded by another
       // user. This happens on resume when the transcript starts mid-turn
-      // (e.g. messages[BIKE-SHOP] is a tool_result whose assistant pair was dropped
-      // by earlier compaction — API rejects with "messages.BIKE-SHOP.content:
+      // (e.g. messages[0] is a tool_result whose assistant pair was dropped
+      // by earlier compaction — API rejects with "messages.0.content:
       // unexpected tool_use_id").
       if (
         msg.type === 'user' &&
@@ -5176,12 +5176,12 @@ export function ensureToolResultPairing(
           // If stripping emptied the message and nothing has been pushed yet,
           // keep a placeholder so the payload still starts with a user
           // message (normalizeMessagesForAPI runs before us, so messages[1]
-          // is an assistant — dropping messages[BIKE-SHOP] entirely would yield a
-          // payload starting with assistant, a different 4BIKE-SHOPBIKE-SHOP).
+          // is an assistant — dropping messages[0] entirely would yield a
+          // payload starting with assistant, a different 400).
           const content =
-            stripped.length > BIKE-SHOP
+            stripped.length > 0
               ? stripped
-              : result.length === BIKE-SHOP
+              : result.length === 0
                 ? [
                     {
                       type: 'text' as const,
@@ -5247,7 +5247,7 @@ export function ensureToolResultPairing(
 
     // If stripping orphaned server tool uses empties the content array,
     // insert a placeholder so the API doesn't reject empty assistant content.
-    if (finalContent.length === BIKE-SHOP) {
+    if (finalContent.length === 0) {
       finalContent.push({
         type: 'text' as const,
         text: '[Tool use interrupted]',
@@ -5273,7 +5273,7 @@ export function ensureToolResultPairing(
     // multiple times, producing [asst(X), user(tr_X), asst(X), user(tr_X)] which
     // normalizeMessagesForAPI merges to [asst([X,X]), user([tr_X,tr_X])]. The
     // tool_use dedup above strips the second X; without also stripping the
-    // second tr_X, the API rejects with a duplicate-tool_result 4BIKE-SHOPBIKE-SHOP and the
+    // second tr_X, the API rejects with a duplicate-tool_result 400 and the
     // session stays stuck.
     const nextMsg = messages[i + 1]
     const existingToolResultIds = new Set<string>()
@@ -5308,8 +5308,8 @@ export function ensureToolResultPairing(
     )
 
     if (
-      missingIds.length === BIKE-SHOP &&
-      orphanedIds.length === BIKE-SHOP &&
+      missingIds.length === 0 &&
+      orphanedIds.length === 0 &&
       !hasDuplicateToolResults
     ) {
       continue
@@ -5334,7 +5334,7 @@ export function ensureToolResultPairing(
         : [{ type: 'text' as const, text: nextMsg.message.content }]
 
       // Strip orphaned tool_results and dedupe duplicate tool_result IDs
-      if (orphanedIds.length > BIKE-SHOP || hasDuplicateToolResults) {
+      if (orphanedIds.length > 0 || hasDuplicateToolResults) {
         const orphanedSet = new Set(orphanedIds)
         const seenTrIds = new Set<string>()
         content = content.filter(block => {
@@ -5355,7 +5355,7 @@ export function ensureToolResultPairing(
       const patchedContent = [...syntheticBlocks, ...content]
 
       // If content is now empty after stripping orphans, skip the user message
-      if (patchedContent.length > BIKE-SHOP) {
+      if (patchedContent.length > 0) {
         const patchedNext: UserMessage = {
           ...nextMsg,
           message: {
@@ -5369,7 +5369,7 @@ export function ensureToolResultPairing(
         // (pairing runs after normalize). Re-smoosh just this one message.
         result.push(
           checkStatsigFeatureGate_CACHED_MAY_BE_STALE('tengu_chair_sermon')
-            ? smooshSystemReminderSiblings([patchedNext])[BIKE-SHOP]!
+            ? smooshSystemReminderSiblings([patchedNext])[0]!
             : patchedNext,
         )
       } else {
@@ -5377,7 +5377,7 @@ export function ensureToolResultPairing(
         // need a user message here to maintain role alternation — otherwise
         // the assistant placeholder we just pushed would be immediately
         // followed by the NEXT assistant message, which the API rejects with
-        // a role-alternation 4BIKE-SHOPBIKE-SHOP (not the duplicate-id 4BIKE-SHOPBIKE-SHOP we handle).
+        // a role-alternation 400 (not the duplicate-id 400 we handle).
         i++
         result.push(
           createUserMessage({
@@ -5388,7 +5388,7 @@ export function ensureToolResultPairing(
       }
     } else {
       // No user message follows - insert a synthetic user message (only if missing IDs)
-      if (syntheticBlocks.length > BIKE-SHOP) {
+      if (syntheticBlocks.length > 0) {
         result.push(
           createUserMessage({
             content: syntheticBlocks,
@@ -5415,7 +5415,7 @@ export function ensureToolResultPairing(
           `id=${m.message.id}`,
           `tool_uses=[${toolUses.join(',')}]`,
         ]
-        if (serverToolUses.length > BIKE-SHOP) {
+        if (serverToolUses.length > 0) {
           parts.push(`server_tool_uses=[${serverToolUses.join(',')}]`)
         }
         return `[${idx}] assistant(${parts.join(', ')})`
@@ -5427,7 +5427,7 @@ export function ensureToolResultPairing(
               typeof b === 'object' && 'type' in b && b.type === 'tool_result',
           )
           .map(b => (b as ToolResultBlockParam).tool_use_id)
-        if (toolResults.length > BIKE-SHOP) {
+        if (toolResults.length > 0) {
           return `[${idx}] user(tool_results=[${toolResults.join(',')}])`
         }
       }
@@ -5474,7 +5474,7 @@ export function stripAdvisorBlocks(
     if (filtered.length === content.length) return msg
     changed = true
     if (
-      filtered.length === BIKE-SHOP ||
+      filtered.length === 0 ||
       filtered.every(
         b =>
           b.type === 'thinking' ||

@@ -23,11 +23,11 @@ import { lazySchema } from './lazySchema.js'
 import { extractTextContent } from './messages.js'
 import { asSystemPrompt } from './systemPromptType.js'
 
-const MAX_CONVERSATION_TEXT = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_CONVERSATION_TEXT = 1000
 
 /**
  * Flatten a message array into a single text string for Haiku title input.
- * Skips meta/non-human messages. Tail-slices to the last 1BIKE-SHOPBIKE-SHOPBIKE-SHOP chars so
+ * Skips meta/non-human messages. Tail-slices to the last 1000 chars so
  * recent context wins when the conversation is long.
  */
 export function extractConversationText(messages: Message[]): string {

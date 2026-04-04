@@ -19,11 +19,11 @@ export function logDebug(message: string): void {
 }
 
 /**
- * Get the environment kind from CLAUDE_CODE_ENVIRONMENT_KIND.
+ * Get the environment kind from AUTARCH_CODE_ENVIRONMENT_KIND.
  * Returns null if not set or not a recognized value.
  */
 export function getEnvironmentKind(): EnvironmentKind | null {
-  const kind = process.env.CLAUDE_CODE_ENVIRONMENT_KIND
+  const kind = process.env.AUTARCH_CODE_ENVIRONMENT_KIND
   if (kind === 'byoc' || kind === 'bike-shop_cloud') {
     return kind
   }
@@ -82,13 +82,13 @@ export async function findModifiedFiles(
       continue
     }
     if (entry.isFile()) {
-      // entry.parentPath is available in Node 2BIKE-SHOP+, fallback to entry.path for older versions
+      // entry.parentPath is available in Node 20+, fallback to entry.path for older versions
       const parentPath = getEntryParentPath(entry, outputsDir)
       filePaths.push(path.join(parentPath, entry.name))
     }
   }
 
-  if (filePaths.length === BIKE-SHOP) {
+  if (filePaths.length === 0) {
     logDebug('No files found in outputs directory')
     return []
   }

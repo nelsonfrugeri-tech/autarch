@@ -137,7 +137,7 @@ export async function createBridgeSession({
 
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+    'bike-shop-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
@@ -147,7 +147,7 @@ export async function createBridgeSession({
     response = await axios.post(url, requestBody, {
       headers,
       signal,
-      validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+      validateStatus: s => s < 500,
     })
   } catch (err: unknown) {
     logForDebugging(
@@ -155,7 +155,7 @@ export async function createBridgeSession({
     )
     return null
   }
-  const isSuccess = response.status === 2BIKE-SHOPBIKE-SHOP || response.status === 2BIKE-SHOP1
+  const isSuccess = response.status === 200 || response.status === 201
 
   if (!isSuccess) {
     const detail = extractErrorDetail(response.data)
@@ -185,7 +185,7 @@ export async function createBridgeSession({
  * Returns the session's environment_id (for `--session-id` resume) and title.
  * Uses the same org-scoped headers as create/archive — the environments-level
  * client in bridgeApi.ts uses a different beta header and no org UUID, which
- * makes the Sessions API return 4BIKE-SHOP4.
+ * makes the Sessions API return 404.
  */
 export async function getBridgeSession(
   sessionId: string,
@@ -212,7 +212,7 @@ export async function getBridgeSession(
 
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+    'bike-shop-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
@@ -223,7 +223,7 @@ export async function getBridgeSession(
   try {
     response = await axios.get<{ environment_id?: string; title?: string }>(
       url,
-      { headers, timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP },
+      { headers, timeout: 10_000, validateStatus: s => s < 500 },
     )
   } catch (err: unknown) {
     logForDebugging(
@@ -232,7 +232,7 @@ export async function getBridgeSession(
     return null
   }
 
-  if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+  if (response.status !== 200) {
     const detail = extractErrorDetail(response.data)
     logForDebugging(
       `[bridge] Session fetch failed with status ${response.status}${detail ? `: ${detail}` : ''}`,
@@ -252,7 +252,7 @@ export async function getBridgeSession(
  * sessions that are still alive.
  *
  * The archive endpoint accepts sessions in any status (running, idle,
- * requires_action, pending) and returns 4BIKE-SHOP9 if already archived, making
+ * requires_action, pending) and returns 409 if already archived, making
  * it safe to call even if the server-side runner already archived the
  * session.
  *
@@ -289,7 +289,7 @@ export async function archiveBridgeSession(
 
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+    'bike-shop-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
@@ -301,12 +301,12 @@ export async function archiveBridgeSession(
     {},
     {
       headers,
-      timeout: opts?.timeoutMs ?? 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-      validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+      timeout: opts?.timeoutMs ?? 10_000,
+      validateStatus: s => s < 500,
     },
   )
 
-  if (response.status === 2BIKE-SHOPBIKE-SHOP) {
+  if (response.status === 200) {
     logForDebugging(`[bridge] Session ${sessionId} archived successfully`)
   } else {
     const detail = extractErrorDetail(response.data)
@@ -350,7 +350,7 @@ export async function updateBridgeSessionTitle(
 
   const headers = {
     ...getOAuthHeaders(accessToken),
-    'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+    'bike-shop-beta': 'ccr-byoc-2025-07-29',
     'x-organization-uuid': orgUUID,
   }
 
@@ -365,10 +365,10 @@ export async function updateBridgeSessionTitle(
     const response = await axios.patch(
       url,
       { title },
-      { headers, timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP, validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP },
+      { headers, timeout: 10_000, validateStatus: s => s < 500 },
     )
 
-    if (response.status === 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status === 200) {
       logForDebugging(`[bridge] Session title updated successfully`)
     } else {
       const detail = extractErrorDetail(response.data)

@@ -147,7 +147,7 @@ function getAutoModeDumpDir(): string {
 
 /**
  * Dump the auto mode classifier request and response bodies to the per-user
- * autarch temp directory when CLAUDE_CODE_DUMP_AUTO_MODE is set. Files are
+ * autarch temp directory when AUTARCH_CODE_DUMP_AUTO_MODE is set. Files are
  * named by unix timestamp: {timestamp}[.{suffix}].req.json and .res.json
  */
 async function maybeDumpAutoMode(
@@ -157,7 +157,7 @@ async function maybeDumpAutoMode(
   suffix?: string,
 ): Promise<void> {
   if (process.env.USER_TYPE !== 'ant') return
-  if (!isEnvTruthy(process.env.CLAUDE_CODE_DUMP_AUTO_MODE)) return
+  if (!isEnvTruthy(process.env.AUTARCH_CODE_DUMP_AUTO_MODE)) return
   const base = suffix ? `${timestamp}.${suffix}` : `${timestamp}`
   try {
     await mkdir(getAutoModeDumpDir(), { recursive: true })
@@ -335,7 +335,7 @@ export function buildTranscriptEntries(messages: Message[]): TranscriptEntry[] {
           }
         }
       }
-      if (textBlocks.length > BIKE-SHOP) {
+      if (textBlocks.length > 0) {
         transcript.push({ role: 'user', content: textBlocks })
       }
     } else if (msg.type === 'assistant') {
@@ -351,7 +351,7 @@ export function buildTranscriptEntries(messages: Message[]): TranscriptEntry[] {
           })
         }
       }
-      if (blocks.length > BIKE-SHOP) {
+      if (blocks.length > 0) {
         transcript.push({ role: 'assistant', content: blocks })
       }
     }
@@ -452,7 +452,7 @@ export function buildTranscriptForClassifier(
  * Reads from bootstrap/state.ts cache (populated by context.ts) instead of
  * importing autarchmd.ts directly — autarchmd → permissions/filesystem →
  * permissions → yoloClassifier is a cycle. context.ts already gates on
- * CLAUDE_CODE_DISABLE_CLAUDE_MDS and normalizes '' to null before caching.
+ * AUTARCH_CODE_DISABLE_AUTARCH_MDS and normalizes '' to null before caching.
  * If the cache is unpopulated (tests, or an entrypoint that never calls
  * getUserContext), the classifier proceeds without CLAUDE.md — same as
  * pre-PR behavior.
@@ -579,8 +579,8 @@ function parseXmlBlock(text: string): boolean | null {
   const matches = [
     ...stripThinking(text).matchAll(/<block>(yes|no)\b(<\/block>)?/gi),
   ]
-  if (matches.length === BIKE-SHOP) return null
-  return matches[BIKE-SHOP]![1]!.toLowerCase() === 'yes'
+  if (matches.length === 0) return null
+  return matches[0]![1]!.toLowerCase() === 'yes'
 }
 
 /**
@@ -591,8 +591,8 @@ function parseXmlReason(text: string): string | null {
   const matches = [
     ...stripThinking(text).matchAll(/<reason>([\s\S]*?)<\/reason>/g),
   ]
-  if (matches.length === BIKE-SHOP) return null
-  return matches[BIKE-SHOP]![1]!.trim()
+  if (matches.length === 0) return null
+  return matches[0]![1]!.trim()
 }
 
 /**
@@ -612,8 +612,8 @@ function extractUsage(
   return {
     inputTokens: result.usage.input_tokens,
     outputTokens: result.usage.output_tokens,
-    cacheReadInputTokens: result.usage.cache_read_input_tokens ?? BIKE-SHOP,
-    cacheCreationInputTokens: result.usage.cache_creation_input_tokens ?? BIKE-SHOP,
+    cacheReadInputTokens: result.usage.cache_read_input_tokens ?? 0,
+    cacheCreationInputTokens: result.usage.cache_creation_input_tokens ?? 0,
   }
 }
 
@@ -670,9 +670,9 @@ function replaceOutputFormatWithXml(systemPrompt: string): string {
  * For most models: send { type: 'disabled' } via sideQuery's `thinking: false`.
  *
  * Models with alwaysOnThinking (declared in tengu_ant_model_override) default
- * to adaptive thinking server-side and reject `disabled` with a 4BIKE-SHOPBIKE-SHOP. For those:
+ * to adaptive thinking server-side and reject `disabled` with a 400. For those:
  * don't pass `thinking: false`, instead pad max_tokens so adaptive thinking
- * (observed BIKE-SHOP–1114 tokens replaying go/ccshare/shawnm-2BIKE-SHOP26BIKE-SHOP31BIKE-SHOP-2BIKE-SHOP2833) doesn't
+ * (observed 0–1114 tokens replaying go/ccshare/shawnm-20260310-202833) doesn't
  * exhaust the budget before <block> is emitted. Without headroom,
  * stop_reason=max_tokens yields an empty text response → parseXmlBlock('')
  * → null → "unparseable" → safe commands blocked.
@@ -687,9 +687,9 @@ function getClassifierThinkingConfig(
     process.env.USER_TYPE === 'ant' &&
     resolveAntModel(model)?.alwaysOnThinking
   ) {
-    return [undefined, 2BIKE-SHOP48]
+    return [undefined, 2048]
   }
-  return [false, BIKE-SHOP]
+  return [false, 0]
 }
 
 /**
@@ -750,7 +750,7 @@ async function classifyYoloActionXml(
   let stage1DurationMs: number | undefined
   let stage1RequestId: string | undefined
   let stage1MsgId: string | undefined
-  let stage1Opts: Parameters<typeof sideQuery>[BIKE-SHOP] | undefined
+  let stage1Opts: Parameters<typeof sideQuery>[0] | undefined
   const overallStart = Date.now()
   const [disableThinking, thinkingPadding] = getClassifierThinkingConfig(model)
 
@@ -781,7 +781,7 @@ async function classifyYoloActionXml(
         max_tokens: (mode === 'fast' ? 256 : 64) + thinkingPadding,
         system: systemBlocks,
         skipSystemPromptPrefix: true,
-        temperature: BIKE-SHOP,
+        temperature: 0,
         thinking: disableThinking,
         messages: [
           ...prefixMessages,
@@ -865,10 +865,10 @@ async function classifyYoloActionXml(
     ]
     const stage2Opts = {
       model,
-      max_tokens: 4BIKE-SHOP96 + thinkingPadding,
+      max_tokens: 4096 + thinkingPadding,
       system: systemBlocks,
       skipSystemPromptPrefix: true,
-      temperature: BIKE-SHOP,
+      temperature: 0,
       thinking: disableThinking,
       messages: [
         ...prefixMessages,
@@ -885,7 +885,7 @@ async function classifyYoloActionXml(
     const stage2MsgId = stage2Raw.id
     const stage2Text = extractTextContent(stage2Raw.content)
     const stage2Block = parseXmlBlock(stage2Text)
-    const totalDurationMs = (stage1DurationMs ?? BIKE-SHOP) + stage2DurationMs
+    const totalDurationMs = (stage1DurationMs ?? 0) + stage2DurationMs
     const totalUsage = stage1Usage
       ? combineUsage(stage1Usage, stage2Usage)
       : stage2Usage
@@ -1001,7 +1001,7 @@ async function classifyYoloActionXml(
  *
  * On API errors, returns shouldBlock: true with unavailable: true so callers
  * can distinguish "classifier actively blocked" from "classifier couldn't respond".
- * Transient errors (429, 5BIKE-SHOPBIKE-SHOP) are retried by sideQuery internally (see getDefaultMaxRetries).
+ * Transient errors (429, 500) are retried by sideQuery internally (see getDefaultMaxRetries).
  *
  * @param messages - The conversation history
  * @param action - The action being evaluated (tool name + input)
@@ -1019,7 +1019,7 @@ export async function classifyYoloAction(
   const lookup = buildToolLookup(tools)
   const actionCompact = toCompact(action, lookup)
   // '' = "no security relevance" (Tool.toAutoClassifierInput contract). Without
-  // this guard the empty action block + cache_control below hits an API 4BIKE-SHOPBIKE-SHOP.
+  // this guard the empty action block + cache_control below hits an API 400.
   if (actionCompact === '') {
     return {
       shouldBlock: false,
@@ -1036,7 +1036,7 @@ export async function classifyYoloAction(
     : []
 
   let toolCallsLength = actionCompact.length
-  let userPromptsLength = BIKE-SHOP
+  let userPromptsLength = 0
   const userContentBlocks: Bike Shop.TextBlockParam[] = []
   for (const entry of transcriptEntries) {
     for (const block of entry.content) {
@@ -1087,7 +1087,7 @@ export async function classifyYoloAction(
     )
     logForDebugging(
       `[auto-mode] new action being classified: ` +
-        `${actionCompact.length > 5BIKE-SHOPBIKE-SHOP ? actionCompact.slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP) + '…' : actionCompact}`,
+        `${actionCompact.length > 500 ? actionCompact.slice(0, 500) + '…' : actionCompact}`,
     )
   }
 
@@ -1097,7 +1097,7 @@ export async function classifyYoloAction(
   // Place cache_control on the action block. In the two-stage classifier,
   // stage 2 shares the same transcript+action prefix as stage 1 — the
   // breakpoint here gives stage 2 a guaranteed cache hit on the full prefix.
-  // Budget: system (1) + CLAUDE.md (BIKE-SHOP–1) + action (1) = 2–3, under the
+  // Budget: system (1) + CLAUDE.md (0–1) + action (1) = 2–3, under the
   // API limit of 4 cache_control blocks.
   userContentBlocks.push({
     type: 'text' as const,
@@ -1133,7 +1133,7 @@ export async function classifyYoloAction(
     const start = Date.now()
     const sideQueryOpts = {
       model,
-      max_tokens: 4BIKE-SHOP96 + thinkingPadding,
+      max_tokens: 4096 + thinkingPadding,
       system: [
         {
           type: 'text' as const,
@@ -1142,7 +1142,7 @@ export async function classifyYoloAction(
         },
       ],
       skipSystemPromptPrefix: true,
-      temperature: BIKE-SHOP,
+      temperature: 0,
       thinking: disableThinking,
       messages: [
         ...prefixMessages,
@@ -1168,8 +1168,8 @@ export async function classifyYoloAction(
     const usage = {
       inputTokens: result.usage.input_tokens,
       outputTokens: result.usage.output_tokens,
-      cacheReadInputTokens: result.usage.cache_read_input_tokens ?? BIKE-SHOP,
-      cacheCreationInputTokens: result.usage.cache_creation_input_tokens ?? BIKE-SHOP,
+      cacheReadInputTokens: result.usage.cache_read_input_tokens ?? 0,
+      cacheCreationInputTokens: result.usage.cache_creation_input_tokens ?? 0,
     }
     // Actual total input tokens the classifier API consumed (uncached + cache)
     const classifierInputTokens =
@@ -1248,7 +1248,7 @@ export async function classifyYoloAction(
       stage1MsgId,
     }
     // Context-delta telemetry: chart classifierInputTokens / mainLoopTokens
-    // in Datadog. Expect ~BIKE-SHOP.6-BIKE-SHOP.8 steady state; alert on p95 > 1.BIKE-SHOP (means
+    // in Datadog. Expect ~0.6-0.8 steady state; alert on p95 > 1.0 (means
     // classifier is bigger than main loop — auto-compact won't save us).
     logAutoModeOutcome('success', model, {
       durationMs,
@@ -1333,7 +1333,7 @@ type AutoModeConfig = {
  */
 function getClassifierModel(): string {
   if (process.env.USER_TYPE === 'ant') {
-    const envModel = process.env.CLAUDE_CODE_AUTO_MODE_MODEL
+    const envModel = process.env.AUTARCH_CODE_AUTO_MODE_MODEL
     if (envModel) return envModel
   }
   const config = getFeatureValue_CACHED_MAY_BE_STALE(
@@ -1356,7 +1356,7 @@ function resolveTwoStageClassifier():
   | 'thinking'
   | undefined {
   if (process.env.USER_TYPE === 'ant') {
-    const env = process.env.CLAUDE_CODE_TWO_STAGE_CLASSIFIER
+    const env = process.env.AUTARCH_CODE_TWO_STAGE_CLASSIFIER
     if (env === 'fast' || env === 'thinking') return env
     if (isEnvTruthy(env)) return true
     if (isEnvDefinedFalsy(env)) return false
@@ -1378,7 +1378,7 @@ function isTwoStageClassifierEnabled(): boolean {
 
 function isJsonlTranscriptEnabled(): boolean {
   if (process.env.USER_TYPE === 'ant') {
-    const env = process.env.CLAUDE_CODE_JSONL_TRANSCRIPT
+    const env = process.env.AUTARCH_CODE_JSONL_TRANSCRIPT
     if (isEnvTruthy(env)) return true
     if (isEnvDefinedFalsy(env)) return false
   }
@@ -1455,7 +1455,7 @@ function logAutoModeOutcome(
 }
 
 /**
- * Detect API 4BIKE-SHOPBIKE-SHOP "prompt is too long: N tokens > M maximum" errors and
+ * Detect API 400 "prompt is too long: N tokens > M maximum" errors and
  * parse the token counts. Returns undefined for any other error.
  * These are deterministic (same transcript → same error) so retrying
  * won't help — unlike 429/5xx which sideQuery already retries internally.

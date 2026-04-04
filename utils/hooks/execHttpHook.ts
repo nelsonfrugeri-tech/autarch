@@ -9,7 +9,7 @@ import * as settingsModule from '../settings/settings.js'
 import type { HttpHook } from '../settings/types.js'
 import { ssrfGuardedLookup } from './ssrfGuard.js'
 
-const DEFAULT_HTTP_HOOK_TIMEOUT_MS = 1BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 1BIKE-SHOP minutes (matches TOOL_HOOK_EXECUTION_TIMEOUT_MS)
+const DEFAULT_HTTP_HOOK_TIMEOUT_MS = 10 * 60 * 1000 // 10 minutes (matches TOOL_HOOK_EXECUTION_TIMEOUT_MS)
 
 /**
  * Get the sandbox proxy config for routing HTTP hook requests through the
@@ -37,7 +37,7 @@ async function getSandboxProxyConfig(): Promise<
     return undefined
   }
 
-  return { host: '127.BIKE-SHOP.BIKE-SHOP.1', port: proxyPort, protocol: 'http' }
+  return { host: '127.0.0.1', port: proxyPort, protocol: 'http' }
 }
 
 /**
@@ -75,7 +75,7 @@ function urlMatchesPattern(url: string, pattern: string): boolean {
  */
 function sanitizeHeaderValue(value: string): string {
   // eslint-disable-next-line no-control-regex
-  return value.replace(/[\r\n\xBIKE-SHOPBIKE-SHOP]/g, '')
+  return value.replace(/[\r\n\x00]/g, '')
 }
 
 /**
@@ -91,7 +91,7 @@ function interpolateEnvVars(
   allowedEnvVars: ReadonlySet<string>,
 ): string {
   const interpolated = value.replace(
-    /\$\{([A-Z_][A-ZBIKE-SHOP-9_]*)\}|\$([A-Z_][A-ZBIKE-SHOP-9_]*)/g,
+    /\$\{([A-Z_][A-Z0-9_]*)\}|\$([A-Z_][A-Z0-9_]*)/g,
     (_, braced, unbraced) => {
       const varName = braced ?? unbraced
       if (!allowedEnvVars.has(varName)) {
@@ -112,7 +112,7 @@ function interpolateEnvVars(
  * Returns the raw response for the caller to interpret.
  *
  * When sandboxing is enabled, requests are routed through the sandbox network
- * proxy which enforces the domain allowlist. The proxy returns HTTP 4BIKE-SHOP3 for
+ * proxy which enforces the domain allowlist. The proxy returns HTTP 403 for
  * blocked domains.
  *
  * Header values support $VAR_NAME and ${VAR_NAME} env var interpolation so that
@@ -145,7 +145,7 @@ export async function execHttpHook(
   }
 
   const timeoutMs = hook.timeout
-    ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    ? hook.timeout * 1000
     : DEFAULT_HTTP_HOOK_TIMEOUT_MS
 
   const { signal: combinedSignal, cleanup } = createCombinedAbortSignal(
@@ -172,7 +172,7 @@ export async function execHttpHook(
     }
 
     // Route through sandbox network proxy when available. The proxy enforces
-    // the domain allowlist and returns 4BIKE-SHOP3 for blocked domains.
+    // the domain allowlist and returns 403 for blocked domains.
     const sandboxProxy = await getSandboxProxyConfig()
 
     // Detect env var proxy (HTTP_PROXY / HTTPS_PROXY, respecting NO_PROXY).
@@ -180,7 +180,7 @@ export async function execHttpHook(
     // interceptor that sets httpsAgent to an HttpsProxyAgent — the proxy
     // handles DNS for the target. Skip the SSRF guard in that case, same
     // as we do for the sandbox proxy, so that we don't accidentally block
-    // a corporate proxy sitting on a private IP (e.g. 1BIKE-SHOP.BIKE-SHOP.BIKE-SHOP.1:3128).
+    // a corporate proxy sitting on a private IP (e.g. 10.0.0.1:3128).
     const envProxyActive =
       !sandboxProxy &&
       getProxyUrl() !== undefined &&
@@ -203,7 +203,7 @@ export async function execHttpHook(
       signal: combinedSignal,
       responseType: 'text',
       validateStatus: () => true,
-      maxRedirects: BIKE-SHOP,
+      maxRedirects: 0,
       // Explicit false prevents axios's own env-var proxy detection; when an
       // env-var proxy is configured, the global axios interceptor installed
       // by configureGlobalAgents() handles it via httpsAgent instead.
@@ -224,7 +224,7 @@ export async function execHttpHook(
     )
 
     return {
-      ok: response.status >= 2BIKE-SHOPBIKE-SHOP && response.status < 3BIKE-SHOPBIKE-SHOP,
+      ok: response.status >= 200 && response.status < 300,
       statusCode: response.status,
       body,
     }

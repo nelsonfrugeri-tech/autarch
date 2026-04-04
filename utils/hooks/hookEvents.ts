@@ -17,7 +17,7 @@ import { logForDebugging } from '../debug.js'
  */
 const ALWAYS_EMITTED_HOOK_EVENTS = ['SessionStart', 'Setup'] as const
 
-const MAX_PENDING_EVENTS = 1BIKE-SHOPBIKE-SHOP
+const MAX_PENDING_EVENTS = 100
 
 export type HookStartedEvent = {
   type: 'started'
@@ -62,8 +62,8 @@ export function registerHookEventHandler(
   handler: HookEventHandler | null,
 ): void {
   eventHandler = handler
-  if (handler && pendingEvents.length > BIKE-SHOP) {
-    for (const event of pendingEvents.splice(BIKE-SHOP)) {
+  if (handler && pendingEvents.length > 0) {
+    for (const event of pendingEvents.splice(0)) {
       handler(event)
     }
   }
@@ -144,7 +144,7 @@ export function startHookProgressInterval(params: {
         output,
       })
     })
-  }, params.intervalMs ?? 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  }, params.intervalMs ?? 1000)
   interval.unref()
 
   return () => clearInterval(interval)
@@ -179,7 +179,7 @@ export function emitHookResponse(data: {
 /**
  * Enable emission of all hook event types (beyond SessionStart and Setup).
  * Called when the SDK `includeHookEvents` option is set or when running
- * in CLAUDE_CODE_REMOTE mode.
+ * in AUTARCH_CODE_REMOTE mode.
  */
 export function setAllHookEventsEnabled(enabled: boolean): void {
   allHookEventsEnabled = enabled
@@ -187,6 +187,6 @@ export function setAllHookEventsEnabled(enabled: boolean): void {
 
 export function clearHookEventState(): void {
   eventHandler = null
-  pendingEvents.length = BIKE-SHOP
+  pendingEvents.length = 0
   allHookEventsEnabled = false
 }

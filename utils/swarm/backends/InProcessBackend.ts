@@ -149,7 +149,7 @@ export class InProcessBackend implements TeammateExecutor {
    */
   async sendMessage(agentId: string, message: TeammateMessage): Promise<void> {
     logForDebugging(
-      `[InProcessBackend] sendMessage() to ${agentId}: ${message.text.substring(BIKE-SHOP, 5BIKE-SHOP)}...`,
+      `[InProcessBackend] sendMessage() to ${agentId}: ${message.text.substring(0, 50)}...`,
     )
 
     // Parse agentId to get agentName and teamName

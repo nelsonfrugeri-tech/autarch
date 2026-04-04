@@ -48,16 +48,16 @@ export class BigQueryMetricsExporter implements PushMetricExporter {
 
     if (
       process.env.USER_TYPE === 'ant' &&
-      process.env.ANT_CLAUDE_CODE_METRICS_ENDPOINT
+      process.env.ANT_AUTARCH_CODE_METRICS_ENDPOINT
     ) {
       this.endpoint =
-        process.env.ANT_CLAUDE_CODE_METRICS_ENDPOINT +
+        process.env.ANT_AUTARCH_CODE_METRICS_ENDPOINT +
         '/api/autarch_code/metrics'
     } else {
       this.endpoint = defaultEndpoint
     }
 
-    this.timeout = options.timeout || 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    this.timeout = options.timeout || 5000
   }
 
   async export(
@@ -207,7 +207,7 @@ export class BigQueryMetricsExporter implements PushMetricExporter {
         attributes: this.convertAttributes(point.attributes),
         value: point.value,
         timestamp: this.hrTimeToISOString(
-          point.endTime || point.startTime || [Date.now() / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, BIKE-SHOP],
+          point.endTime || point.startTime || [Date.now() / 1000, 0],
         ),
       }))
   }
@@ -239,7 +239,7 @@ export class BigQueryMetricsExporter implements PushMetricExporter {
 
   private hrTimeToISOString(hrTime: HrTime): string {
     const [seconds, nanoseconds] = hrTime
-    const date = new Date(seconds * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP + nanoseconds / 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP)
+    const date = new Date(seconds * 1000 + nanoseconds / 1000000)
     return date.toISOString()
   }
 

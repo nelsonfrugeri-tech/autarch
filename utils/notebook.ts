@@ -17,15 +17,15 @@ import { getFsImplementation } from './fsOperations.js'
 import { expandPath } from './path.js'
 import { jsonParse } from './slowOperations.js'
 
-const LARGE_OUTPUT_THRESHOLD = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+const LARGE_OUTPUT_THRESHOLD = 10000
 
 function isLargeOutputs(
   outputs: (NotebookCellSourceOutput | undefined)[],
 ): boolean {
-  let size = BIKE-SHOP
+  let size = 0
   for (const o of outputs) {
     if (!o) continue
-    size += (o.text?.length ?? BIKE-SHOP) + (o.image?.image_data.length ?? BIKE-SHOP)
+    size += (o.text?.length ?? 0) + (o.image?.image_data.length ?? 0)
     if (size > LARGE_OUTPUT_THRESHOLD) return true
   }
   return false
@@ -197,7 +197,7 @@ export function mapNotebookCellsToToolResult(
     type: 'tool_result' as const,
     content: allResults.reduce<(TextBlockParam | ImageBlockParam)[]>(
       (acc, curr) => {
-        if (acc.length === BIKE-SHOP) return [curr]
+        if (acc.length === 0) return [curr]
 
         const prev = acc[acc.length - 1]
         if (prev && prev.type === 'text' && curr.type === 'text') {
@@ -217,7 +217,7 @@ export function mapNotebookCellsToToolResult(
 export function parseCellId(cellId: string): number | undefined {
   const match = cellId.match(/^cell-(\d+)$/)
   if (match && match[1]) {
-    const index = parseInt(match[1], 1BIKE-SHOP)
+    const index = parseInt(match[1], 10)
     return isNaN(index) ? undefined : index
   }
   return undefined

@@ -73,10 +73,10 @@ const activeSpans = new Map<string, WeakRef<SpanContext>>()
 // need a strong reference to prevent GC from collecting the SpanContext before
 // the corresponding end* function retrieves it.
 const strongSpans = new Map<string, SpanContext>()
-let interactionSequence = BIKE-SHOP
+let interactionSequence = 0
 let _cleanupIntervalStarted = false
 
-const SPAN_TTL_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
+const SPAN_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
 function getSpanId(span: Span): string {
   return span.spanContext().spanId || ''
@@ -113,7 +113,7 @@ function ensureCleanupInterval(): void {
         strongSpans.delete(spanId)
       }
     }
-  }, 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  }, 60_000)
   if (typeof interval.unref === 'function') {
     interval.unref() // Node.js / Bun: don't block process exit
   }
@@ -126,7 +126,7 @@ function ensureCleanupInterval(): void {
 export function isEnhancedTelemetryEnabled(): boolean {
   if (feature('ENHANCED_TELEMETRY_BETA')) {
     const env =
-      process.env.CLAUDE_CODE_ENHANCED_TELEMETRY_BETA ??
+      process.env.AUTARCH_CODE_ENHANCED_TELEMETRY_BETA ??
       process.env.ENABLE_ENHANCED_TELEMETRY_BETA
     if (isEnvTruthy(env)) {
       return true
@@ -150,7 +150,7 @@ function isAnyTracingEnabled(): boolean {
 }
 
 function getTracer() {
-  return trace.getTracer('com.bike-shop.autarch_code.tracing', '1.BIKE-SHOP.BIKE-SHOP')
+  return trace.getTracer('com.bike-shop.autarch_code.tracing', '1.0.0')
 }
 
 function createSpanAttributes(

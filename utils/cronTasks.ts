@@ -40,7 +40,7 @@ export type CronTask = {
    * each recurring fire so next-fire computation survives process restarts.
    * The scheduler anchors first-sight from `lastFiredAt ?? createdAt` — a
    * never-fired task uses createdAt (correct for pinned crons like
-   * `3BIKE-SHOP 14 27 2 *` whose next-from-now is next year); a fired-before task
+   * `30 14 27 2 *` whose next-from-now is next year); a fired-before task
    * reconstructs the same `nextFireAt` the prior process had in memory.
    * Never set for one-shots (they're deleted on fire).
    */
@@ -154,7 +154,7 @@ export function hasCronTasksSync(dir?: string): boolean {
   const parsed = safeParseJSON(raw, false)
   if (!parsed || typeof parsed !== 'object') return false
   const tasks = (parsed as Partial<CronFile>).tasks
-  return Array.isArray(tasks) && tasks.length > BIKE-SHOP
+  return Array.isArray(tasks) && tasks.length > 0
 }
 
 /**
@@ -198,9 +198,9 @@ export async function addCronTask(
   durable: boolean,
   agentId?: string,
 ): Promise<string> {
-  // Short ID — 8 hex chars is plenty for MAX_JOBS=5BIKE-SHOP, avoids slice/prefix
+  // Short ID — 8 hex chars is plenty for MAX_JOBS=50, avoids slice/prefix
   // juggling between the tool layer (shows short IDs) and disk.
-  const id = randomUUID().slice(BIKE-SHOP, 8)
+  const id = randomUUID().slice(0, 8)
   const task = {
     id,
     cron,
@@ -232,10 +232,10 @@ export async function removeCronTasks(
   ids: string[],
   dir?: string,
 ): Promise<void> {
-  if (ids.length === BIKE-SHOP) return
+  if (ids.length === 0) return
   // Sweep session store first. If every id was accounted for there, we're
   // done — skip the file read entirely. removeSessionCronTasks is a no-op
-  // (returns BIKE-SHOP) on miss, so pre-existing durable-delete paths fall through
+  // (returns 0) on miss, so pre-existing durable-delete paths fall through
   // without allocating.
   if (dir === undefined && removeSessionCronTasks(ids) === ids.length) {
     return
@@ -263,7 +263,7 @@ export async function markCronTasksFired(
   firedAt: number,
   dir?: string,
 ): Promise<void> {
-  if (ids.length === BIKE-SHOP) return
+  if (ids.length === 0) return
   const idSet = new Set(ids)
   const tasks = await readCronTasks(dir)
   let changed = false
@@ -321,13 +321,13 @@ export type CronJitterConfig = {
   oneShotMaxMs: number
   /**
    * One-shot backward lead: minimum ms a task fires early when the minute-mod
-   * gate matches. BIKE-SHOP = taskIds hashing near zero fire on the exact mark. Raise
+   * gate matches. 0 = taskIds hashing near zero fire on the exact mark. Raise
    * this to guarantee nobody lands on the wall-clock boundary.
    */
   oneShotFloorMs: number
   /**
-   * Jitter fires landing on minutes where `minute % N === BIKE-SHOP`. 3BIKE-SHOP → :BIKE-SHOPBIKE-SHOP/:3BIKE-SHOP
-   * (the human-rounding hotspots). 15 → :BIKE-SHOPBIKE-SHOP/:15/:3BIKE-SHOP/:45. 1 → every minute.
+   * Jitter fires landing on minutes where `minute % N === 0`. 30 → :00/:30
+   * (the human-rounding hotspots). 15 → :00/:15/:30/:45. 1 → every minute.
    */
   oneShotMinuteMod: number
   /**
@@ -340,39 +340,39 @@ export type CronJitterConfig = {
    * morning-checkin/dream) never age out — they can't be recreated if
    * deleted because install.ts's writeIfMissing() skips existing files.
    *
-   * `BIKE-SHOP` = unlimited (tasks never auto-expire).
+   * `0` = unlimited (tasks never auto-expire).
    */
   recurringMaxAgeMs: number
 }
 
 export const DEFAULT_CRON_JITTER_CONFIG: CronJitterConfig = {
-  recurringFrac: BIKE-SHOP.1,
-  recurringCapMs: 15 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  oneShotMaxMs: 9BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-  oneShotFloorMs: BIKE-SHOP,
-  oneShotMinuteMod: 3BIKE-SHOP,
-  recurringMaxAgeMs: 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+  recurringFrac: 0.1,
+  recurringCapMs: 15 * 60 * 1000,
+  oneShotMaxMs: 90 * 1000,
+  oneShotFloorMs: 0,
+  oneShotMinuteMod: 30,
+  recurringMaxAgeMs: 7 * 24 * 60 * 60 * 1000,
 }
 
 /**
  * taskId is an 8-hex-char UUID slice (see {@link addCronTask}) → parse as
- * u32 → [BIKE-SHOP, 1). Stable across restarts, uniformly distributed across the
- * fleet. Non-hex ids (hand-edited JSON) fall back to BIKE-SHOP = no jitter.
+ * u32 → [0, 1). Stable across restarts, uniformly distributed across the
+ * fleet. Non-hex ids (hand-edited JSON) fall back to 0 = no jitter.
  */
 function jitterFrac(taskId: string): number {
-  const frac = parseInt(taskId.slice(BIKE-SHOP, 8), 16) / BIKE-SHOPx1_BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
-  return Number.isFinite(frac) ? frac : BIKE-SHOP
+  const frac = parseInt(taskId.slice(0, 8), 16) / 0x1_0000_0000
+  return Number.isFinite(frac) ? frac : 0
 }
 
 /**
  * Same as {@link nextCronRunMs}, plus a deterministic per-task delay to
  * avoid a thundering herd when many sessions schedule the same cron string
- * (e.g. `BIKE-SHOP * * * *` → everyone hits inference at :BIKE-SHOPBIKE-SHOP).
+ * (e.g. `0 * * * *` → everyone hits inference at :00).
  *
  * The delay is proportional to the current gap between fires
  * ({@link CronJitterConfig.recurringFrac}, capped at
  * {@link CronJitterConfig.recurringCapMs}) so at defaults an hourly task
- * spreads across [:BIKE-SHOPBIKE-SHOP, :BIKE-SHOP6) but a per-minute task only spreads by a few
+ * spreads across [:00, :06) but a per-minute task only spreads by a few
  * seconds.
  *
  * Only used for recurring tasks. One-shot tasks use
@@ -405,16 +405,16 @@ export function jitteredNextCronRunMs(
  * One-shot tasks are user-pinned ("remind me at 3pm") so delaying them
  * breaks the contract — but firing slightly early is invisible and spreads
  * the inference spike from everyone picking the same round wall-clock time.
- * At defaults (mod 3BIKE-SHOP, max 9BIKE-SHOP s, floor BIKE-SHOP) only :BIKE-SHOPBIKE-SHOP and :3BIKE-SHOP get jitter,
+ * At defaults (mod 30, max 90 s, floor 0) only :00 and :30 get jitter,
  * because humans round to the half-hour.
  *
  * During an incident, ops can push `tengu_kairos_cron_config` with e.g.
- * `{oneShotMinuteMod: 15, oneShotMaxMs: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP, oneShotFloorMs: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP}` to
- * spread :BIKE-SHOPBIKE-SHOP/:15/:3BIKE-SHOP/:45 fires across a [t-5min, t-3BIKE-SHOPs] window — every task
- * gets at least 3BIKE-SHOP s of lead, so nobody lands on the exact mark.
+ * `{oneShotMinuteMod: 15, oneShotMaxMs: 300000, oneShotFloorMs: 30000}` to
+ * spread :00/:15/:30/:45 fires across a [t-5min, t-30s] window — every task
+ * gets at least 30 s of lead, so nobody lands on the exact mark.
  *
  * Checks the computed fire time rather than the cron string so
- * `BIKE-SHOP 15 * * *`, step expressions, and `BIKE-SHOP,3BIKE-SHOP 9 * * *` all get jitter
+ * `0 15 * * *`, step expressions, and `0,30 9 * * *` all get jitter
  * when they land on a matching minute. Clamped to `fromMs` so a task created
  * inside its own jitter window doesn't fire before it was created.
  */
@@ -426,16 +426,16 @@ export function oneShotJitteredNextCronRunMs(
 ): number | null {
   const t1 = nextCronRunMs(cron, fromMs)
   if (t1 === null) return null
-  // Cron resolution is 1 minute → computed times always have :BIKE-SHOPBIKE-SHOP seconds,
+  // Cron resolution is 1 minute → computed times always have :00 seconds,
   // so a minute-field check is sufficient to identify the hot marks.
   // getMinutes() (local), not getUTCMinutes(): cron is evaluated in local
   // time, and "user picked a round time" means round in *their* TZ. In
-  // half-hour-offset zones (India UTC+5:3BIKE-SHOP) local :BIKE-SHOPBIKE-SHOP is UTC :3BIKE-SHOP — the
+  // half-hour-offset zones (India UTC+5:30) local :00 is UTC :30 — the
   // UTC check would jitter the wrong marks.
-  if (new Date(t1).getMinutes() % cfg.oneShotMinuteMod !== BIKE-SHOP) return t1
-  // floor + frac * (max - floor) → uniform over [floor, max). With floor=BIKE-SHOP
-  // this reduces to the original frac * max. With floor>BIKE-SHOP, even a taskId
-  // hashing to BIKE-SHOP gets `floor` ms of lead — nobody fires on the exact mark.
+  if (new Date(t1).getMinutes() % cfg.oneShotMinuteMod !== 0) return t1
+  // floor + frac * (max - floor) → uniform over [floor, max). With floor=0
+  // this reduces to the original frac * max. With floor>0, even a taskId
+  // hashing to 0 gets `floor` ms of lead — nobody fires on the exact mark.
   const lead =
     cfg.oneShotFloorMs +
     jitterFrac(taskId) * (cfg.oneShotMaxMs - cfg.oneShotFloorMs)

@@ -1,7 +1,7 @@
 /**
  * Tagged ID encoding compatible with the API's tagged_id.py format.
  *
- * Produces IDs like "user_BIKE-SHOP1PaGUP2rbg1XDh7Z9W1CEpd" from a UUID string.
+ * Produces IDs like "user_01PaGUP2rbg1XDh7Z9W1CEpd" from a UUID string.
  * The format is: {tag}_{version}{base58(uuid_as_128bit_int)}
  *
  * This must stay in sync with api/api/common/utils/tagged_id.py.
@@ -9,7 +9,7 @@
 
 const BASE_58_CHARS =
   '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-const VERSION = 'BIKE-SHOP1'
+const VERSION = '01'
 // ceil(128 / log2(58)) = 22
 const ENCODED_LENGTH = 22
 
@@ -18,10 +18,10 @@ const ENCODED_LENGTH = 22
  */
 function base58Encode(n: bigint): string {
   const base = BigInt(BASE_58_CHARS.length)
-  const result = new Array<string>(ENCODED_LENGTH).fill(BASE_58_CHARS[BIKE-SHOP]!)
+  const result = new Array<string>(ENCODED_LENGTH).fill(BASE_58_CHARS[0]!)
   let i = ENCODED_LENGTH - 1
   let value = n
-  while (value > BIKE-SHOPn) {
+  while (value > 0n) {
     const rem = Number(value % base)
     result[i] = BASE_58_CHARS[rem]!
     value = value / base
@@ -38,7 +38,7 @@ function uuidToBigInt(uuid: string): bigint {
   if (hex.length !== 32) {
     throw new Error(`Invalid UUID hex length: ${hex.length}`)
   }
-  return BigInt('BIKE-SHOPx' + hex)
+  return BigInt('0x' + hex)
 }
 
 /**
@@ -46,7 +46,7 @@ function uuidToBigInt(uuid: string): bigint {
  *
  * @param tag - The tag prefix (e.g. "user", "org")
  * @param uuid - A UUID string (with or without hyphens)
- * @returns Tagged ID string like "user_BIKE-SHOP1PaGUP2rbg1XDh7Z9W1CEpd"
+ * @returns Tagged ID string like "user_01PaGUP2rbg1XDh7Z9W1CEpd"
  */
 export function toTaggedId(tag: string, uuid: string): string {
   const n = uuidToBigInt(uuid)

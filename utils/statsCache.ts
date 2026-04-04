@@ -85,12 +85,12 @@ function getEmptyCache(): PersistedStatsCache {
     dailyActivity: [],
     dailyModelTokens: [],
     modelUsage: {},
-    totalSessions: BIKE-SHOP,
-    totalMessages: BIKE-SHOP,
+    totalSessions: 0,
+    totalMessages: 0,
     longestSession: null,
     firstSessionDate: null,
     hourCounts: {},
-    totalSpeculationTimeSavedMs: BIKE-SHOP,
+    totalSpeculationTimeSavedMs: 0,
     shotDistribution: {},
   }
 }
@@ -133,7 +133,7 @@ function migrateStatsCache(
     longestSession: parsed.longestSession ?? null,
     firstSessionDate: parsed.firstSessionDate ?? null,
     hourCounts: parsed.hourCounts ?? {},
-    totalSpeculationTimeSavedMs: parsed.totalSpeculationTimeSavedMs ?? BIKE-SHOP,
+    totalSpeculationTimeSavedMs: parsed.totalSpeculationTimeSavedMs ?? 0,
     // Preserve undefined (don't default to {}) so the SHOT_STATS recompute
     // check in loadStatsCache fires for v1/v2 caches that lacked this field.
     shotDistribution: parsed.shotDistribution,
@@ -229,7 +229,7 @@ export async function saveStatsCache(
 
     // Write to temp file with fsync for atomic write safety
     const content = jsonStringify(cache, null, 2)
-    const handle = await open(tempPath, 'w', BIKE-SHOPo6BIKE-SHOPBIKE-SHOP)
+    const handle = await open(tempPath, 'w', 0o600)
     try {
       await handle.writeFile(content, { encoding: 'utf-8' })
       await handle.sync()
@@ -295,7 +295,7 @@ export function mergeCacheWithNewStats(
     const existing = dailyModelTokensMap.get(day.date)
     if (existing) {
       for (const [model, tokens] of Object.entries(day.tokensByModel)) {
-        existing[model] = (existing[model] || BIKE-SHOP) + tokens
+        existing[model] = (existing[model] || 0) + tokens
       }
     } else {
       dailyModelTokensMap.set(day.date, { ...day.tokensByModel })
@@ -334,8 +334,8 @@ export function mergeCacheWithNewStats(
   // Merge hour counts
   const hourCounts = { ...existingCache.hourCounts }
   for (const [hour, count] of Object.entries(newStats.hourCounts)) {
-    const hourNum = parseInt(hour, 1BIKE-SHOP)
-    hourCounts[hourNum] = (hourCounts[hourNum] || BIKE-SHOP) + count
+    const hourNum = parseInt(hour, 10)
+    hourCounts[hourNum] = (hourCounts[hourNum] || 0) + count
   }
 
   // Update session aggregates
@@ -343,7 +343,7 @@ export function mergeCacheWithNewStats(
     existingCache.totalSessions + newStats.sessionStats.length
   const totalMessages =
     existingCache.totalMessages +
-    newStats.sessionStats.reduce((sum, s) => sum + s.messageCount, BIKE-SHOP)
+    newStats.sessionStats.reduce((sum, s) => sum + s.messageCount, 0)
 
   // Find longest session (compare existing with new)
   let longestSession = existingCache.longestSession
@@ -388,8 +388,8 @@ export function mergeCacheWithNewStats(
     for (const [count, sessions] of Object.entries(
       newStats.shotDistribution || {},
     )) {
-      const key = parseInt(count, 1BIKE-SHOP)
-      shotDistribution[key] = (shotDistribution[key] || BIKE-SHOP) + sessions
+      const key = parseInt(count, 10)
+      shotDistribution[key] = (shotDistribution[key] || 0) + sessions
     }
     result.shotDistribution = shotDistribution
   }
@@ -402,7 +402,7 @@ export function mergeCacheWithNewStats(
  */
 export function toDateString(date: Date): string {
   const parts = date.toISOString().split('T')
-  const dateStr = parts[BIKE-SHOP]
+  const dateStr = parts[0]
   if (!dateStr) {
     throw new Error('Invalid ISO date string')
   }

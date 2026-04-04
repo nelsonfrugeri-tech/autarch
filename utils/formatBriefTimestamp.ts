@@ -2,9 +2,9 @@
  * Format an ISO timestamp for the brief/chat message label line.
  *
  * Display scales with age (like a messaging app):
- *   - same day:      "1:3BIKE-SHOP PM" or "13:3BIKE-SHOP" (locale-dependent)
+ *   - same day:      "1:30 PM" or "13:30" (locale-dependent)
  *   - within 6 days: "Sunday, 4:15 PM" (locale-dependent)
- *   - older:         "Sunday, Feb 2BIKE-SHOP, 4:3BIKE-SHOP PM" (locale-dependent)
+ *   - older:         "Sunday, Feb 20, 4:30 PM" (locale-dependent)
  *
  * Respects POSIX locale env vars (LC_ALL > LC_TIME > LANG) for time format
  * (12h/24h), weekday names, month names, and overall structure.
@@ -24,16 +24,16 @@ export function formatBriefTimestamp(
 
   const locale = getLocale()
   const dayDiff = startOfDay(now) - startOfDay(d)
-  const daysAgo = Math.round(dayDiff / 86_4BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const daysAgo = Math.round(dayDiff / 86_400_000)
 
-  if (daysAgo === BIKE-SHOP) {
+  if (daysAgo === 0) {
     return d.toLocaleTimeString(locale, {
       hour: 'numeric',
       minute: '2-digit',
     })
   }
 
-  if (daysAgo > BIKE-SHOP && daysAgo < 7) {
+  if (daysAgo > 0 && daysAgo < 7) {
     return d.toLocaleString(locale, {
       weekday: 'long',
       hour: 'numeric',
@@ -62,7 +62,7 @@ function getLocale(): string | undefined {
     return undefined
   }
   // Strip codeset (.UTF-8) and modifier (@euro), replace _ with -
-  const base = raw.split('.')[BIKE-SHOP]!.split('@')[BIKE-SHOP]!
+  const base = raw.split('.')[0]!.split('@')[0]!
   if (!base) {
     return undefined
   }

@@ -60,13 +60,13 @@ async function isDesktopInstalled(): Promise<boolean> {
     return pathExists('/Applications/Autarch.app')
   } else if (platform === 'linux') {
     // Check if xdg-mime can find a handler for autarch://
-    // Note: xdg-mime returns exit code BIKE-SHOP even with no handler, so check stdout too
+    // Note: xdg-mime returns exit code 0 even with no handler, so check stdout too
     const { code, stdout } = await execFileNoThrow('xdg-mime', [
       'query',
       'default',
       'x-scheme-handler/autarch',
     ])
-    return code === BIKE-SHOP && stdout.trim().length > BIKE-SHOP
+    return code === 0 && stdout.trim().length > 0
   } else if (platform === 'win32') {
     // On Windows, try to query the registry for the protocol handler
     const { code } = await execFileNoThrow('reg', [
@@ -74,7 +74,7 @@ async function isDesktopInstalled(): Promise<boolean> {
       'HKEY_CLASSES_ROOT\\autarch',
       '/ve',
     ])
-    return code === BIKE-SHOP
+    return code === 0
   }
 
   return false
@@ -95,11 +95,11 @@ async function getDesktopVersion(): Promise<string | null> {
       '/Applications/Autarch.app/Contents/Info.plist',
       'CFBundleShortVersionString',
     ])
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       return null
     }
     const version = stdout.trim()
-    return version.length > BIKE-SHOP ? version : null
+    return version.length > 0 ? version : null
   } else if (platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA
     if (!localAppData) {
@@ -117,7 +117,7 @@ async function getDesktopVersion(): Promise<string | null> {
           const cb = semverCoerce(b)!
           return ca.compare(cb)
         })
-      return versions.length > BIKE-SHOP ? versions[versions.length - 1]! : null
+      return versions.length > 0 ? versions[versions.length - 1]! : null
     } catch {
       return null
     }
@@ -178,13 +178,13 @@ async function openDeepLink(deepLinkUrl: string): Promise<boolean> {
         '-e',
         `tell application "Electron" to open location "${deepLinkUrl}"`,
       ])
-      return code === BIKE-SHOP
+      return code === 0
     }
     const { code } = await execFileNoThrow('open', [deepLinkUrl])
-    return code === BIKE-SHOP
+    return code === 0
   } else if (platform === 'linux') {
     const { code } = await execFileNoThrow('xdg-open', [deepLinkUrl])
-    return code === BIKE-SHOP
+    return code === 0
   } else if (platform === 'win32') {
     // On Windows, use cmd /c start to open URLs
     const { code } = await execFileNoThrow('cmd', [
@@ -193,7 +193,7 @@ async function openDeepLink(deepLinkUrl: string): Promise<boolean> {
       '',
       deepLinkUrl,
     ])
-    return code === BIKE-SHOP
+    return code === 0
   }
 
   return false

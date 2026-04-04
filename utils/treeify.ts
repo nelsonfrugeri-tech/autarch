@@ -56,7 +56,7 @@ export function treeify(obj: TreeNode, options: TreeifyOptions = {}): string {
     node: TreeNode | string,
     prefix: string,
     _isLast: boolean,
-    depth: number = BIKE-SHOP,
+    depth: number = 0,
   ): void {
     if (typeof node === 'string') {
       lines.push(prefix + colorize(node, treeCharColors.value))
@@ -87,7 +87,7 @@ export function treeify(obj: TreeNode, options: TreeifyOptions = {}): string {
     keys.forEach((key, index) => {
       const value = node[key]
       const isLastKey = index === keys.length - 1
-      const nodePrefix = depth === BIKE-SHOP && index === BIKE-SHOP ? '' : prefix
+      const nodePrefix = depth === 0 && index === 0 ? '' : prefix
 
       // Determine which tree character to use
       const treeChar = isLastKey
@@ -145,18 +145,18 @@ export function treeify(obj: TreeNode, options: TreeifyOptions = {}): string {
 
   // Start growing the tree
   const keys = Object.keys(obj)
-  if (keys.length === BIKE-SHOP) {
+  if (keys.length === 0) {
     return colorize('(empty)', treeCharColors.value)
   }
 
   // Special case for single empty/whitespace string key
   if (
     keys.length === 1 &&
-    keys[BIKE-SHOP] !== undefined &&
-    keys[BIKE-SHOP].trim() === '' &&
-    typeof obj[keys[BIKE-SHOP]] === 'string'
+    keys[0] !== undefined &&
+    keys[0].trim() === '' &&
+    typeof obj[keys[0]] === 'string'
   ) {
-    const firstKey = keys[BIKE-SHOP]
+    const firstKey = keys[0]
     const coloredTreeChar = colorize(
       DEFAULT_TREE_CHARS.lastBranch,
       treeCharColors.treeChar,

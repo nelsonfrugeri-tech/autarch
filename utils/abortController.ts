@@ -3,14 +3,14 @@ import { setMaxListeners } from 'events'
 /**
  * Default max listeners for standard operations
  */
-const DEFAULT_MAX_LISTENERS = 5BIKE-SHOP
+const DEFAULT_MAX_LISTENERS = 50
 
 /**
  * Creates an AbortController with proper event listener limits set.
  * This prevents MaxListenersExceededWarning when multiple listeners
  * are attached to the abort signal.
  *
- * @param maxListeners - Maximum number of listeners (default: 5BIKE-SHOP)
+ * @param maxListeners - Maximum number of listeners (default: 50)
  * @returns AbortController with configured listener limit
  */
 export function createAbortController(
@@ -62,7 +62,7 @@ function removeAbortHandler(
  * accumulation of dead handlers.
  *
  * @param parent - The parent AbortController
- * @param maxListeners - Maximum number of listeners (default: 5BIKE-SHOP)
+ * @param maxListeners - Maximum number of listeners (default: 50)
  * @returns Child AbortController
  */
 export function createChildAbortController(

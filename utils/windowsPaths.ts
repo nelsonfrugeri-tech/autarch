@@ -96,13 +96,13 @@ export function setShellIfWindows(): void {
  * Find the path where `bash.exe` included with git-bash exists, exiting the process if not found.
  */
 export const findGitBashPath = memoize((): string => {
-  if (process.env.CLAUDE_CODE_GIT_BASH_PATH) {
-    if (checkPathExists(process.env.CLAUDE_CODE_GIT_BASH_PATH)) {
-      return process.env.CLAUDE_CODE_GIT_BASH_PATH
+  if (process.env.AUTARCH_CODE_GIT_BASH_PATH) {
+    if (checkPathExists(process.env.AUTARCH_CODE_GIT_BASH_PATH)) {
+      return process.env.AUTARCH_CODE_GIT_BASH_PATH
     }
     // biome-ignore lint/suspicious/noConsole:: intentional console output
     console.error(
-      `Autarch Code was unable to find CLAUDE_CODE_GIT_BASH_PATH path "${process.env.CLAUDE_CODE_GIT_BASH_PATH}"`,
+      `Autarch Code was unable to find AUTARCH_CODE_GIT_BASH_PATH path "${process.env.AUTARCH_CODE_GIT_BASH_PATH}"`,
     )
     // eslint-disable-next-line custom-rules/no-process-exit
     process.exit(1)
@@ -118,7 +118,7 @@ export const findGitBashPath = memoize((): string => {
 
   // biome-ignore lint/suspicious/noConsole:: intentional console output
   console.error(
-    'Autarch Code on Windows requires git-bash (https://git-scm.com/downloads/win). If installed but not in PATH, set environment variable pointing to your bash.exe, similar to: CLAUDE_CODE_GIT_BASH_PATH=C:\\Program Files\\Git\\bin\\bash.exe',
+    'Autarch Code on Windows requires git-bash (https://git-scm.com/downloads/win). If installed but not in PATH, set environment variable pointing to your bash.exe, similar to: AUTARCH_CODE_GIT_BASH_PATH=C:\\Program Files\\Git\\bin\\bash.exe',
   )
   // eslint-disable-next-line custom-rules/no-process-exit
   process.exit(1)
@@ -141,7 +141,7 @@ export const windowsPathToPosixPath = memoizeWithLRU(
     return windowsPath.replace(/\\/g, '/')
   },
   (p: string) => p,
-  5BIKE-SHOPBIKE-SHOP,
+  500,
 )
 
 /** Convert a POSIX path to a Windows path using pure JS. */
@@ -169,5 +169,5 @@ export const posixPathToWindowsPath = memoizeWithLRU(
     return posixPath.replace(/\//g, '\\')
   },
   (p: string) => p,
-  5BIKE-SHOPBIKE-SHOP,
+  500,
 )

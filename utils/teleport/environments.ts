@@ -52,10 +52,10 @@ export async function fetchEnvironments(): Promise<EnvironmentResource[]> {
 
     const response = await axios.get<EnvironmentListResponse>(url, {
       headers,
-      timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 15000,
     })
 
-    if (response.status !== 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status !== 200) {
       throw new Error(
         `Failed to fetch environments: ${response.status} ${response.statusText}`,
       )
@@ -99,7 +99,7 @@ export async function createDefaultCloudEnvironment(
         environment: {},
         languages: [
           { name: 'python', version: '3.11' },
-          { name: 'node', version: '2BIKE-SHOP' },
+          { name: 'node', version: '20' },
         ],
         network_config: {
           allowed_hosts: [],
@@ -110,10 +110,10 @@ export async function createDefaultCloudEnvironment(
     {
       headers: {
         ...getOAuthHeaders(accessToken),
-        'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+        'bike-shop-beta': 'ccr-byoc-2025-07-29',
         'x-organization-uuid': orgUUID,
       },
-      timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 15000,
     },
   )
   return response.data

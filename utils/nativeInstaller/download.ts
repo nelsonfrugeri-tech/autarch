@@ -23,7 +23,7 @@ import { jsonStringify, writeFileSync_DEPRECATED } from '../slowOperations.js'
 import { getBinaryName, getPlatform } from './installer.js'
 
 const GCS_BUCKET_URL =
-  'https://storage.googleapis.com/autarch-code-dist-86c565f3-f756-42ad-8dfa-d59b1cBIKE-SHOP96819/autarch-code-releases'
+  'https://storage.googleapis.com/autarch-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/autarch-code-releases'
 export const ARTIFACTORY_REGISTRY_URL =
   'https://artifactory.infra.ant.dev/artifactory/api/npm/npm-all/'
 
@@ -42,14 +42,14 @@ export async function getLatestVersionFromArtifactory(
       ARTIFACTORY_REGISTRY_URL,
     ],
     {
-      timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 30000,
       preserveOutputOnError: true,
     },
   )
 
   const latencyMs = Date.now() - startTime
 
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     logEvent('tengu_version_check_failure', {
       latency_ms: latencyMs,
       source_npm: true,
@@ -79,7 +79,7 @@ export async function getLatestVersionFromBinaryRepo(
   const startTime = Date.now()
   try {
     const response = await axios.get(`${baseUrl}/${channel}`, {
-      timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 30000,
       responseType: 'text',
       ...authConfig,
     })
@@ -112,7 +112,7 @@ export async function getLatestVersionFromBinaryRepo(
 export async function getLatestVersion(
   channelOrVersion: string,
 ): Promise<string> {
-  // Direct version - match internal format too (e.g. 1.BIKE-SHOP.3BIKE-SHOP-dev.shaf4937ce)
+  // Direct version - match internal format too (e.g. 1.0.30-dev.shaf4937ce)
   if (/^v?\d+\.\d+\.\d+(-\S+)?$/.test(channelOrVersion)) {
     const normalized = channelOrVersion.startsWith('v')
       ? channelOrVersion.slice(1)
@@ -179,12 +179,12 @@ export async function downloadVersionFromArtifactory(
       ARTIFACTORY_REGISTRY_URL,
     ],
     {
-      timeout: 3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 30000,
       preserveOutputOnError: true,
     },
   )
 
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     throw new Error(`npm view integrity failed with code ${code}: ${stderr}`)
   }
 
@@ -202,7 +202,7 @@ export async function downloadVersionFromArtifactory(
 
   const packageJson = {
     name: 'autarch-native-installer',
-    version: 'BIKE-SHOP.BIKE-SHOP.1',
+    version: '0.0.1',
     dependencies: {
       [MACRO.NATIVE_PACKAGE_URL!]: version,
     },
@@ -211,13 +211,13 @@ export async function downloadVersionFromArtifactory(
   // Create package-lock.json with integrity verification for platform-specific package
   const packageLock = {
     name: 'autarch-native-installer',
-    version: 'BIKE-SHOP.BIKE-SHOP.1',
+    version: '0.0.1',
     lockfileVersion: 3,
     requires: true,
     packages: {
       '': {
         name: 'autarch-native-installer',
-        version: 'BIKE-SHOP.BIKE-SHOP.1',
+        version: '0.0.1',
         dependencies: {
           [MACRO.NATIVE_PACKAGE_URL!]: version,
         },
@@ -253,13 +253,13 @@ export async function downloadVersionFromArtifactory(
     'npm',
     ['ci', '--prefer-online', '--registry', ARTIFACTORY_REGISTRY_URL],
     {
-      timeout: 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 60000,
       preserveOutputOnError: true,
       cwd: stagingPath,
     },
   )
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     throw new Error(`npm ci failed with code ${result.code}: ${result.stderr}`)
   }
 
@@ -269,26 +269,26 @@ export async function downloadVersionFromArtifactory(
 }
 
 // Stall timeout: abort if no bytes received for this duration
-const DEFAULT_STALL_TIMEOUT_MS = 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP // 6BIKE-SHOP seconds
+const DEFAULT_STALL_TIMEOUT_MS = 60000 // 60 seconds
 const MAX_DOWNLOAD_RETRIES = 3
 
 function getStallTimeoutMs(): number {
   return (
-    Number(process.env.CLAUDE_CODE_STALL_TIMEOUT_MS_FOR_TESTING) ||
+    Number(process.env.AUTARCH_CODE_STALL_TIMEOUT_MS_FOR_TESTING) ||
     DEFAULT_STALL_TIMEOUT_MS
   )
 }
 
 class StallTimeoutError extends Error {
   constructor() {
-    super('Download stalled: no data received for 6BIKE-SHOP seconds')
+    super('Download stalled: no data received for 60 seconds')
     this.name = 'StallTimeoutError'
   }
 }
 
 /**
  * Common logic for downloading and verifying a binary.
- * Includes stall detection (aborts if no bytes for 6BIKE-SHOPs) and retry logic.
+ * Includes stall detection (aborts if no bytes for 60s) and retry logic.
  */
 async function downloadAndVerifyBinary(
   binaryUrl: string,
@@ -319,7 +319,7 @@ async function downloadAndVerifyBinary(
       resetStallTimer()
 
       const response = await axios.get(binaryUrl, {
-        timeout: 5 * 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP, // 5 minute total timeout
+        timeout: 5 * 60000, // 5 minute total timeout
         responseType: 'arraybuffer',
         signal: controller.signal,
         onDownloadProgress: () => {
@@ -344,7 +344,7 @@ async function downloadAndVerifyBinary(
 
       // Write binary to disk
       await writeFile(binaryPath, Buffer.from(response.data))
-      await chmod(binaryPath, BIKE-SHOPo755)
+      await chmod(binaryPath, 0o755)
 
       // Success - return early
       return
@@ -366,7 +366,7 @@ async function downloadAndVerifyBinary(
           `Download stalled on attempt ${attempt}/${MAX_DOWNLOAD_RETRIES}, retrying...`,
         )
         // Brief pause before retry to let network recover
-        await sleep(1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+        await sleep(1000)
         continue
       }
 
@@ -406,7 +406,7 @@ export async function downloadVersionFromBinaryRepo(
     const manifestResponse = await axios.get(
       `${baseUrl}/${version}/manifest.json`,
       {
-        timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+        timeout: 10000,
         responseType: 'json',
         ...authConfig,
       },

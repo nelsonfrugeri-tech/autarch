@@ -11,7 +11,7 @@ const ORIGINAL_USER_TMUX = process.env.TMUX
 
 /**
  * Captured at module load time to get the leader's tmux pane ID.
- * TMUX_PANE is set by tmux to the pane ID (e.g., %BIKE-SHOP, %1) when a process runs inside tmux.
+ * TMUX_PANE is set by tmux to the pane ID (e.g., %0, %1) when a process runs inside tmux.
  * We capture this at startup so we always know the leader's original pane, even if
  * the user switches to a different pane later.
  */
@@ -72,7 +72,7 @@ export function getLeaderPaneId(): string | null {
  */
 export async function isTmuxAvailable(): Promise<boolean> {
   const result = await execFileNoThrow(TMUX_COMMAND, ['-V'])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 /**
@@ -116,7 +116,7 @@ export const IT2_COMMAND = 'it2'
  */
 export async function isIt2CliAvailable(): Promise<boolean> {
   const result = await execFileNoThrow(IT2_COMMAND, ['session', 'list'])
-  return result.code === BIKE-SHOP
+  return result.code === 0
 }
 
 /**

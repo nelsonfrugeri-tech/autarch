@@ -36,7 +36,7 @@ export const TOOL_RESULT_CLEARED_MESSAGE = '[Old tool result content cleared]'
 /**
  * GrowthBook override map: tool name -> persistence threshold (chars).
  * When a tool name is present in this map, that value is used directly as the
- * effective threshold, bypassing the Math.min() clamp against the 5BIKE-SHOPk default.
+ * effective threshold, bypassing the Math.min() clamp against the 50k default.
  * Tools absent from the map use the hardcoded fallback.
  * Flag default is {} (no overrides == behavior unchanged).
  */
@@ -50,7 +50,7 @@ const PERSIST_THRESHOLD_OVERRIDE_FLAG = 'tengu_satin_quoll'
  * Defensive: GrowthBook's cache returns `cached !== undefined ? cached : default`,
  * so a flag served as `null` leaks through. We guard with optional chaining and a
  * typeof check so any non-object flag value (null, string, number) falls through
- * to the hardcoded default instead of throwing on index or returning BIKE-SHOP.
+ * to the hardcoded default instead of throwing on index or returning 0.
  */
 export function getPersistenceThreshold(
   toolName: string,
@@ -70,7 +70,7 @@ export function getPersistenceThreshold(
   if (
     typeof override === 'number' &&
     Number.isFinite(override) &&
-    override > BIKE-SHOP
+    override > 0
   ) {
     return override
   }
@@ -106,7 +106,7 @@ export function getToolResultsDir(): string {
 }
 
 // Preview size in bytes for the reference message
-export const PREVIEW_SIZE_BYTES = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const PREVIEW_SIZE_BYTES = 2000
 
 /**
  * Get the filepath where a tool result would be persisted.
@@ -253,7 +253,7 @@ export function isToolResultContentEmpty(
   if (!content) return true
   if (typeof content === 'string') return content.trim() === ''
   if (!Array.isArray(content)) return false
-  if (content.length === BIKE-SHOP) return true
+  if (content.length === 0) return true
   return content.every(
     block =>
       typeof block === 'object' &&
@@ -345,14 +345,14 @@ export function generatePreview(
   }
 
   // Find the last newline within the limit to avoid cutting mid-line
-  const truncated = content.slice(BIKE-SHOP, maxBytes)
+  const truncated = content.slice(0, maxBytes)
   const lastNewline = truncated.lastIndexOf('\n')
 
   // If we found a newline reasonably close to the limit, use it
   // Otherwise fall back to the exact limit
-  const cutPoint = lastNewline > maxBytes * BIKE-SHOP.5 ? lastNewline : maxBytes
+  const cutPoint = lastNewline > maxBytes * 0.5 ? lastNewline : maxBytes
 
-  return { preview: content.slice(BIKE-SHOP, cutPoint), hasMore: true }
+  return { preview: content.slice(0, cutPoint), hasMore: true }
 }
 
 /**
@@ -426,7 +426,7 @@ export function getPerMessageBudgetLimit(): number {
   if (
     typeof override === 'number' &&
     Number.isFinite(override) &&
-    override > BIKE-SHOP
+    override > 0
   ) {
     return override
   }
@@ -523,8 +523,8 @@ function contentSize(
   // (no JSON framing), but the budget is a rough token heuristic anyway.
   // Avoids allocating a content-sized string every enforcement pass.
   return content.reduce(
-    (sum, b) => sum + (b.type === 'text' ? b.text.length : BIKE-SHOP),
-    BIKE-SHOP,
+    (sum, b) => sum + (b.type === 'text' ? b.text.length : 0),
+    0,
   )
 }
 
@@ -604,7 +604,7 @@ function collectCandidatesByMessage(
   let current: ToolResultCandidate[] = []
 
   const flush = () => {
-    if (current.length > BIKE-SHOP) groups.push(current)
+    if (current.length > 0) groups.push(current)
     current = []
   }
 
@@ -679,7 +679,7 @@ function selectFreshToReplace(
 ): ToolResultCandidate[] {
   const sorted = [...fresh].sort((a, b) => b.size - a.size)
   const selected: ToolResultCandidate[] = []
-  let remaining = frozenSize + fresh.reduce((sum, c) => sum + c.size, BIKE-SHOP)
+  let remaining = frozenSize + fresh.reduce((sum, c) => sum + c.size, 0)
   for (const c of sorted) {
     if (remaining <= limit) break
     selected.push(c)
@@ -743,8 +743,8 @@ async function buildReplacement(
  * per-message limit (see getPerMessageBudgetLimit), the largest FRESH
  * (never-before-seen) results in THAT message are persisted to disk and
  * replaced with previews.
- * Messages are evaluated independently — a 15BIKE-SHOPK result in one message and
- * a 15BIKE-SHOPK result in another are both under budget and untouched.
+ * Messages are evaluated independently — a 150K result in one message and
+ * a 150K result in another are both under budget and untouched.
  *
  * State is tracked by tool_use_id in `state`. Once a result is seen its
  * fate is frozen: previously-replaced results get the same replacement
@@ -776,7 +776,7 @@ export async function enforceToolResultBudget(
 }> {
   const candidatesByMessage = collectCandidatesByMessage(messages)
   const nameByToolUseId =
-    skipToolNames.size > BIKE-SHOP ? buildToolNameMap(messages) : undefined
+    skipToolNames.size > 0 ? buildToolNameMap(messages) : undefined
   const shouldSkip = (id: string): boolean =>
     nameByToolUseId !== undefined &&
     skipToolNames.has(nameByToolUseId.get(id) ?? '')
@@ -790,8 +790,8 @@ export async function enforceToolResultBudget(
   // single new message this turn added, it runs the budget check.
   const replacementMap = new Map<string, string>()
   const toPersist: ToolResultCandidate[] = []
-  let reappliedCount = BIKE-SHOP
-  let messagesOverBudget = BIKE-SHOP
+  let reappliedCount = 0
+  let messagesOverBudget = 0
 
   for (const candidates of candidatesByMessage) {
     const { mustReapply, frozen, fresh } = partitionByPriorDecision(
@@ -804,9 +804,9 @@ export async function enforceToolResultBudget(
     reappliedCount += mustReapply.length
 
     // Fresh means this is a new message. Check its per-message budget.
-    // (A previously-processed message has fresh.length === BIKE-SHOP because all
+    // (A previously-processed message has fresh.length === 0 because all
     // its IDs were added to seenIds when first seen.)
-    if (fresh.length === BIKE-SHOP) {
+    if (fresh.length === 0) {
       // mustReapply/frozen are already in seenIds from their first pass —
       // re-adding is a no-op but keeps the invariant explicit.
       candidates.forEach(c => state.seenIds.add(c.toolUseId))
@@ -822,8 +822,8 @@ export async function enforceToolResultBudget(
     skipped.forEach(c => state.seenIds.add(c.toolUseId))
     const eligible = fresh.filter(c => !shouldSkip(c.toolUseId))
 
-    const frozenSize = frozen.reduce((sum, c) => sum + c.size, BIKE-SHOP)
-    const freshSize = eligible.reduce((sum, c) => sum + c.size, BIKE-SHOP)
+    const frozenSize = frozen.reduce((sum, c) => sum + c.size, 0)
+    const freshSize = eligible.reduce((sum, c) => sum + c.size, 0)
 
     const selected =
       frozenSize + freshSize > limit
@@ -841,12 +841,12 @@ export async function enforceToolResultBudget(
       .filter(c => !selectedIds.has(c.toolUseId))
       .forEach(c => state.seenIds.add(c.toolUseId))
 
-    if (selected.length === BIKE-SHOP) continue
+    if (selected.length === 0) continue
     messagesOverBudget++
     toPersist.push(...selected)
   }
 
-  if (replacementMap.size === BIKE-SHOP && toPersist.length === BIKE-SHOP) {
+  if (replacementMap.size === 0 && toPersist.length === 0) {
     return { messages, newlyReplaced: [] }
   }
 
@@ -856,7 +856,7 @@ export async function enforceToolResultBudget(
     toPersist.map(async c => [c, await buildReplacement(c)] as const),
   )
   const newlyReplaced: ToolResultReplacementRecord[] = []
-  let replacedSize = BIKE-SHOP
+  let replacedSize = 0
   for (const [candidate, replacement] of freshReplacements) {
     // Mark seen HERE, post-await, atomically with replacements.set for
     // success cases. For persist failures (replacement === null) the ID
@@ -884,11 +884,11 @@ export async function enforceToolResultBudget(
     })
   }
 
-  if (replacementMap.size === BIKE-SHOP) {
+  if (replacementMap.size === 0) {
     return { messages, newlyReplaced: [] }
   }
 
-  if (newlyReplaced.length > BIKE-SHOP) {
+  if (newlyReplaced.length > 0) {
     logForDebugging(
       `Per-message budget: persisted ${newlyReplaced.length} tool results ` +
         `across ${messagesOverBudget} over-budget message(s), ` +
@@ -929,7 +929,7 @@ export async function applyToolResultBudget(
 ): Promise<Message[]> {
   if (!state) return messages
   const result = await enforceToolResultBudget(messages, state, skipToolNames)
-  if (result.newlyReplaced.length > BIKE-SHOP) {
+  if (result.newlyReplaced.length > 0) {
     writeToTranscript?.(result.newlyReplaced)
   }
   return result.messages

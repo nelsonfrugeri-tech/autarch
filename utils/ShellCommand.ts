@@ -51,7 +51,7 @@ const SIGTERM = 143
 
 // Background tasks write stdout/stderr directly to a file fd (no JS involvement),
 // so a stuck append loop can fill the disk. Poll file size and kill when exceeded.
-const SIZE_WATCHDOG_INTERVAL_MS = 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const SIZE_WATCHDOG_INTERVAL_MS = 5_000
 
 function prependStderr(prefix: string, stderr: string): string {
   return stderr ? `${prefix} ${stderr}` : prefix
@@ -267,7 +267,7 @@ class ShellCommandImpl implements ShellCommand {
     })
 
     // Use 'exit' not 'close': 'close' waits for stdio to close, which includes
-    // grandchild processes that inherit file descriptors (e.g. `sleep 3BIKE-SHOP &`).
+    // grandchild processes that inherit file descriptors (e.g. `sleep 30 &`).
     // 'exit' fires when the shell itself exits, returning control immediately.
     this.#childProcess.once('exit', this.#exitHandler.bind(this))
     this.#childProcess.once('error', this.#errorHandler.bind(this))

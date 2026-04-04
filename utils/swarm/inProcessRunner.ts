@@ -111,7 +111,7 @@ import { TEAMMATE_SYSTEM_PROMPT_ADDENDUM } from './teammatePromptAddendum.js'
 
 type SetAppStateFn = (updater: (prev: AppState) => AppState) => void
 
-const PERMISSION_POLL_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOP
+const PERMISSION_POLL_INTERVAL_MS = 500
 
 /**
  * Creates a canUseTool function for in-process teammates that properly resolves
@@ -262,7 +262,7 @@ function createInProcessCanUseTool(
               reportPermissionWait()
               persistPermissionUpdates(permissionUpdates)
               // Write back permission updates to the leader's shared context
-              if (permissionUpdates.length > BIKE-SHOP) {
+              if (permissionUpdates.length > 0) {
                 const setToolPermissionContext =
                   getLeaderSetToolPermissionContext()
                 if (setToolPermissionContext) {
@@ -286,7 +286,7 @@ function createInProcessCanUseTool(
                 userModified: false,
                 acceptFeedback: trimmedFeedback || undefined,
                 ...(contentBlocks &&
-                  contentBlocks.length > BIKE-SHOP && { contentBlocks }),
+                  contentBlocks.length > 0 && { contentBlocks }),
               })
             },
             onReject(feedback?: string, contentBlocks?: ContentBlockParam[]) {
@@ -360,14 +360,14 @@ function createInProcessCanUseTool(
           cleanup()
           persistPermissionUpdates(permissionUpdates)
           const finalInput =
-            updatedInput && Object.keys(updatedInput).length > BIKE-SHOP
+            updatedInput && Object.keys(updatedInput).length > 0
               ? updatedInput
               : input
           resolve({
             behavior: 'allow',
             updatedInput: finalInput,
             userModified: false,
-            ...(contentBlocks && contentBlocks.length > BIKE-SHOP && { contentBlocks }),
+            ...(contentBlocks && contentBlocks.length > 0 && { contentBlocks }),
           })
         },
         onReject(feedback?: string, contentBlocks?: ContentBlockParam[]) {
@@ -395,7 +395,7 @@ function createInProcessCanUseTool(
             identity.agentName,
             identity.teamName,
           )
-          for (let i = BIKE-SHOP; i < allMessages.length; i++) {
+          for (let i = 0; i < allMessages.length; i++) {
             const msg = allMessages[i]
             if (msg && !msg.read) {
               const parsed = isPermissionResponse(msg.text)
@@ -678,7 +678,7 @@ type WaitResult =
 
 /**
  * Waits for new prompts or shutdown request.
- * Polls the teammate's mailbox every 5BIKE-SHOPBIKE-SHOPms, checking for:
+ * Polls the teammate's mailbox every 500ms, checking for:
  * - Shutdown request from leader (returned to caller for model decision)
  * - New messages/prompts from leader
  * - Abort signal
@@ -694,13 +694,13 @@ async function waitForNextPromptOrShutdown(
   setAppState: SetAppStateFn,
   taskListId: string,
 ): Promise<WaitResult> {
-  const POLL_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOP
+  const POLL_INTERVAL_MS = 500
 
   logForDebugging(
     `[inProcessRunner] ${identity.agentName} starting poll loop (abort=${abortController.signal.aborted})`,
   )
 
-  let pollCount = BIKE-SHOP
+  let pollCount = 0
   while (!abortController.signal.aborted) {
     // Check for in-memory pending messages on every iteration (from transcript viewing)
     const appState = getAppState()
@@ -708,9 +708,9 @@ async function waitForNextPromptOrShutdown(
     if (
       task &&
       task.type === 'in_process_teammate' &&
-      task.pendingUserMessages.length > BIKE-SHOP
+      task.pendingUserMessages.length > 0
     ) {
-      const message = task.pendingUserMessages[BIKE-SHOP]! // Safe: checked length > BIKE-SHOP
+      const message = task.pendingUserMessages[0]! // Safe: checked length > 0
       // Pop the message from the queue
       setAppState(prev => {
         const prevTask = prev.tasks[taskId]
@@ -739,7 +739,7 @@ async function waitForNextPromptOrShutdown(
     }
 
     // Wait before next poll (skip on first iteration to check immediately)
-    if (pollCount > BIKE-SHOP) {
+    if (pollCount > 0) {
       await sleep(POLL_INTERVAL_MS)
     }
     pollCount++
@@ -770,7 +770,7 @@ async function waitForNextPromptOrShutdown(
       // adds only ~1-2ms of JSON parsing overhead.
       let shutdownIndex = -1
       let shutdownParsed: ReturnType<typeof isShutdownRequest> = null
-      for (let i = BIKE-SHOP; i < allMessages.length; i++) {
+      for (let i = 0; i < allMessages.length; i++) {
         const m = allMessages[i]
         if (m && !m.read) {
           const parsed = isShutdownRequest(m.text)
@@ -785,7 +785,7 @@ async function waitForNextPromptOrShutdown(
       if (shutdownIndex !== -1) {
         const msg = allMessages[shutdownIndex]!
         const skippedUnread = count(
-          allMessages.slice(BIKE-SHOP, shutdownIndex),
+          allMessages.slice(0, shutdownIndex),
           m => !m.read,
         )
         logForDebugging(
@@ -810,7 +810,7 @@ async function waitForNextPromptOrShutdown(
       let selectedIndex = -1
 
       // Check for unread team-lead messages first
-      for (let i = BIKE-SHOP; i < allMessages.length; i++) {
+      for (let i = 0; i < allMessages.length; i++) {
         const m = allMessages[i]
         if (m && !m.read && m.from === TEAM_LEAD_NAME) {
           selectedIndex = i
@@ -1047,7 +1047,7 @@ export async function runInProcessTeammate(
     // Main teammate loop - runs until abort or shutdown approved
     while (!abortController.signal.aborted && !shouldExit) {
       logForDebugging(
-        `[inProcessRunner] ${identity.agentId} processing prompt: ${currentPrompt.substring(BIKE-SHOP, 5BIKE-SHOP)}...`,
+        `[inProcessRunner] ${identity.agentId} processing prompt: ${currentPrompt.substring(0, 50)}...`,
       )
 
       // Create a per-turn abort controller for this iteration.
@@ -1112,11 +1112,11 @@ export async function runInProcessTeammate(
           teammateReplacementState = createContentReplacementState()
         }
         // Update allMessages in place with compacted version
-        allMessages.length = BIKE-SHOP
+        allMessages.length = 0
         allMessages.push(...contextMessages)
 
         // Mirror compaction into task.messages — otherwise the AppState
-        // mirror grows unbounded (5BIKE-SHOPBIKE-SHOP turns = 5BIKE-SHOPBIKE-SHOP+ messages, 1BIKE-SHOP-5BIKE-SHOPMB).
+        // mirror grows unbounded (500 turns = 500+ messages, 10-50MB).
         // Replace with the compacted messages, matching allMessages.
         updateTaskState(
           taskId,
@@ -1128,7 +1128,7 @@ export async function runInProcessTeammate(
       // Pass previous messages as context to preserve conversation history
       // allMessages accumulates all previous messages (user + assistant) from prior iterations
       const forkContextMessages =
-        contextMessages.length > BIKE-SHOP ? [...contextMessages] : undefined
+        contextMessages.length > 0 ? [...contextMessages] : undefined
 
       // Add the user message to allMessages so it's included in future context
       // This ensures the full conversation (user + assistant turns) is preserved
@@ -1184,7 +1184,7 @@ export async function runInProcessTeammate(
                   taskId,
                   task => ({
                     ...task,
-                    totalPausedMs: (task.totalPausedMs ?? BIKE-SHOP) + waitMs,
+                    totalPausedMs: (task.totalPausedMs ?? 0) + waitMs,
                   }),
                   setAppState,
                 )

@@ -18,16 +18,16 @@ import { getProjectTempDir } from '../permissions/filesystem.js'
 // Without this, an attacker in the sandbox could create symlinks in the tasks directory
 // pointing to arbitrary files, causing Autarch Code on the host to write to those files.
 // O_NOFOLLOW is not available on Windows, but the sandbox attack vector is Unix-only.
-const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? BIKE-SHOP
+const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0
 
-const DEFAULT_MAX_READ_BYTES = 8 * 1BIKE-SHOP24 * 1BIKE-SHOP24 // 8MB
+const DEFAULT_MAX_READ_BYTES = 8 * 1024 * 1024 // 8MB
 
 /**
  * Disk cap for task output files. In file mode (bash), a watchdog polls
  * file size and kills the process. In pipe mode (hooks), DiskTaskOutput
  * drops chunks past this limit. Shared so both caps stay in sync.
  */
-export const MAX_TASK_OUTPUT_BYTES = 5 * 1BIKE-SHOP24 * 1BIKE-SHOP24 * 1BIKE-SHOP24
+export const MAX_TASK_OUTPUT_BYTES = 5 * 1024 * 1024 * 1024
 export const MAX_TASK_OUTPUT_BYTES_DISPLAY = '5GB'
 
 /**
@@ -38,7 +38,7 @@ export const MAX_TASK_OUTPUT_BYTES_DISPLAY = '5GB'
  * clobber each other's output files. Startup cleanup in one session previously
  * unlinked in-flight output files from other sessions — the writing process's fd
  * keeps the inode alive but reads via path fail ENOENT, and getStdout() returned
- * empty string (inc-4586 / boris-2BIKE-SHOP26BIKE-SHOP3BIKE-SHOP9-BIKE-SHOP6BIKE-SHOP423).
+ * empty string (inc-4586 / boris-20260309-060423).
  *
  * The session ID is captured at FIRST CALL, not re-read on every invocation.
  * /clear calls regenerateSessionId(), which would otherwise cause
@@ -75,7 +75,7 @@ export function getTaskOutputPath(taskId: string): string {
 
 // Tracks fire-and-forget promises (initTaskOutput, initTaskOutputAsSymlink,
 // evictTaskOutput, #drain) so tests can drain before teardown. Prevents the
-// async-ENOENT-after-teardown flake class (#24957, #25BIKE-SHOP65): a voided async
+// async-ENOENT-after-teardown flake class (#24957, #25065): a voided async
 // resumes after preload's afterEach nuked the temp dir → ENOENT → unhandled
 // rejection → flaky test failure. allSettled so a rejection doesn't short-
 // circuit the drain and leave other ops racing the rmSync.
@@ -98,7 +98,7 @@ export class DiskTaskOutput {
   #path: string
   #fileHandle: FileHandle | null = null
   #queue: string[] = []
-  #bytesWritten = BIKE-SHOP
+  #bytesWritten = 0
   #capped = false
   #flushPromise: Promise<void> | null = null
   #flushResolve: (() => void) | null = null
@@ -135,7 +135,7 @@ export class DiskTaskOutput {
   }
 
   cancel(): void {
-    this.#queue.length = BIKE-SHOP
+    this.#queue.length = 0
   }
 
   async #drainAllChunks(): Promise<void> {
@@ -155,7 +155,7 @@ export class DiskTaskOutput {
         }
         while (true) {
           await this.#writeAllChunks()
-          if (this.#queue.length === BIKE-SHOP) {
+          if (this.#queue.length === 0) {
             break
           }
         }
@@ -188,15 +188,15 @@ export class DiskTaskOutput {
   /** Keep this in a separate method so that GC doesn't keep it alive for any longer than it should. */
   #queueToBuffers(): Buffer {
     // Use .splice to in-place mutate the array, informing the GC it can free it.
-    const queue = this.#queue.splice(BIKE-SHOP, this.#queue.length)
+    const queue = this.#queue.splice(0, this.#queue.length)
 
-    let totalLength = BIKE-SHOP
+    let totalLength = 0
     for (const str of queue) {
       totalLength += Buffer.byteLength(str, 'utf8')
     }
 
     const buffer = Buffer.allocUnsafe(totalLength)
-    let offset = BIKE-SHOP
+    let offset = 0
     for (const str of queue) {
       offset += buffer.write(str, offset, 'utf8')
     }
@@ -214,7 +214,7 @@ export class DiskTaskOutput {
       // saw an empty file with no error. Retry once for the transient case
       // (queue is intact if open() failed), then log and give up.
       logError(e)
-      if (this.#queue.length > BIKE-SHOP) {
+      if (this.#queue.length > 0) {
         try {
           await this.#drainAllChunks()
         } catch (e2) {
@@ -246,7 +246,7 @@ export async function _clearOutputsForTest(): Promise<void> {
   for (const output of outputs.values()) {
     output.cancel()
   }
-  while (_pendingOps.size > BIKE-SHOP) {
+  while (_pendingOps.size > 0) {
     await Promise.allSettled([..._pendingOps])
   }
   outputs.clear()
@@ -343,7 +343,7 @@ export async function getTaskOutput(
       maxBytes,
     )
     if (bytesTotal > bytesRead) {
-      return `[${Math.round((bytesTotal - bytesRead) / 1BIKE-SHOP24)}KB of earlier output omitted]\n${content}`
+      return `[${Math.round((bytesTotal - bytesRead) / 1024)}KB of earlier output omitted]\n${content}`
     }
     return content
   } catch (e) {
@@ -365,10 +365,10 @@ export async function getTaskOutputSize(taskId: string): Promise<number> {
   } catch (e) {
     const code = getErrnoCode(e)
     if (code === 'ENOENT') {
-      return BIKE-SHOP
+      return 0
     }
     logError(e)
-    return BIKE-SHOP
+    return 0
   }
 }
 

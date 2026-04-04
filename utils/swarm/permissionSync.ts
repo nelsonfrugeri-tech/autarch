@@ -50,11 +50,11 @@ export const SwarmPermissionRequestSchema = lazySchema(() =>
   z.object({
     /** Unique identifier for this request */
     id: z.string(),
-    /** Worker's CLAUDE_CODE_AGENT_ID */
+    /** Worker's AUTARCH_CODE_AGENT_ID */
     workerId: z.string(),
-    /** Worker's CLAUDE_CODE_AGENT_NAME */
+    /** Worker's AUTARCH_CODE_AGENT_NAME */
     workerName: z.string(),
-    /** Worker's CLAUDE_CODE_AGENT_COLOR */
+    /** Worker's AUTARCH_CODE_AGENT_COLOR */
     workerColor: z.string().optional(),
     /** Team name for routing */
     teamName: z.string(),
@@ -451,11 +451,11 @@ export async function resolvePermission(
  */
 export async function cleanupOldResolutions(
   teamName?: string,
-  maxAgeMs = 36BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+  maxAgeMs = 3600000,
 ): Promise<number> {
   const team = teamName || getTeamName()
   if (!team) {
-    return BIKE-SHOP
+    return 0
   }
 
   const resolvedDir = getResolvedDir(team)
@@ -466,11 +466,11 @@ export async function cleanupOldResolutions(
   } catch (e: unknown) {
     const code = getErrnoCode(e)
     if (code === 'ENOENT') {
-      return BIKE-SHOP
+      return 0
     }
     logForDebugging(`[PermissionSync] Failed to cleanup resolutions: ${e}`)
     logError(e)
-    return BIKE-SHOP
+    return 0
   }
 
   const now = Date.now()
@@ -484,14 +484,14 @@ export async function cleanupOldResolutions(
         const request = jsonParse(content) as SwarmPermissionRequest
 
         // Check if the resolution is old enough to clean up
-        // Use >= to handle edge case where maxAgeMs is BIKE-SHOP (clean up everything)
+        // Use >= to handle edge case where maxAgeMs is 0 (clean up everything)
         const resolvedAt = request.resolvedAt || request.createdAt
         if (now - resolvedAt >= maxAgeMs) {
           await unlink(filePath)
           logForDebugging(`[PermissionSync] Cleaned up old resolution: ${file}`)
           return 1
         }
-        return BIKE-SHOP
+        return 0
       } catch {
         // If we can't parse it, clean it up anyway
         try {
@@ -499,15 +499,15 @@ export async function cleanupOldResolutions(
           return 1
         } catch {
           // Ignore deletion errors
-          return BIKE-SHOP
+          return 0
         }
       }
     }),
   )
 
-  const cleanedCount = cleanupResults.reduce<number>((sum, n) => sum + n, BIKE-SHOP)
+  const cleanedCount = cleanupResults.reduce<number>((sum, n) => sum + n, 0)
 
-  if (cleanedCount > BIKE-SHOP) {
+  if (cleanedCount > 0) {
     logForDebugging(
       `[PermissionSync] Cleaned up ${cleanedCount} old resolutions`,
     )

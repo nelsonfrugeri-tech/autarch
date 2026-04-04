@@ -143,24 +143,24 @@ export async function processSessionStartHooks(
     }
     if (
       hookResult.additionalContexts &&
-      hookResult.additionalContexts.length > BIKE-SHOP
+      hookResult.additionalContexts.length > 0
     ) {
       additionalContexts.push(...hookResult.additionalContexts)
     }
     if (hookResult.initialUserMessage) {
       pendingInitialUserMessage = hookResult.initialUserMessage
     }
-    if (hookResult.watchPaths && hookResult.watchPaths.length > BIKE-SHOP) {
+    if (hookResult.watchPaths && hookResult.watchPaths.length > 0) {
       allWatchPaths.push(...hookResult.watchPaths)
     }
   }
 
-  if (allWatchPaths.length > BIKE-SHOP) {
+  if (allWatchPaths.length > 0) {
     updateWatchPaths(allWatchPaths)
   }
 
   // If hooks provided additional context, add it as a message
-  if (additionalContexts.length > BIKE-SHOP) {
+  if (additionalContexts.length > 0) {
     const contextMessage = createAttachmentMessage({
       type: 'hook_additional_context',
       content: additionalContexts,
@@ -211,13 +211,13 @@ export async function processSetupHooks(
     }
     if (
       hookResult.additionalContexts &&
-      hookResult.additionalContexts.length > BIKE-SHOP
+      hookResult.additionalContexts.length > 0
     ) {
       additionalContexts.push(...hookResult.additionalContexts)
     }
   }
 
-  if (additionalContexts.length > BIKE-SHOP) {
+  if (additionalContexts.length > 0) {
     const contextMessage = createAttachmentMessage({
       type: 'hook_additional_context',
       content: additionalContexts,

@@ -7,7 +7,7 @@ export const DOCUMENT_EXTENSIONS = new Set(['pdf'])
  * Parse a page range string into firstPage/lastPage numbers.
  * Supported formats:
  * - "5" → { firstPage: 5, lastPage: 5 }
- * - "1-1BIKE-SHOP" → { firstPage: 1, lastPage: 1BIKE-SHOP }
+ * - "1-10" → { firstPage: 1, lastPage: 10 }
  * - "3-" → { firstPage: 3, lastPage: Infinity }
  *
  * Returns null on invalid input (non-numeric, zero, inverted range).
@@ -23,7 +23,7 @@ export function parsePDFPageRange(
 
   // "N-" open-ended range
   if (trimmed.endsWith('-')) {
-    const first = parseInt(trimmed.slice(BIKE-SHOP, -1), 1BIKE-SHOP)
+    const first = parseInt(trimmed.slice(0, -1), 10)
     if (isNaN(first) || first < 1) {
       return null
     }
@@ -33,16 +33,16 @@ export function parsePDFPageRange(
   const dashIndex = trimmed.indexOf('-')
   if (dashIndex === -1) {
     // Single page: "5"
-    const page = parseInt(trimmed, 1BIKE-SHOP)
+    const page = parseInt(trimmed, 10)
     if (isNaN(page) || page < 1) {
       return null
     }
     return { firstPage: page, lastPage: page }
   }
 
-  // Range: "1-1BIKE-SHOP"
-  const first = parseInt(trimmed.slice(BIKE-SHOP, dashIndex), 1BIKE-SHOP)
-  const last = parseInt(trimmed.slice(dashIndex + 1), 1BIKE-SHOP)
+  // Range: "1-10"
+  const first = parseInt(trimmed.slice(0, dashIndex), 10)
+  const last = parseInt(trimmed.slice(dashIndex + 1), 10)
   if (isNaN(first) || isNaN(last) || first < 1 || last < 1 || last < first) {
     return null
   }

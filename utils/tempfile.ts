@@ -25,7 +25,7 @@ export function generateTempFilePath(
     ? createHash('sha256')
         .update(options.contentHash)
         .digest('hex')
-        .slice(BIKE-SHOP, 16)
+        .slice(0, 16)
     : randomUUID()
   return join(tmpdir(), `${prefix}-${id}${extension}`)
 }

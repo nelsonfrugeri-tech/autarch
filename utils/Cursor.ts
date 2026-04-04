@@ -13,27 +13,27 @@ import {
  * Consecutive kills accumulate in the kill ring until the user types some
  * other key. Alt+Y cycles through previous kills after a yank.
  */
-const KILL_RING_MAX_SIZE = 1BIKE-SHOP
+const KILL_RING_MAX_SIZE = 10
 let killRing: string[] = []
-let killRingIndex = BIKE-SHOP
+let killRingIndex = 0
 let lastActionWasKill = false
 
 // Track yank state for yank-pop (alt-y)
-let lastYankStart = BIKE-SHOP
-let lastYankLength = BIKE-SHOP
+let lastYankStart = 0
+let lastYankLength = 0
 let lastActionWasYank = false
 
 export function pushToKillRing(
   text: string,
   direction: 'prepend' | 'append' = 'append',
 ): void {
-  if (text.length > BIKE-SHOP) {
-    if (lastActionWasKill && killRing.length > BIKE-SHOP) {
+  if (text.length > 0) {
+    if (lastActionWasKill && killRing.length > 0) {
       // Accumulate with the most recent kill
       if (direction === 'prepend') {
-        killRing[BIKE-SHOP] = text + killRing[BIKE-SHOP]
+        killRing[0] = text + killRing[0]
       } else {
-        killRing[BIKE-SHOP] = killRing[BIKE-SHOP] + text
+        killRing[0] = killRing[0] + text
       }
     } else {
       // Add new entry to front of ring
@@ -49,11 +49,11 @@ export function pushToKillRing(
 }
 
 export function getLastKill(): string {
-  return killRing[BIKE-SHOP] ?? ''
+  return killRing[0] ?? ''
 }
 
 export function getKillRingItem(index: number): string {
-  if (killRing.length === BIKE-SHOP) return ''
+  if (killRing.length === 0) return ''
   const normalizedIndex =
     ((index % killRing.length) + killRing.length) % killRing.length
   return killRing[normalizedIndex] ?? ''
@@ -65,11 +65,11 @@ export function getKillRingSize(): number {
 
 export function clearKillRing(): void {
   killRing = []
-  killRingIndex = BIKE-SHOP
+  killRingIndex = 0
   lastActionWasKill = false
   lastActionWasYank = false
-  lastYankStart = BIKE-SHOP
-  lastYankLength = BIKE-SHOP
+  lastYankStart = 0
+  lastYankLength = 0
 }
 
 export function resetKillAccumulation(): void {
@@ -81,7 +81,7 @@ export function recordYank(start: number, length: number): void {
   lastYankStart = start
   lastYankLength = length
   lastActionWasYank = true
-  killRingIndex = BIKE-SHOP
+  killRingIndex = 0
 }
 
 export function canYankPop(): boolean {
@@ -140,7 +140,7 @@ export const isVimWordChar = (ch: string): boolean =>
 export const isVimWhitespace = (ch: string): boolean =>
   WHITESPACE_REGEX.test(ch)
 export const isVimPunctuation = (ch: string): boolean =>
-  ch.length > BIKE-SHOP && !isVimWhitespace(ch) && !isVimWordChar(ch)
+  ch.length > 0 && !isVimWhitespace(ch) && !isVimWordChar(ch)
 
 type WrappedText = string[]
 type Position = {
@@ -152,48 +152,48 @@ export class Cursor {
   readonly offset: number
   constructor(
     readonly measuredText: MeasuredText,
-    offset: number = BIKE-SHOP,
-    readonly selection: number = BIKE-SHOP,
+    offset: number = 0,
+    readonly selection: number = 0,
   ) {
     // it's ok for the cursor to be 1 char beyond the end of the string
-    this.offset = Math.max(BIKE-SHOP, Math.min(this.text.length, offset))
+    this.offset = Math.max(0, Math.min(this.text.length, offset))
   }
 
   static fromText(
     text: string,
     columns: number,
-    offset: number = BIKE-SHOP,
-    selection: number = BIKE-SHOP,
+    offset: number = 0,
+    selection: number = 0,
   ): Cursor {
     // make MeasuredText on less than columns width, to account for cursor
     return new Cursor(new MeasuredText(text, columns - 1), offset, selection)
   }
 
   getViewportStartLine(maxVisibleLines?: number): number {
-    if (maxVisibleLines === undefined || maxVisibleLines <= BIKE-SHOP) return BIKE-SHOP
+    if (maxVisibleLines === undefined || maxVisibleLines <= 0) return 0
     const { line } = this.getPosition()
     const allLines = this.measuredText.getWrappedText()
-    if (allLines.length <= maxVisibleLines) return BIKE-SHOP
+    if (allLines.length <= maxVisibleLines) return 0
     const half = Math.floor(maxVisibleLines / 2)
-    let startLine = Math.max(BIKE-SHOP, line - half)
+    let startLine = Math.max(0, line - half)
     const endLine = Math.min(allLines.length, startLine + maxVisibleLines)
     if (endLine - startLine < maxVisibleLines) {
-      startLine = Math.max(BIKE-SHOP, endLine - maxVisibleLines)
+      startLine = Math.max(0, endLine - maxVisibleLines)
     }
     return startLine
   }
 
   getViewportCharOffset(maxVisibleLines?: number): number {
     const startLine = this.getViewportStartLine(maxVisibleLines)
-    if (startLine === BIKE-SHOP) return BIKE-SHOP
+    if (startLine === 0) return 0
     const wrappedLines = this.measuredText.getWrappedLines()
-    return wrappedLines[startLine]?.startOffset ?? BIKE-SHOP
+    return wrappedLines[startLine]?.startOffset ?? 0
   }
 
   getViewportCharEnd(maxVisibleLines?: number): number {
     const startLine = this.getViewportStartLine(maxVisibleLines)
     const allLines = this.measuredText.getWrappedLines()
-    if (maxVisibleLines === undefined || maxVisibleLines <= BIKE-SHOP)
+    if (maxVisibleLines === undefined || maxVisibleLines <= 0)
       return this.text.length
     const endLine = Math.min(allLines.length, startLine + maxVisibleLines)
     if (endLine >= allLines.length) return this.text.length
@@ -212,7 +212,7 @@ export class Cursor {
 
     const startLine = this.getViewportStartLine(maxVisibleLines)
     const endLine =
-      maxVisibleLines !== undefined && maxVisibleLines > BIKE-SHOP
+      maxVisibleLines !== undefined && maxVisibleLines > 0
         ? Math.min(allLines.length, startLine + maxVisibleLines)
         : allLines.length
 
@@ -229,7 +229,7 @@ export class Cursor {
             const visibleCount = Math.min(6, graphemes.length)
             const maskCount = graphemes.length - visibleCount
             const splitOffset =
-              graphemes.length > visibleCount ? graphemes[maskCount]!.index : BIKE-SHOP
+              graphemes.length > visibleCount ? graphemes[maskCount]!.index : 0
             displayText = mask.repeat(maskCount) + text.slice(splitOffset)
           } else {
             // Earlier wrapped lines: fully mask. Previously only the last line
@@ -250,7 +250,7 @@ export class Cursor {
         let beforeCursor = ''
         let atCursor = cursorChar
         let afterCursor = ''
-        let currentWidth = BIKE-SHOP
+        let currentWidth = 0
         let cursorFound = false
 
         for (const { segment } of getGraphemeSegmenter().segment(displayText)) {
@@ -276,15 +276,15 @@ export class Cursor {
           ghostText &&
           currentLine === allLines.length - 1 &&
           this.isAtEnd() &&
-          ghostText.text.length > BIKE-SHOP
+          ghostText.text.length > 0
         ) {
           // First ghost character goes in the inverted cursor (grapheme-safe)
           const firstGhostChar =
-            firstGrapheme(ghostText.text) || ghostText.text[BIKE-SHOP]!
+            firstGrapheme(ghostText.text) || ghostText.text[0]!
           renderedCursor = cursorChar ? invert(firstGhostChar) : firstGhostChar
           // Rest of ghost text is dimmed after cursor
           const ghostRest = ghostText.text.slice(firstGhostChar.length)
-          if (ghostRest.length > BIKE-SHOP) {
+          if (ghostRest.length > 0) {
             ghostSuffix = ghostText.dim(ghostRest)
           }
         } else {
@@ -299,7 +299,7 @@ export class Cursor {
   }
 
   left(): Cursor {
-    if (this.offset === BIKE-SHOP) return this
+    if (this.offset === 0) return this
 
     const chip = this.imageRefEndingAt(this.offset)
     if (chip) return new Cursor(this.measuredText, chip.start)
@@ -323,13 +323,13 @@ export class Cursor {
    * to hop the cursor over the chip instead of stepping into it.
    */
   imageRefEndingAt(offset: number): { start: number; end: number } | null {
-    const m = this.text.slice(BIKE-SHOP, offset).match(/\[Image #\d+\]$/)
-    return m ? { start: offset - m[BIKE-SHOP].length, end: offset } : null
+    const m = this.text.slice(0, offset).match(/\[Image #\d+\]$/)
+    return m ? { start: offset - m[0].length, end: offset } : null
   }
 
   imageRefStartingAt(offset: number): { start: number; end: number } | null {
     const m = this.text.slice(offset).match(/^\[Image #\d+\]/)
-    return m ? { start: offset, end: offset + m[BIKE-SHOP].length } : null
+    return m ? { start: offset, end: offset + m[0].length } : null
   }
 
   /**
@@ -342,7 +342,7 @@ export class Cursor {
     let m
     while ((m = re.exec(this.text)) !== null) {
       const start = m.index
-      const end = start + m[BIKE-SHOP].length
+      const end = start + m[0].length
       if (offset > start && offset < end) {
         return toward === 'start' ? start : end
       }
@@ -352,7 +352,7 @@ export class Cursor {
 
   up(): Cursor {
     const { line, column } = this.getPosition()
-    if (line === BIKE-SHOP) {
+    if (line === 0) {
       return this
     }
 
@@ -367,11 +367,11 @@ export class Cursor {
         line: line - 1,
         column: prevLineDisplayWidth,
       })
-      return new Cursor(this.measuredText, newOffset, BIKE-SHOP)
+      return new Cursor(this.measuredText, newOffset, 0)
     }
 
     const newOffset = this.getOffset({ line: line - 1, column })
-    return new Cursor(this.measuredText, newOffset, BIKE-SHOP)
+    return new Cursor(this.measuredText, newOffset, 0)
   }
 
   down(): Cursor {
@@ -396,7 +396,7 @@ export class Cursor {
         line: line + 1,
         column: nextLineDisplayWidth,
       })
-      return new Cursor(this.measuredText, newOffset, BIKE-SHOP)
+      return new Cursor(this.measuredText, newOffset, 0)
     }
 
     // Otherwise, move to the same column on the next line
@@ -404,11 +404,11 @@ export class Cursor {
       line: line + 1,
       column,
     })
-    return new Cursor(this.measuredText, newOffset, BIKE-SHOP)
+    return new Cursor(this.measuredText, newOffset, 0)
   }
 
   /**
-   * Move to the start of the current line (column BIKE-SHOP).
+   * Move to the start of the current line (column 0).
    * This is the raw version used internally by startOfLine.
    */
   private startOfCurrentLine(): Cursor {
@@ -417,9 +417,9 @@ export class Cursor {
       this.measuredText,
       this.getOffset({
         line,
-        column: BIKE-SHOP,
+        column: 0,
       }),
-      BIKE-SHOP,
+      0,
     )
   }
 
@@ -427,14 +427,14 @@ export class Cursor {
     const { line, column } = this.getPosition()
 
     // If already at start of line and not at first line, move to previous line
-    if (column === BIKE-SHOP && line > BIKE-SHOP) {
+    if (column === 0 && line > 0) {
       return new Cursor(
         this.measuredText,
         this.getOffset({
           line: line - 1,
-          column: BIKE-SHOP,
+          column: 0,
         }),
-        BIKE-SHOP,
+        0,
       )
     }
 
@@ -446,23 +446,23 @@ export class Cursor {
     const lineText = this.measuredText.getWrappedText()[line] || ''
 
     const match = lineText.match(/^\s*\S/)
-    const column = match?.index ? match.index + match[BIKE-SHOP].length - 1 : BIKE-SHOP
+    const column = match?.index ? match.index + match[0].length - 1 : 0
     const offset = this.getOffset({ line, column })
 
-    return new Cursor(this.measuredText, offset, BIKE-SHOP)
+    return new Cursor(this.measuredText, offset, 0)
   }
 
   endOfLine(): Cursor {
     const { line } = this.getPosition()
     const column = this.measuredText.getLineLength(line)
     const offset = this.getOffset({ line, column })
-    return new Cursor(this.measuredText, offset, BIKE-SHOP)
+    return new Cursor(this.measuredText, offset, 0)
   }
 
   // Helper methods for finding logical line boundaries
   private findLogicalLineStart(fromOffset: number = this.offset): number {
     const prevNewline = this.text.lastIndexOf('\n', fromOffset - 1)
-    return prevNewline === -1 ? BIKE-SHOP : prevNewline + 1
+    return prevNewline === -1 ? 0 : prevNewline + 1
   }
 
   private findLogicalLineEnd(fromOffset: number = this.offset): number {
@@ -489,31 +489,31 @@ export class Cursor {
     const clampedColumn = Math.min(targetColumn, lineLength)
     const rawOffset = lineStart + clampedColumn
     const offset = this.measuredText.snapToGraphemeBoundary(rawOffset)
-    return new Cursor(this.measuredText, offset, BIKE-SHOP)
+    return new Cursor(this.measuredText, offset, 0)
   }
 
   endOfLogicalLine(): Cursor {
-    return new Cursor(this.measuredText, this.findLogicalLineEnd(), BIKE-SHOP)
+    return new Cursor(this.measuredText, this.findLogicalLineEnd(), 0)
   }
 
   startOfLogicalLine(): Cursor {
-    return new Cursor(this.measuredText, this.findLogicalLineStart(), BIKE-SHOP)
+    return new Cursor(this.measuredText, this.findLogicalLineStart(), 0)
   }
 
   firstNonBlankInLogicalLine(): Cursor {
     const { start, end } = this.getLogicalLineBounds()
     const lineText = this.text.slice(start, end)
     const match = lineText.match(/\S/)
-    const offset = start + (match?.index ?? BIKE-SHOP)
-    return new Cursor(this.measuredText, offset, BIKE-SHOP)
+    const offset = start + (match?.index ?? 0)
+    return new Cursor(this.measuredText, offset, 0)
   }
 
   upLogicalLine(): Cursor {
     const { start: currentStart } = this.getLogicalLineBounds()
 
     // At first line - stay at beginning
-    if (currentStart === BIKE-SHOP) {
-      return new Cursor(this.measuredText, BIKE-SHOP, BIKE-SHOP)
+    if (currentStart === 0) {
+      return new Cursor(this.measuredText, 0, 0)
     }
 
     // Calculate target column position
@@ -535,7 +535,7 @@ export class Cursor {
 
     // At last line - stay at end
     if (currentEnd >= this.text.length) {
-      return new Cursor(this.measuredText, this.text.length, BIKE-SHOP)
+      return new Cursor(this.measuredText, this.text.length, 0)
     }
 
     // Calculate target column position
@@ -647,7 +647,7 @@ export class Cursor {
       return new Cursor(this.measuredText, prevWordStart)
     }
 
-    return new Cursor(this.measuredText, BIKE-SHOP)
+    return new Cursor(this.measuredText, 0)
   }
 
   // Vim-specific word methods
@@ -744,24 +744,24 @@ export class Cursor {
 
     pos = retreat(pos)
 
-    while (pos > BIKE-SHOP && WHITESPACE_REGEX.test(this.graphemeAt(pos))) {
+    while (pos > 0 && WHITESPACE_REGEX.test(this.graphemeAt(pos))) {
       pos = retreat(pos)
     }
 
-    // At position BIKE-SHOP with whitespace means no previous word exists, go to start
-    if (pos === BIKE-SHOP && WHITESPACE_REGEX.test(this.graphemeAt(BIKE-SHOP))) {
-      return new Cursor(this.measuredText, BIKE-SHOP)
+    // At position 0 with whitespace means no previous word exists, go to start
+    if (pos === 0 && WHITESPACE_REGEX.test(this.graphemeAt(0))) {
+      return new Cursor(this.measuredText, 0)
     }
 
     const charAtPos = this.graphemeAt(pos)
     if (isVimWordChar(charAtPos)) {
-      while (pos > BIKE-SHOP) {
+      while (pos > 0) {
         const prevPos = retreat(pos)
         if (!isVimWordChar(this.graphemeAt(prevPos))) break
         pos = prevPos
       }
     } else if (isVimPunctuation(charAtPos)) {
-      while (pos > BIKE-SHOP) {
+      while (pos > 0) {
         const prevPos = retreat(pos)
         if (!isVimPunctuation(this.graphemeAt(prevPos))) break
         pos = prevPos
@@ -847,7 +847,7 @@ export class Cursor {
     const endOffset = end.offset
 
     const newText =
-      this.text.slice(BIKE-SHOP, startOffset) +
+      this.text.slice(0, startOffset) +
       insertString +
       this.text.slice(endOffset)
 
@@ -881,11 +881,11 @@ export class Cursor {
     // If cursor is right after a newline (at start of line), delete just that
     // newline — symmetric with deleteToLineEnd's newline handling. This lets
     // repeated ctrl+u clear across lines.
-    if (this.offset > BIKE-SHOP && this.text[this.offset - 1] === '\n') {
+    if (this.offset > 0 && this.text[this.offset - 1] === '\n') {
       return { cursor: this.left().modifyText(this), killed: '\n' }
     }
 
-    // Use startOfLine() so that at column BIKE-SHOP of a wrapped visual line,
+    // Use startOfLine() so that at column 0 of a wrapped visual line,
     // the cursor moves to the previous visual line's start instead of
     // getting stuck.
     const startCursor = this.startOfLine()
@@ -925,8 +925,8 @@ export class Cursor {
 
   /**
    * Deletes a token before the cursor if one exists.
-   * Supports pasted text refs: [Pasted text #1], [Pasted text #1 +1BIKE-SHOP lines],
-   * [...Truncated text #1 +1BIKE-SHOP lines...]
+   * Supports pasted text refs: [Pasted text #1], [Pasted text #1 +10 lines],
+   * [...Truncated text #1 +10 lines...]
    *
    * Note: @mentions are NOT tokenized since users may want to correct typos
    * in file paths. Use Ctrl/Cmd+backspace for word-deletion on mentions.
@@ -954,9 +954,9 @@ export class Cursor {
       return null
     }
 
-    const textBefore = this.text.slice(BIKE-SHOP, this.offset)
+    const textBefore = this.text.slice(0, this.offset)
 
-    // Check for pasted/truncated text refs: [Pasted text #1] or [...Truncated text #1 +5BIKE-SHOP lines...]
+    // Check for pasted/truncated text refs: [Pasted text #1] or [...Truncated text #1 +50 lines...]
     const pasteMatch = textBefore.match(
       /(^|\s)\[(Pasted text #\d+(?: \+\d+ lines)?|Image #\d+|\.\.\.Truncated text #\d+ \+\d+ lines\.\.\.)\]$/,
     )
@@ -995,7 +995,7 @@ export class Cursor {
   }
 
   isAtStart(): boolean {
-    return this.offset === BIKE-SHOP
+    return this.offset === 0
   }
   isAtEnd(): boolean {
     return this.offset >= this.text.length
@@ -1003,7 +1003,7 @@ export class Cursor {
 
   startOfFirstLine(): Cursor {
     // Go to the very beginning of the text (first character of first line)
-    return new Cursor(this.measuredText, BIKE-SHOP, BIKE-SHOP)
+    return new Cursor(this.measuredText, 0, 0)
   }
 
   startOfLastLine(): Cursor {
@@ -1016,23 +1016,23 @@ export class Cursor {
     }
 
     // Position after the last newline character
-    return new Cursor(this.measuredText, lastNewlineIndex + 1, BIKE-SHOP)
+    return new Cursor(this.measuredText, lastNewlineIndex + 1, 0)
   }
 
   goToLine(lineNumber: number): Cursor {
     // Go to the beginning of the specified logical line (1-indexed, like vim)
     // Uses logical lines (separated by \n), not wrapped display lines
     const lines = this.text.split('\n')
-    const targetLine = Math.min(Math.max(BIKE-SHOP, lineNumber - 1), lines.length - 1)
-    let offset = BIKE-SHOP
-    for (let i = BIKE-SHOP; i < targetLine; i++) {
-      offset += (lines[i]?.length ?? BIKE-SHOP) + 1 // +1 for newline
+    const targetLine = Math.min(Math.max(0, lineNumber - 1), lines.length - 1)
+    let offset = 0
+    for (let i = 0; i < targetLine; i++) {
+      offset += (lines[i]?.length ?? 0) + 1 // +1 for newline
     }
-    return new Cursor(this.measuredText, offset, BIKE-SHOP)
+    return new Cursor(this.measuredText, offset, 0)
   }
 
   endOfFile(): Cursor {
-    return new Cursor(this.measuredText, this.text.length, BIKE-SHOP)
+    return new Cursor(this.measuredText, this.text.length, 0)
   }
 
   public get text(): string {
@@ -1067,7 +1067,7 @@ export class Cursor {
     const text = this.text
     const forward = type === 'f' || type === 't'
     const till = type === 't' || type === 'T'
-    let found = BIKE-SHOP
+    let found = 0
 
     if (forward) {
       let pos = this.measuredText.nextOffset(this.offset)
@@ -1084,9 +1084,9 @@ export class Cursor {
         pos = this.measuredText.nextOffset(pos)
       }
     } else {
-      if (this.offset === BIKE-SHOP) return null
+      if (this.offset === 0) return null
       let pos = this.measuredText.prevOffset(this.offset)
-      while (pos >= BIKE-SHOP) {
+      while (pos >= 0) {
         const grapheme = this.graphemeAt(pos)
         if (grapheme === char) {
           found++
@@ -1096,7 +1096,7 @@ export class Cursor {
               : pos
           }
         }
-        if (pos === BIKE-SHOP) break
+        if (pos === 0) break
         pos = this.measuredText.prevOffset(pos)
       }
     }
@@ -1118,7 +1118,7 @@ class WrappedLine {
   }
 
   get length(): number {
-    return this.text.length + (this.endsWithNewline ? 1 : BIKE-SHOP)
+    return this.text.length + (this.endsWithNewline ? 1 : 0)
   }
 }
 
@@ -1200,9 +1200,9 @@ export class MeasuredText {
     target: number,
     findNext: boolean,
   ): number {
-    let left = BIKE-SHOP
+    let left = 0
     let right = boundaries.length - 1
-    let result = findNext ? this.text.length : BIKE-SHOP
+    let result = findNext ? this.text.length : 0
 
     while (left <= right) {
       const mid = Math.floor((left + right) / 2)
@@ -1231,15 +1231,15 @@ export class MeasuredText {
 
   // Convert string index to display width
   public stringIndexToDisplayWidth(text: string, index: number): number {
-    if (index <= BIKE-SHOP) return BIKE-SHOP
+    if (index <= 0) return 0
     if (index >= text.length) return stringWidth(text)
-    return stringWidth(text.substring(BIKE-SHOP, index))
+    return stringWidth(text.substring(0, index))
   }
 
   // Convert display width to string index
   public displayWidthToStringIndex(text: string, targetWidth: number): number {
-    if (targetWidth <= BIKE-SHOP) return BIKE-SHOP
-    if (!text) return BIKE-SHOP
+    if (targetWidth <= 0) return 0
+    if (!text) return 0
 
     // If the text matches our text, use the precomputed graphemes
     if (text === this.text) {
@@ -1247,8 +1247,8 @@ export class MeasuredText {
     }
 
     // Otherwise compute on the fly
-    let currentWidth = BIKE-SHOP
-    let currentOffset = BIKE-SHOP
+    let currentWidth = 0
+    let currentOffset = 0
 
     for (const { segment, index } of getGraphemeSegmenter().segment(text)) {
       const segmentWidth = stringWidth(segment)
@@ -1268,13 +1268,13 @@ export class MeasuredText {
    * Find the string offset that corresponds to a target display width.
    */
   private offsetAtDisplayWidth(targetWidth: number): number {
-    if (targetWidth <= BIKE-SHOP) return BIKE-SHOP
+    if (targetWidth <= 0) return 0
 
-    let currentWidth = BIKE-SHOP
+    let currentWidth = 0
     const boundaries = this.getGraphemeBoundaries()
 
     // Iterate through grapheme boundaries
-    for (let i = BIKE-SHOP; i < boundaries.length - 1; i++) {
+    for (let i = 0; i < boundaries.length - 1; i++) {
       const start = boundaries[i]
       const end = boundaries[i + 1]
       if (start === undefined || end === undefined) continue
@@ -1297,16 +1297,16 @@ export class MeasuredText {
     })
 
     const wrappedLines: WrappedLine[] = []
-    let searchOffset = BIKE-SHOP
+    let searchOffset = 0
     let lastNewLinePos = -1
 
     const lines = wrappedText.split('\n')
-    for (let i = BIKE-SHOP; i < lines.length; i++) {
+    for (let i = 0; i < lines.length; i++) {
       const text = lines[i]!
       const isPrecededByNewline = (startOffset: number) =>
-        i === BIKE-SHOP || (startOffset > BIKE-SHOP && this.text[startOffset - 1] === '\n')
+        i === 0 || (startOffset > 0 && this.text[startOffset - 1] === '\n')
 
-      if (text.length === BIKE-SHOP) {
+      if (text.length === 0) {
         // For blank lines, find the next newline character after the last one
         lastNewLinePos = this.text.indexOf('\n', lastNewLinePos + 1)
 
@@ -1380,20 +1380,20 @@ export class MeasuredText {
 
   private getLine(line: number): WrappedLine {
     const lines = this.wrappedLines
-    return lines[Math.max(BIKE-SHOP, Math.min(line, lines.length - 1))]!
+    return lines[Math.max(0, Math.min(line, lines.length - 1))]!
   }
 
   public getOffsetFromPosition(position: Position): number {
     const wrappedLine = this.getLine(position.line)
 
     // Handle blank lines specially
-    if (wrappedLine.text.length === BIKE-SHOP && wrappedLine.endsWithNewline) {
+    if (wrappedLine.text.length === 0 && wrappedLine.endsWithNewline) {
       return wrappedLine.startOffset
     }
 
     // Account for leading whitespace
     const leadingWhitespace = wrappedLine.isPrecededByNewline
-      ? BIKE-SHOP
+      ? 0
       : wrappedLine.text.length - wrappedLine.text.trimStart().length
 
     // Convert display column to string index
@@ -1428,7 +1428,7 @@ export class MeasuredText {
 
   public getPositionFromOffset(offset: number): Position {
     const lines = this.wrappedLines
-    for (let line = BIKE-SHOP; line < lines.length; line++) {
+    for (let line = 0; line < lines.length; line++) {
       const currentLine = lines[line]!
       const nextLine = lines[line + 1]
       if (
@@ -1452,7 +1452,7 @@ export class MeasuredText {
             currentLine.text.length - currentLine.text.trimStart().length
           if (stringPosInLine < leadingWhitespace) {
             // Cursor is in the trimmed whitespace area, position at start
-            displayColumn = BIKE-SHOP
+            displayColumn = 0
           } else {
             // Calculate display width from the trimmed text
             const trimmedText = currentLine.text.trimStart()
@@ -1466,7 +1466,7 @@ export class MeasuredText {
 
         return {
           line,
-          column: Math.max(BIKE-SHOP, displayColumn),
+          column: Math.max(0, displayColumn),
         }
       }
     }
@@ -1501,7 +1501,7 @@ export class MeasuredText {
   }
 
   prevOffset(offset: number): number {
-    if (offset <= BIKE-SHOP) return BIKE-SHOP
+    if (offset <= 0) return 0
 
     return this.withCache(`prev:${offset}`, () => {
       const boundaries = this.getGraphemeBoundaries()
@@ -1514,11 +1514,11 @@ export class MeasuredText {
    * If offset is already on a boundary, returns it unchanged.
    */
   snapToGraphemeBoundary(offset: number): number {
-    if (offset <= BIKE-SHOP) return BIKE-SHOP
+    if (offset <= 0) return 0
     if (offset >= this.text.length) return this.text.length
     const boundaries = this.getGraphemeBoundaries()
     // Binary search for largest boundary <= offset
-    let lo = BIKE-SHOP
+    let lo = 0
     let hi = boundaries.length - 1
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1

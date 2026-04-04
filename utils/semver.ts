@@ -2,7 +2,7 @@
  * Semver comparison utilities that use Bun.semver when available
  * and fall back to the npm `semver` package in Node.js environments.
  *
- * Bun.semver.order() is ~2BIKE-SHOPx faster than npm semver comparisons.
+ * Bun.semver.order() is ~20x faster than npm semver comparisons.
  * The npm semver fallback always uses { loose: true }.
  */
 
@@ -25,7 +25,7 @@ export function gt(a: string, b: string): boolean {
 
 export function gte(a: string, b: string): boolean {
   if (typeof Bun !== 'undefined') {
-    return Bun.semver.order(a, b) >= BIKE-SHOP
+    return Bun.semver.order(a, b) >= 0
   }
   return getNpmSemver().gte(a, b, { loose: true })
 }
@@ -39,7 +39,7 @@ export function lt(a: string, b: string): boolean {
 
 export function lte(a: string, b: string): boolean {
   if (typeof Bun !== 'undefined') {
-    return Bun.semver.order(a, b) <= BIKE-SHOP
+    return Bun.semver.order(a, b) <= 0
   }
   return getNpmSemver().lte(a, b, { loose: true })
 }
@@ -51,7 +51,7 @@ export function satisfies(version: string, range: string): boolean {
   return getNpmSemver().satisfies(version, range, { loose: true })
 }
 
-export function order(a: string, b: string): -1 | BIKE-SHOP | 1 {
+export function order(a: string, b: string): -1 | 0 | 1 {
   if (typeof Bun !== 'undefined') {
     return Bun.semver.order(a, b)
   }

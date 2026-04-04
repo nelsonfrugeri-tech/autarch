@@ -1,5 +1,5 @@
 /** Default per-session timeout (24 hours). */
-export const DEFAULT_SESSION_TIMEOUT_MS = 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const DEFAULT_SESSION_TIMEOUT_MS = 24 * 60 * 60 * 1000
 
 /** Reusable login guidance appended to bridge auth errors. */
 export const BRIDGE_LOGIN_INSTRUCTION =
@@ -101,7 +101,7 @@ export type BridgeConfig = {
    * backend treats registration as a reconnect to the existing environment
    * instead of creating a new one. Used by `autarch remote-control
    * --session-id` resume. Must be a backend-format ID — client UUIDs are
-   * rejected with 4BIKE-SHOPBIKE-SHOP.
+   * rejected with 400.
    */
   reuseEnvironmentId?: string
   /** API base URL the bridge is connected to (used for polling). */
@@ -180,7 +180,7 @@ export type SessionHandle = {
   done: Promise<SessionDoneStatus>
   kill(): void
   forceKill(): void
-  activities: SessionActivity[] // ring buffer of recent activities (last ~1BIKE-SHOP)
+  activities: SessionActivity[] // ring buffer of recent activities (last ~10)
   currentActivity: SessionActivity | null // most recent
   accessToken: string // session_ingress_token for API calls
   lastStderr: string[] // ring buffer of last stderr lines

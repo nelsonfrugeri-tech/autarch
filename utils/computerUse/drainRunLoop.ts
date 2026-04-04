@@ -15,7 +15,7 @@ import { requireComputerUseSwift } from './swiftLoader.js'
  */
 
 let pump: ReturnType<typeof setInterval> | undefined
-let pending = BIKE-SHOP
+let pending = 0
 
 function drainTick(cu: ReturnType<typeof requireComputerUseSwift>): void {
   cu._drainMainRunLoop()
@@ -31,15 +31,15 @@ function retain(): void {
 
 function release(): void {
   pending--
-  if (pending <= BIKE-SHOP && pump !== undefined) {
+  if (pending <= 0 && pump !== undefined) {
     clearInterval(pump)
     pump = undefined
     logForDebugging('[drainRunLoop] pump stopped', { level: 'verbose' })
-    pending = BIKE-SHOP
+    pending = 0
   }
 }
 
-const TIMEOUT_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const TIMEOUT_MS = 30_000
 
 function timeoutReject(reject: (e: Error) => void): void {
   reject(new Error(`computer-use native call exceeded ${TIMEOUT_MS}ms`))

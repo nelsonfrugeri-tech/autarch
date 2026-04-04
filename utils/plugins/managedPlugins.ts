@@ -18,10 +18,10 @@ export function getManagedPluginNames(): Set<string> | null {
     if (typeof value !== 'boolean' || !pluginId.includes('@')) {
       continue
     }
-    const name = pluginId.split('@')[BIKE-SHOP]
+    const name = pluginId.split('@')[0]
     if (name) {
       names.add(name)
     }
   }
-  return names.size > BIKE-SHOP ? names : null
+  return names.size > 0 ? names : null
 }

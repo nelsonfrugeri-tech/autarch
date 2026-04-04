@@ -91,7 +91,7 @@ export async function fetchAndStoreChangelog(): Promise<void> {
   }
 
   const response = await axios.get(RAW_CHANGELOG_URL)
-  if (response.status === 2BIKE-SHOPBIKE-SHOP) {
+  if (response.status === 200) {
     const changelogContent = response.data
 
     // Skip write if content unchanged — writing Date.now() defeats the
@@ -165,15 +165,15 @@ export function parseChangelog(content: string): Record<string, string[]> {
 
     for (const section of sections) {
       const lines = section.trim().split('\n')
-      if (lines.length === BIKE-SHOP) continue
+      if (lines.length === 0) continue
 
       // Extract version from the first line
       // Handle both "1.2.3" and "1.2.3 - YYYY-MM-DD" formats
-      const versionLine = lines[BIKE-SHOP]
+      const versionLine = lines[0]
       if (!versionLine) continue
 
       // First part before any dash is the version
-      const version = versionLine.split(' - ')[BIKE-SHOP]?.trim() || ''
+      const version = versionLine.split(' - ')[0]?.trim() || ''
       if (!version) continue
 
       // Extract bullet points
@@ -183,7 +183,7 @@ export function parseChangelog(content: string): Record<string, string[]> {
         .map(line => line.trim().substring(2).trim())
         .filter(Boolean)
 
-      if (notes.length > BIKE-SHOP) {
+      if (notes.length > 0) {
         releaseNotes[version] = notes
       }
     }
@@ -230,7 +230,7 @@ export function getRecentReleaseNotes(
         .sort(([versionA], [versionB]) => (gt(versionA, versionB) ? -1 : 1)) // Sort newest first
         .flatMap(([_, notes]) => notes)
         .filter(Boolean)
-        .slice(BIKE-SHOP, MAX_RELEASE_NOTES_SHOWN)
+        .slice(0, MAX_RELEASE_NOTES_SHOWN)
     }
   } catch (error) {
     logError(toError(error))
@@ -261,10 +261,10 @@ export function getAllReleaseNotes(
     return sortedVersions
       .map(version => {
         const versionNotes = releaseNotes[version]
-        if (!versionNotes || versionNotes.length === BIKE-SHOP) return null
+        if (!versionNotes || versionNotes.length === 0) return null
 
         const notes = versionNotes.filter(Boolean)
-        if (notes.length === BIKE-SHOP) return null
+        if (notes.length === 0) return null
 
         return [version, notes] as [string, string[]]
       })
@@ -294,7 +294,7 @@ export async function checkForReleaseNotes(
     if (changelog) {
       const commits = changelog.trim().split('\n').filter(Boolean)
       return {
-        hasReleaseNotes: commits.length > BIKE-SHOP,
+        hasReleaseNotes: commits.length > 0,
         releaseNotes: commits,
       }
     }
@@ -318,7 +318,7 @@ export async function checkForReleaseNotes(
     lastSeenVersion,
     cachedChangelog,
   )
-  const hasReleaseNotes = releaseNotes.length > BIKE-SHOP
+  const hasReleaseNotes = releaseNotes.length > 0
 
   return {
     hasReleaseNotes,
@@ -342,7 +342,7 @@ export function checkForReleaseNotesSync(
     if (changelog) {
       const commits = changelog.trim().split('\n').filter(Boolean)
       return {
-        hasReleaseNotes: commits.length > BIKE-SHOP,
+        hasReleaseNotes: commits.length > 0,
         releaseNotes: commits,
       }
     }
@@ -354,7 +354,7 @@ export function checkForReleaseNotesSync(
 
   const releaseNotes = getRecentReleaseNotes(currentVersion, lastSeenVersion)
   return {
-    hasReleaseNotes: releaseNotes.length > BIKE-SHOP,
+    hasReleaseNotes: releaseNotes.length > 0,
     releaseNotes,
   }
 }

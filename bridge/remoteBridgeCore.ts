@@ -4,10 +4,10 @@
  *
  * "Env-less" = no Environments API layer. Distinct from "CCR v2" (the
  * /worker/* transport protocol) — the env-based path (replBridge.ts) can also
- * use CCR v2 transport via CLAUDE_CODE_USE_CCR_V2. This file is about removing
+ * use CCR v2 transport via AUTARCH_CODE_USE_CCR_V2. This file is about removing
  * the poll/dispatch layer, not about which transport protocol is underneath.
  *
- * Unlike initBridgeCore (env-based, ~24BIKE-SHOPBIKE-SHOP lines), this connects directly
+ * Unlike initBridgeCore (env-based, ~2400 lines), this connects directly
  * to the session-ingress layer without the Environments API work-dispatch
  * layer:
  *
@@ -16,12 +16,12 @@
  *      Each /bridge call bumps epoch — it IS the register. No separate /worker/register.
  *   3. createV2ReplTransport(worker_jwt, worker_epoch)         → SSE + CCRClient
  *   4. createTokenRefreshScheduler                             → proactive /bridge re-call (new JWT + new epoch)
- *   5. 4BIKE-SHOP1 on SSE → rebuild transport with fresh /bridge credentials (same seq-num)
+ *   5. 401 on SSE → rebuild transport with fresh /bridge credentials (same seq-num)
  *
  * No register/poll/ack/stop/heartbeat/deregister environment lifecycle.
  * The Environments API historically existed because CCR's /worker/*
  * endpoints required a session_id+role=worker JWT that only the work-dispatch
- * layer could mint. Server PR #2926BIKE-SHOP5 (renamed in #29328BIKE-SHOP) adds the /bridge endpoint as a direct
+ * layer could mint. Server PR #292605 (renamed in #293280) adds the /bridge endpoint as a direct
  * OAuth→worker_jwt exchange, making the env layer optional for REPL sessions.
  *
  * Gated by `tengu_bridge_repl_v2` GrowthBook flag in initReplBridge.ts.
@@ -71,12 +71,12 @@ import type {
 } from '../entrypoints/sdk/controlTypes.js'
 import type { PermissionMode } from '../utils/permissions/PermissionMode.js'
 
-const ANTHROPIC_VERSION = '2BIKE-SHOP23-BIKE-SHOP6-BIKE-SHOP1'
+const ANTHROPIC_VERSION = '2023-06-01'
 
 // Telemetry discriminator for ws_connected. 'initial' is the default and
 // never passed to rebuildTransport (which can only be called post-init);
 // Exclude<> makes that constraint explicit at both signatures.
-type ConnectCause = 'initial' | 'proactive_refresh' | 'auth_4BIKE-SHOP1_recovery'
+type ConnectCause = 'initial' | 'proactive_refresh' | 'auth_401_recovery'
 
 function oauthHeaders(accessToken: string): Record<string, string> {
   return {
@@ -91,7 +91,7 @@ export type EnvLessBridgeParams = {
   orgUUID: string
   title: string
   getAccessToken: () => string | undefined
-  onAuth4BIKE-SHOP1?: (staleAccessToken: string) => Promise<boolean>
+  onAuth401?: (staleAccessToken: string) => Promise<boolean>
   /**
    * Converts internal Message[] → SDKMessage[] for writeMessages() and the
    * initial-flush/drain paths. Injected rather than imported — mappers.ts
@@ -145,7 +145,7 @@ export async function initEnvLessBridgeCore(
     orgUUID,
     title,
     getAccessToken,
-    onAuth4BIKE-SHOP1,
+    onAuth401,
     toSDKMessages,
     initialHistoryCap,
     initialMessages,
@@ -227,7 +227,7 @@ export async function initEnvLessBridgeCore(
       heartbeatIntervalMs: cfg.heartbeat_interval_ms,
       heartbeatJitterFraction: cfg.heartbeat_jitter_fraction,
       // Per-instance closure — keeps the worker JWT out of
-      // process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN, which mcp/client.ts
+      // process.env.AUTARCH_CODE_SESSION_ACCESS_TOKEN, which mcp/client.ts
       // reads ungatedly and would otherwise send to user-configured ws/http
       // MCP servers. Frozen-at-construction is correct: transport is fully
       // rebuilt on refresh (rebuildTransport below).
@@ -259,7 +259,7 @@ export async function initEnvLessBridgeCore(
 
   // Echo dedup: messages we POST come back on the read stream. Seeded with
   // initial message UUIDs so server echoes of flushed history are recognized.
-  // Both sets cover initial UUIDs — recentPostedUUIDs is a 2BIKE-SHOPBIKE-SHOPBIKE-SHOP-cap ring buffer
+  // Both sets cover initial UUIDs — recentPostedUUIDs is a 2000-cap ring buffer
   // and could evict them after enough live writes; initialMessageUUIDs is the
   // unbounded fallback. Defense-in-depth; mirrors replBridge.ts.
   const recentPostedUUIDs = new BoundedUUIDSet(cfg.uuid_dedup_buffer_size)
@@ -312,25 +312,25 @@ export async function initEnvLessBridgeCore(
   // Schedule a callback 5min before expiry (per response.expires_in). On fire,
   // re-fetch /bridge with OAuth → rebuild transport with fresh credentials.
   // Each /bridge call bumps epoch server-side, so a JWT-only swap would leave
-  // the old CCRClient heartbeating with a stale epoch → 4BIKE-SHOP9 within 2BIKE-SHOPs.
+  // the old CCRClient heartbeating with a stale epoch → 409 within 20s.
   // JWT is opaque — do not decode.
   const refresh = createTokenRefreshScheduler({
     refreshBufferMs: cfg.token_refresh_buffer_ms,
     getAccessToken: async () => {
       // Unconditionally refresh OAuth before calling /bridge — getAccessToken()
       // returns expired tokens as non-null strings (doesn't check expiresAt),
-      // so truthiness doesn't mean valid. Pass the stale token to onAuth4BIKE-SHOP1
-      // so handleOAuth4BIKE-SHOP1Error's keychain-comparison can detect parallel refresh.
+      // so truthiness doesn't mean valid. Pass the stale token to onAuth401
+      // so handleOAuth401Error's keychain-comparison can detect parallel refresh.
       const stale = getAccessToken()
-      if (onAuth4BIKE-SHOP1) await onAuth4BIKE-SHOP1(stale ?? '')
+      if (onAuth401) await onAuth401(stale ?? '')
       return getAccessToken() ?? stale
     },
     onRefresh: (sid, oauthToken) => {
       void (async () => {
-        // Laptop wake: overdue proactive timer + SSE 4BIKE-SHOP1 fire ~simultaneously.
+        // Laptop wake: overdue proactive timer + SSE 401 fire ~simultaneously.
         // Claim the flag BEFORE the /bridge fetch so the other path skips
         // entirely — prevents double epoch bump (each /bridge call bumps; if
-        // both fetch, the first rebuild gets a stale epoch and 4BIKE-SHOP9s).
+        // both fetch, the first rebuild gets a stale epoch and 409s).
         if (authRecoveryInFlight || tornDown) {
           logForDebugging(
             '[remote-bridge] Recovery already in flight, skipping proactive refresh',
@@ -388,9 +388,9 @@ export async function initEnvLessBridgeCore(
           connectCause as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
       })
 
-      if (!initialFlushDone && initialMessages && initialMessages.length > BIKE-SHOP) {
+      if (!initialFlushDone && initialMessages && initialMessages.length > 0) {
         initialFlushDone = true
-        // Capture current transport — if 4BIKE-SHOP1/teardown happens mid-flush,
+        // Capture current transport — if 401/teardown happens mid-flush,
         // the stale .finally() must not drain the gate or signal connected.
         // (Same guard pattern as replBridge.ts:1119.)
         const flushTransport = transport
@@ -452,12 +452,12 @@ export async function initEnvLessBridgeCore(
       if (tornDown) return
       logForDebugging(`[remote-bridge] v2 transport closed (code=${code})`)
       logEvent('tengu_bridge_repl_ws_closed', { code, v2: true })
-      // onClose fires only for TERMINAL failures: 4BIKE-SHOP1 (JWT invalid),
-      // 4BIKE-SHOP9BIKE-SHOP (CCR epoch mismatch), 4BIKE-SHOP91 (CCR init failed), or SSE 1BIKE-SHOP-min
+      // onClose fires only for TERMINAL failures: 401 (JWT invalid),
+      // 4090 (CCR epoch mismatch), 4091 (CCR init failed), or SSE 10-min
       // reconnect budget exhausted. Transient disconnects are handled
-      // transparently inside SSETransport. 4BIKE-SHOP1 we can recover from (fetch
+      // transparently inside SSETransport. 401 we can recover from (fetch
       // fresh JWT, rebuild transport); all other codes are dead-ends.
-      if (code === 4BIKE-SHOP1 && !authRecoveryInFlight) {
+      if (code === 401 && !authRecoveryInFlight) {
         void recoverFromAuthFailure()
         return
       }
@@ -465,10 +465,10 @@ export async function initEnvLessBridgeCore(
     })
   }
 
-  // ── 7. Transport rebuild (shared by proactive refresh + 4BIKE-SHOP1 recovery) ──
+  // ── 7. Transport rebuild (shared by proactive refresh + 401 recovery) ──
   // Every /bridge call bumps epoch server-side. Both refresh paths must
   // rebuild the transport with the new epoch — a JWT-only swap leaves the
-  // old CCRClient heartbeating stale epoch → 4BIKE-SHOP9. SSE resumes from the old
+  // old CCRClient heartbeating stale epoch → 409. SSE resumes from the old
   // transport's high-water-mark seq-num so no server-side replay.
   // Caller MUST set authRecoveryInFlight = true before calling (synchronously,
   // before any await) and clear it in a finally. This function doesn't manage
@@ -480,9 +480,9 @@ export async function initEnvLessBridgeCore(
   ): Promise<void> {
     connectCause = cause
     // Queue writes during rebuild — once /bridge returns, the old transport's
-    // epoch is stale and its next write/heartbeat 4BIKE-SHOP9s. Without this gate,
+    // epoch is stale and its next write/heartbeat 409s. Without this gate,
     // writeMessages adds UUIDs to recentPostedUUIDs then writeBatch silently
-    // no-ops (closed uploader after 4BIKE-SHOP9) → permanent silent message loss.
+    // no-ops (closed uploader after 409) → permanent silent message loss.
     flushGate.start()
     try {
       const seq = transport.getLastSequenceNum()
@@ -516,7 +516,7 @@ export async function initEnvLessBridgeCore(
       // Drain queued writes into the new uploader. Runs before
       // ccr.initialize() resolves (transport.connect() is fire-and-forget),
       // but the uploader serializes behind the initial PUT /worker. If
-      // init fails (4BIKE-SHOP91), events drop — but only recentPostedUUIDs
+      // init fails (4091), events drop — but only recentPostedUUIDs
       // (per-instance) is populated, so re-enabling the bridge re-flushes.
       drainFlushGate()
     } finally {
@@ -526,7 +526,7 @@ export async function initEnvLessBridgeCore(
     }
   }
 
-  // ── 8. 4BIKE-SHOP1 recovery (OAuth refresh + rebuild) ───────────────────────────
+  // ── 8. 401 recovery (OAuth refresh + rebuild) ───────────────────────────
   async function recoverFromAuthFailure(): Promise<void> {
     // setOnClose already guards `!authRecoveryInFlight` but that check and
     // this set must be atomic against onRefresh — claim synchronously before
@@ -534,14 +534,14 @@ export async function initEnvLessBridgeCore(
     if (authRecoveryInFlight) return
     authRecoveryInFlight = true
     onStateChange?.('reconnecting', 'JWT expired — refreshing')
-    logForDebugging('[remote-bridge] 4BIKE-SHOP1 on SSE — attempting JWT refresh')
+    logForDebugging('[remote-bridge] 401 on SSE — attempting JWT refresh')
     try {
       // Unconditionally try OAuth refresh — getAccessToken() returns expired
       // tokens as non-null strings, so !oauthToken doesn't catch expiry.
-      // Pass the stale token so handleOAuth4BIKE-SHOP1Error's keychain-comparison
+      // Pass the stale token so handleOAuth401Error's keychain-comparison
       // can detect if another tab already refreshed.
       const stale = getAccessToken()
-      if (onAuth4BIKE-SHOP1) await onAuth4BIKE-SHOP1(stale ?? '')
+      if (onAuth401) await onAuth401(stale ?? '')
       const oauthToken = getAccessToken() ?? stale
       if (!oauthToken || tornDown) {
         if (!tornDown) {
@@ -563,21 +563,21 @@ export async function initEnvLessBridgeCore(
       )
       if (!fresh || tornDown) {
         if (!tornDown) {
-          onStateChange?.('failed', 'JWT refresh failed after 4BIKE-SHOP1')
+          onStateChange?.('failed', 'JWT refresh failed after 401')
         }
         return
       }
-      // If 4BIKE-SHOP1 interrupted the initial flush, writeBatch may have silently
+      // If 401 interrupted the initial flush, writeBatch may have silently
       // no-op'd on the closed uploader (ccr.close() ran in the SSE wrapper
       // before our setOnClose callback). Reset so the new onConnect re-flushes.
       // (v1 scopes initialFlushDone inside the per-transport closure at
-      // replBridge.ts:1BIKE-SHOP27 so it resets naturally; v2 has it at outer scope.)
+      // replBridge.ts:1027 so it resets naturally; v2 has it at outer scope.)
       initialFlushDone = false
-      await rebuildTransport(fresh, 'auth_4BIKE-SHOP1_recovery')
-      logForDebugging('[remote-bridge] Transport rebuilt after 4BIKE-SHOP1')
+      await rebuildTransport(fresh, 'auth_401_recovery')
+      logForDebugging('[remote-bridge] Transport rebuilt after 401')
     } catch (err) {
       logForDebugging(
-        `[remote-bridge] 4BIKE-SHOP1 recovery failed: ${errorMessage(err)}`,
+        `[remote-bridge] 401 recovery failed: ${errorMessage(err)}`,
         { level: 'error' },
       )
       logForDiagnosticsNoPII('error', 'bridge_repl_v2_jwt_refresh_failed')
@@ -593,7 +593,7 @@ export async function initEnvLessBridgeCore(
 
   // Start flushGate BEFORE connect so writeMessages() during handshake
   // queues instead of racing the history POST.
-  if (initialMessages && initialMessages.length > BIKE-SHOP) {
+  if (initialMessages && initialMessages.length > 0) {
     flushGate.start()
   }
   transport.connect()
@@ -606,7 +606,7 @@ export async function initEnvLessBridgeCore(
   // ── 8. History flush + drain helpers ────────────────────────────────────
   function drainFlushGate(): void {
     const msgs = flushGate.end()
-    if (msgs.length === BIKE-SHOP) return
+    if (msgs.length === 0) return
     for (const msg of msgs) recentPostedUUIDs.add(msg.uuid)
     const events = toSDKMessages(msgs).map(m => ({
       ...m,
@@ -628,7 +628,7 @@ export async function initEnvLessBridgeCore(
     // disable cycles (useRef), so it would wrongly suppress history on re-enable.
     const eligible = msgs.filter(isEligibleBridgeMessage)
     const capped =
-      initialHistoryCap > BIKE-SHOP && eligible.length > initialHistoryCap
+      initialHistoryCap > 0 && eligible.length > initialHistoryCap
         ? eligible.slice(-initialHistoryCap)
         : eligible
     if (capped.length < eligible.length) {
@@ -640,7 +640,7 @@ export async function initEnvLessBridgeCore(
       ...m,
       session_id: sessionId,
     }))
-    if (events.length === BIKE-SHOP) return
+    if (events.length === 0) return
     // Mid-turn init: if Remote Control is enabled while a query is running,
     // the last eligible message is a user prompt or tool_result (both 'user'
     // type). Without this the init PUT's 'idle' sticks until the next user-
@@ -658,9 +658,9 @@ export async function initEnvLessBridgeCore(
   // ── 9. Teardown ───────────────────────────────────────────────────────────
   // On SIGINT/SIGTERM/⁠/exit, gracefulShutdown races runCleanupFunctions()
   // against a 2s cap before forceExit kills the process. Budget accordingly:
-  //   - archive: teardown_archive_timeout_ms (default 15BIKE-SHOPBIKE-SHOP, cap 2BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  //   - archive: teardown_archive_timeout_ms (default 1500, cap 2000)
   //   - result write: fire-and-forget, archive latency covers the drain
-  //   - 4BIKE-SHOP1 retry: only if first archive 4BIKE-SHOP1s, shares the same budget
+  //   - 401 retry: only if first archive 401s, shares the same budget
   async function teardown(): Promise<void> {
     if (tornDown) return
     tornDown = true
@@ -671,7 +671,7 @@ export async function initEnvLessBridgeCore(
     // Fire the result message before archive — transport.write() only awaits
     // enqueue (SerialBatchEventUploader resolves once buffered, drain is
     // async). Archiving before close() gives the uploader's drain loop a
-    // window (typical archive ≈ 1BIKE-SHOPBIKE-SHOP-5BIKE-SHOPBIKE-SHOPms) to POST the result without an
+    // window (typical archive ≈ 100-500ms) to POST the result without an
     // explicit sleep. close() sets closed=true which interrupts drain at the
     // next while-check, so close-before-archive drops the result.
     transport.reportState('idle')
@@ -688,15 +688,15 @@ export async function initEnvLessBridgeCore(
 
     // Token is usually fresh (refresh scheduler runs 5min before expiry) but
     // laptop-wake past the refresh window leaves getAccessToken() returning a
-    // stale string. Retry once on 4BIKE-SHOP1 — onAuth4BIKE-SHOP1 (= handleOAuth4BIKE-SHOP1Error)
+    // stale string. Retry once on 401 — onAuth401 (= handleOAuth401Error)
     // clears keychain cache + force-refreshes. No proactive refresh on the
-    // happy path: handleOAuth4BIKE-SHOP1Error force-refreshes even valid tokens,
+    // happy path: handleOAuth401Error force-refreshes even valid tokens,
     // which would waste budget 99% of the time. try/catch mirrors
     // recoverFromAuthFailure: keychain reads can throw (macOS locked after
     // wake); an uncaught throw here would skip transport.close + telemetry.
-    if (status === 4BIKE-SHOP1 && onAuth4BIKE-SHOP1) {
+    if (status === 401 && onAuth401) {
       try {
-        await onAuth4BIKE-SHOP1(token ?? '')
+        await onAuth401(token ?? '')
         token = getAccessToken()
         status = await archiveSession(
           sessionId,
@@ -707,7 +707,7 @@ export async function initEnvLessBridgeCore(
         )
       } catch (err) {
         logForDebugging(
-          `[remote-bridge] Teardown 4BIKE-SHOP1 retry threw: ${errorMessage(err)}`,
+          `[remote-bridge] Teardown 401 retry threw: ${errorMessage(err)}`,
           { level: 'error' },
         )
       }
@@ -720,9 +720,9 @@ export async function initEnvLessBridgeCore(
         ? 'skipped_no_token'
         : status === 'timeout' || status === 'error'
           ? 'network_error'
-          : status >= 5BIKE-SHOPBIKE-SHOP
+          : status >= 500
             ? 'server_5xx'
-            : status >= 4BIKE-SHOPBIKE-SHOP
+            : status >= 400
               ? 'server_4xx'
               : 'ok'
 
@@ -736,7 +736,7 @@ export async function initEnvLessBridgeCore(
         v2: true,
         archive_status:
           archiveStatus as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-        archive_ok: typeof status === 'number' && status < 4BIKE-SHOPBIKE-SHOP,
+        archive_ok: typeof status === 'number' && status < 400,
         archive_http_status: typeof status === 'number' ? status : undefined,
         archive_timeout: status === 'timeout',
         archive_no_token: status === 'no_token',
@@ -752,14 +752,14 @@ export async function initEnvLessBridgeCore(
     })
   } else {
     logEvent('tengu_bridge_repl_started', {
-      has_initial_messages: !!(initialMessages && initialMessages.length > BIKE-SHOP),
+      has_initial_messages: !!(initialMessages && initialMessages.length > 0),
       v2: true,
       expires_in_s: credentials.expires_in,
       inProtectedNamespace: isInProtectedNamespace(),
     })
   }
 
-  // ── 1BIKE-SHOP. Handle ──────────────────────────────────────────────────────────
+  // ── 10. Handle ──────────────────────────────────────────────────────────
   return {
     bridgeSessionId: sessionId,
     environmentId: '',
@@ -771,7 +771,7 @@ export async function initEnvLessBridgeCore(
           !initialMessageUUIDs.has(m.uuid) &&
           !recentPostedUUIDs.has(m.uuid),
       )
-      if (filtered.length === BIKE-SHOP) return
+      if (filtered.length === 0) return
 
       // Fire onUserMessage for title derivation. Scan before the flushGate
       // check — prompts are title-worthy even if they queue. Keeps calling
@@ -814,7 +814,7 @@ export async function initEnvLessBridgeCore(
       const filtered = messages.filter(
         m => !m.uuid || !recentPostedUUIDs.has(m.uuid),
       )
-      if (filtered.length === BIKE-SHOP) return
+      if (filtered.length === 0) return
       for (const msg of filtered) {
         if (msg.uuid) recentPostedUUIDs.add(msg.uuid)
       }
@@ -824,7 +824,7 @@ export async function initEnvLessBridgeCore(
     sendControlRequest(request: SDKControlRequest) {
       if (authRecoveryInFlight) {
         logForDebugging(
-          `[remote-bridge] Dropping control_request during 4BIKE-SHOP1 recovery: ${request.request_id}`,
+          `[remote-bridge] Dropping control_request during 401 recovery: ${request.request_id}`,
         )
         return
       }
@@ -840,7 +840,7 @@ export async function initEnvLessBridgeCore(
     sendControlResponse(response: SDKControlResponse) {
       if (authRecoveryInFlight) {
         logForDebugging(
-          '[remote-bridge] Dropping control_response during 4BIKE-SHOP1 recovery',
+          '[remote-bridge] Dropping control_response during 401 recovery',
         )
         return
       }
@@ -852,7 +852,7 @@ export async function initEnvLessBridgeCore(
     sendControlCancelRequest(requestId: string) {
       if (authRecoveryInFlight) {
         logForDebugging(
-          `[remote-bridge] Dropping control_cancel_request during 4BIKE-SHOP1 recovery: ${requestId}`,
+          `[remote-bridge] Dropping control_cancel_request during 401 recovery: ${requestId}`,
         )
         return
       }
@@ -872,7 +872,7 @@ export async function initEnvLessBridgeCore(
     },
     sendResult() {
       if (authRecoveryInFlight) {
-        logForDebugging('[remote-bridge] Dropping result during 4BIKE-SHOP1 recovery')
+        logForDebugging('[remote-bridge] Dropping result during 401 recovery')
         return
       }
       transport.reportState('idle')
@@ -925,7 +925,7 @@ import {
 } from './codeSessionApi.js'
 import { getBridgeBaseUrlOverride } from './bridgeConfig.js'
 
-// CLI-side wrapper that applies the CLAUDE_BRIDGE_BASE_URL dev override and
+// CLI-side wrapper that applies the AUTARCH_BRIDGE_BASE_URL dev override and
 // injects the trusted-device token (both are env/GrowthBook reads that the
 // SDK-facing codeSessionApi.ts export must stay free of).
 export async function fetchRemoteCredentials(
@@ -971,7 +971,7 @@ async function archiveSession(
   // Archive lives at the compat layer (/v1/sessions/*, not /v1/code/sessions).
   // compat.parseSessionID only accepts TagSession (session_*), so retag cse_*.
   // bike-shop-beta + x-organization-uuid are required — without them the
-  // compat gateway 4BIKE-SHOP4s before reaching the handler.
+  // compat gateway 404s before reaching the handler.
   //
   // Unlike bridgeMain.ts (which caches compatId in sessionCompatIds to keep
   // in-memory titledSessions/logger keys consistent across a mid-session
@@ -987,7 +987,7 @@ async function archiveSession(
       {
         headers: {
           ...oauthHeaders(accessToken),
-          'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+          'bike-shop-beta': 'ccr-byoc-2025-07-29',
           'x-organization-uuid': orgUUID,
         },
         timeout: timeoutMs,

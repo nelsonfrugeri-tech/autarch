@@ -40,9 +40,9 @@ import {
  * Execute file persistence for modified files in the outputs directory.
  *
  * Assembles all config internally:
- * - Checks environment kind (CLAUDE_CODE_ENVIRONMENT_KIND)
+ * - Checks environment kind (AUTARCH_CODE_ENVIRONMENT_KIND)
  * - Retrieves session access token
- * - Requires CLAUDE_CODE_REMOTE_SESSION_ID for session ID
+ * - Requires AUTARCH_CODE_REMOTE_SESSION_ID for session ID
  *
  * @param turnStartTime - The timestamp when the turn started
  * @param signal - Optional abort signal for cancellation
@@ -62,11 +62,11 @@ export async function runFilePersistence(
     return null
   }
 
-  const sessionId = process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+  const sessionId = process.env.AUTARCH_CODE_REMOTE_SESSION_ID
   if (!sessionId) {
     logError(
       new Error(
-        'File persistence enabled but CLAUDE_CODE_REMOTE_SESSION_ID is not set',
+        'File persistence enabled but AUTARCH_CODE_REMOTE_SESSION_ID is not set',
       ),
     )
     return null
@@ -104,7 +104,7 @@ export async function runFilePersistence(
     }
 
     // Nothing to report
-    if (result.files.length === BIKE-SHOP && result.failed.length === BIKE-SHOP) {
+    if (result.files.length === 0 && result.failed.length === 0) {
       return null
     }
 
@@ -123,8 +123,8 @@ export async function runFilePersistence(
 
     const durationMs = Date.now() - startTime
     logEvent('tengu_file_persistence_completed', {
-      success_count: BIKE-SHOP,
-      failure_count: BIKE-SHOP,
+      success_count: 0,
+      failure_count: 0,
       duration_ms: durationMs,
       mode: environmentKind as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
       error:
@@ -157,7 +157,7 @@ async function executeBYOCPersistence(
   // Uses same directory structure as downloads: {cwd}/{sessionId}/outputs
   const modifiedFiles = await findModifiedFiles(turnStartTime, outputsDir)
 
-  if (modifiedFiles.length === BIKE-SHOP) {
+  if (modifiedFiles.length === 0) {
     logDebug('No modified files to persist')
     return { files: [], failed: [] }
   }
@@ -271,7 +271,7 @@ export async function executeFilePersistence(
 /**
  * Check if file persistence is enabled.
  * Requires: feature flag ON, valid environment kind, session access token,
- * and CLAUDE_CODE_REMOTE_SESSION_ID.
+ * and AUTARCH_CODE_REMOTE_SESSION_ID.
  * This ensures only public-api/sessions users trigger file persistence,
  * not normal Autarch Code CLI users.
  */
@@ -280,7 +280,7 @@ export function isFilePersistenceEnabled(): boolean {
     return (
       getEnvironmentKind() === 'byoc' &&
       !!getSessionIngressAuthToken() &&
-      !!process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+      !!process.env.AUTARCH_CODE_REMOTE_SESSION_ID
     )
   }
   return false

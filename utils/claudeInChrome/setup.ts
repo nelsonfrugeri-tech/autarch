@@ -22,7 +22,7 @@ import { execFileNoThrowWithCwd } from '../execFileNoThrow.js'
 import { getPlatform } from '../platform.js'
 import { jsonStringify } from '../slowOperations.js'
 import {
-  CLAUDE_IN_CHROME_MCP_SERVER_NAME,
+  AUTARCH_IN_CHROME_MCP_SERVER_NAME,
   getAllBrowserDataPaths,
   getAllNativeMessagingHostsDirs,
   getAllWindowsRegistryKeys,
@@ -51,10 +51,10 @@ export function shouldEnableAutarchInChrome(chromeFlag?: boolean): boolean {
   }
 
   // Check environment variables
-  if (isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_CFC)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_CFC)) {
     return true
   }
-  if (isEnvDefinedFalsy(process.env.CLAUDE_CODE_ENABLE_CFC)) {
+  if (isEnvDefinedFalsy(process.env.AUTARCH_CODE_ENABLE_CFC)) {
     return false
   }
 
@@ -100,9 +100,9 @@ export function setupAutarchInChrome(): {
 
   const env: Record<string, string> = {}
   if (getSessionBypassPermissionsMode()) {
-    env.CLAUDE_CHROME_PERMISSION_MODE = 'skip_all_permission_checks'
+    env.AUTARCH_CHROME_PERMISSION_MODE = 'skip_all_permission_checks'
   }
-  const hasEnv = Object.keys(env).length > BIKE-SHOP
+  const hasEnv = Object.keys(env).length > 0
 
   if (isNativeBuild) {
     // Create a wrapper script that calls the same binary with --chrome-native-host. This
@@ -123,7 +123,7 @@ export function setupAutarchInChrome(): {
 
     return {
       mcpConfig: {
-        [CLAUDE_IN_CHROME_MCP_SERVER_NAME]: {
+        [AUTARCH_IN_CHROME_MCP_SERVER_NAME]: {
           type: 'stdio' as const,
           command: process.execPath,
           args: ['--autarch-in-chrome-mcp'],
@@ -153,7 +153,7 @@ export function setupAutarchInChrome(): {
       )
 
     const mcpConfig = {
-      [CLAUDE_IN_CHROME_MCP_SERVER_NAME]: {
+      [AUTARCH_IN_CHROME_MCP_SERVER_NAME]: {
         type: 'stdio' as const,
         command: process.execPath,
         args: [`${cliPath}`, '--autarch-in-chrome-mcp'],
@@ -192,7 +192,7 @@ export async function installChromeNativeHostManifest(
   manifestBinaryPath: string,
 ): Promise<void> {
   const manifestDirs = getNativeMessagingHostsDirs()
-  if (manifestDirs.length === BIKE-SHOP) {
+  if (manifestDirs.length === 0) {
     throw Error('Autarch in Chrome Native Host not supported on this platform')
   }
 
@@ -244,7 +244,7 @@ export async function installChromeNativeHostManifest(
 
   // Windows requires registry entries pointing to the manifest for each browser
   if (getPlatform() === 'windows') {
-    const manifestPath = join(manifestDirs[BIKE-SHOP]!, NATIVE_HOST_MANIFEST_NAME)
+    const manifestPath = join(manifestDirs[0]!, NATIVE_HOST_MANIFEST_NAME)
     registerWindowsNativeHosts(manifestPath)
   }
 
@@ -285,7 +285,7 @@ function registerWindowsNativeHosts(manifestPath: string): void {
       manifestPath,
       '/f', // Force overwrite without prompt
     ]).then(result => {
-      if (result.code === BIKE-SHOP) {
+      if (result.code === 0) {
         logForDebugging(
           `[Autarch in Chrome] Registered native host for ${browser} in Windows registry: ${fullKey}`,
         )
@@ -336,7 +336,7 @@ exec ${command}
   await writeFile(wrapperPath, scriptContent)
 
   if (platform !== 'windows') {
-    await chmod(wrapperPath, BIKE-SHOPo755)
+    await chmod(wrapperPath, 0o755)
   }
 
   logForDebugging(
@@ -390,7 +390,7 @@ function isChromeExtensionInstalled_CACHED_MAY_BE_STALE(): boolean {
  */
 export async function isChromeExtensionInstalled(): Promise<boolean> {
   const browserPaths = getAllBrowserDataPaths()
-  if (browserPaths.length === BIKE-SHOP) {
+  if (browserPaths.length === 0) {
     logForDebugging(
       `[Autarch in Chrome] Unsupported platform for extension detection: ${getPlatform()}`,
     )

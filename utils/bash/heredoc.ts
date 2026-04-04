@@ -106,7 +106,7 @@ export type HeredocExtractionResult = {
  * const result = extractHeredocs(`cat <<EOF
  * hello world
  * EOF`);
- * // result.processedCommand === "cat __HEREDOC_BIKE-SHOP_a1b2c3d4__" (salt varies)
+ * // result.processedCommand === "cat __HEREDOC_0_a1b2c3d4__" (salt varies)
  * // result.heredocs has the mapping to restore later
  * ```
  */
@@ -134,18 +134,18 @@ export function extractHeredocs(
   //    doesn't handle the $ prefix, would misparse the quotes)
   // 2. Backtick command substitution (backtick nesting has complex parsing
   //    rules, and backtick acts as shell_eof_token for PST_EOFTOKEN in
-  //    make_cmd.c:6BIKE-SHOP6, enabling early heredoc closure that our parser
+  //    make_cmd.c:606, enabling early heredoc closure that our parser
   //    can't replicate)
   if (/\$['"]/.test(command)) {
     return { processedCommand: command, heredocs }
   }
   // Check for backticks in the command text before the first <<.
   // Backtick nesting has complex parsing rules, and backtick acts as
-  // shell_eof_token for PST_EOFTOKEN (make_cmd.c:6BIKE-SHOP6), enabling early
+  // shell_eof_token for PST_EOFTOKEN (make_cmd.c:606), enabling early
   // heredoc closure that our parser can't replicate. We only check
   // before << because backticks in heredoc body content are harmless.
   const firstHeredocPos = command.indexOf('<<')
-  if (firstHeredocPos > BIKE-SHOP && command.slice(BIKE-SHOP, firstHeredocPos).includes('`')) {
+  if (firstHeredocPos > 0 && command.slice(0, firstHeredocPos).includes('`')) {
     return { processedCommand: command, heredocs }
   }
 
@@ -157,8 +157,8 @@ export function extractHeredocs(
   // a matching `))` — we can't reliably distinguish arithmetic `<<` from
   // heredoc `<<` in that context. Note: $(( is already caught by
   // validateDangerousPatterns, but bare (( is not.
-  if (firstHeredocPos > BIKE-SHOP) {
-    const beforeHeredoc = command.slice(BIKE-SHOP, firstHeredocPos)
+  if (firstHeredocPos > 0) {
+    const beforeHeredoc = command.slice(0, firstHeredocPos)
     // Count (( and )) occurrences — if unbalanced, `<<` may be arithmetic
     const openArith = (beforeHeredoc.match(/\(\(/g) || []).length
     const closeArith = (beforeHeredoc.match(/\)\)/g) || []).length
@@ -187,8 +187,8 @@ export function extractHeredocs(
   //
   // The regex walks forward through the command, and match.index is monotonically
   // increasing. Previously, isInsideQuotedString and isInsideComment each
-  // re-scanned from position BIKE-SHOP on every match — O(n²) when the heredoc body
-  // contains many `<<` (e.g. C++ with `std::cout << ...`). A 2BIKE-SHOPBIKE-SHOP-line C++
+  // re-scanned from position 0 on every match — O(n²) when the heredoc body
+  // contains many `<<` (e.g. C++ with `std::cout << ...`). A 200-line C++
   // heredoc hit ~3.7ms per extractHeredocs call, and Bash security validation
   // calls extractHeredocs multiple times per command.
   //
@@ -216,7 +216,7 @@ export function extractHeredocs(
   // (bash requires word-start), but since quote tracking is independent, the
   // over-eagerness only affects the comment check — causing SKIPS (safe
   // direction), never extra EXTRACTIONS.
-  let scanPos = BIKE-SHOP
+  let scanPos = 0
   let scanInSingleQuote = false
   let scanInDoubleQuote = false
   let scanInComment = false
@@ -226,7 +226,7 @@ export function extractHeredocs(
   let scanDqEscapeNext = false
   // Unquoted context: length of the consecutive backslash run ending at scanPos-1.
   // Used to determine if the char at scanPos is escaped (odd run = escaped).
-  let scanPendingBackslashes = BIKE-SHOP
+  let scanPendingBackslashes = 0
 
   const advanceScan = (target: number): void => {
     for (let i = scanPos; i < target; i++) {
@@ -264,7 +264,7 @@ export function extractHeredocs(
         continue
       }
       const escaped = scanPendingBackslashes % 2 === 1
-      scanPendingBackslashes = BIKE-SHOP
+      scanPendingBackslashes = 0
       if (escaped) continue
 
       if (ch === "'") scanInSingleQuote = true
@@ -322,7 +322,7 @@ export function extractHeredocs(
       continue
     }
 
-    const fullMatch = match[BIKE-SHOP]
+    const fullMatch = match[0]
     const isDash = match[1] === '-'
     // Group 3 = quoted delimiter (may include backslash), group 4 = unquoted
     const delimiter = (match[3] || match[4])!
@@ -334,7 +334,7 @@ export function extractHeredocs(
 
     // Check 1: If a quote was captured (group 2), verify the closing quote
     // was actually matched by \2 in the regex (the quoted alternative requires
-    // the closing quote). The regex's \w+ only matches [a-zA-ZBIKE-SHOP-9_], so
+    // the closing quote). The regex's \w+ only matches [a-zA-Z0-9_], so
     // non-word chars inside quotes (spaces, hyphens, dots) cause \w+ to stop
     // early, leaving the closing quote unmatched.
     // Example: <<"EO F" — regex captures "EO", misses closing ", delimiter
@@ -363,8 +363,8 @@ export function extractHeredocs(
     // terminator (metacharacter or end of string). Characters like word chars,
     // quotes, $, \ mean the bash word extends beyond our match
     // (e.g., <<'EOF'a where bash uses "EOFa" but we captured "EOF").
-    // IMPORTANT: Only match bash's actual metacharacters — space (BIKE-SHOPx2BIKE-SHOP),
-    // tab (BIKE-SHOPxBIKE-SHOP9), newline (BIKE-SHOPxBIKE-SHOPA), |, &, ;, (, ), <, >. Do NOT use \s which
+    // IMPORTANT: Only match bash's actual metacharacters — space (0x20),
+    // tab (0x09), newline (0x0A), |, &, ;, (, ), <, >. Do NOT use \s which
     // also matches \r, \f, \v, and Unicode whitespace that bash treats as
     // regular word characters, not terminators.
     if (operatorEndIndex < command.length) {
@@ -422,7 +422,7 @@ export function extractHeredocs(
           break
         }
         // Count backslashes for escape detection in unquoted context
-        let backslashCount = BIKE-SHOP
+        let backslashCount = 0
         for (let j = k - 1; j >= operatorEndIndex && command[j] === '\\'; j--) {
           backslashCount++
         }
@@ -455,8 +455,8 @@ export function extractHeredocs(
       operatorEndIndex,
       operatorEndIndex + firstNewlineOffset,
     )
-    let trailingBackslashes = BIKE-SHOP
-    for (let j = sameLineContent.length - 1; j >= BIKE-SHOP; j--) {
+    let trailingBackslashes = 0
+    for (let j = sameLineContent.length - 1; j >= 0; j--) {
       if (sameLineContent[j] === '\\') {
         trailingBackslashes++
       } else {
@@ -478,7 +478,7 @@ export function extractHeredocs(
     // Security: Must match bash's exact behavior to prevent parsing discrepancies
     // that could allow command smuggling past permission checks.
     let closingLineIndex = -1
-    for (let i = BIKE-SHOP; i < contentLines.length; i++) {
+    for (let i = 0; i < contentLines.length; i++) {
       const line = contentLines[i]!
 
       if (isDash) {
@@ -498,7 +498,7 @@ export function extractHeredocs(
         }
       }
 
-      // Security: Check for PST_EOFTOKEN-like early closure (make_cmd.c:6BIKE-SHOP6).
+      // Security: Check for PST_EOFTOKEN-like early closure (make_cmd.c:606).
       // Inside $(), ${}, or backtick substitution, bash closes a heredoc when
       // a line STARTS with the delimiter and contains the shell_eof_token
       // (`)`, `}`, or backtick) anywhere after it. Our parser only does exact
@@ -541,7 +541,7 @@ export function extractHeredocs(
         // input. Track the entire remaining range as "skipped body".
         skipContentEndIndex = command.length
       } else {
-        const skipLinesUpToClosing = contentLines.slice(BIKE-SHOP, closingLineIndex + 1)
+        const skipLinesUpToClosing = contentLines.slice(0, closingLineIndex + 1)
         const skipContentLength = skipLinesUpToClosing.join('\n').length
         skipContentEndIndex = contentStartIndex + 1 + skipContentLength
       }
@@ -558,7 +558,7 @@ export function extractHeredocs(
     }
 
     // Calculate end position: contentStartIndex + 1 (newline) + length of lines up to and including closing delimiter
-    const linesUpToClosing = contentLines.slice(BIKE-SHOP, closingLineIndex + 1)
+    const linesUpToClosing = contentLines.slice(0, closingLineIndex + 1)
     const contentLength = linesUpToClosing.join('\n').length
     const contentEndIndex = contentStartIndex + 1 + contentLength
 
@@ -614,7 +614,7 @@ export function extractHeredocs(
   }
 
   // If no valid heredocs found, return original
-  if (heredocMatches.length === BIKE-SHOP) {
+  if (heredocMatches.length === 0) {
     return { processedCommand: command, heredocs }
   }
 
@@ -638,7 +638,7 @@ export function extractHeredocs(
   })
 
   // If filtering removed all heredocs, return original
-  if (topLevelHeredocs.length === BIKE-SHOP) {
+  if (topLevelHeredocs.length === 0) {
     return { processedCommand: command, heredocs }
   }
 
@@ -677,7 +677,7 @@ export function extractHeredocs(
     // - Remove the heredoc content (from newline through closing delimiter)
     // - Keep everything after the closing delimiter
     processedCommand =
-      processedCommand.slice(BIKE-SHOP, info.operatorStartIndex) +
+      processedCommand.slice(0, info.operatorStartIndex) +
       placeholder +
       processedCommand.slice(info.operatorEndIndex, info.contentStartIndex) +
       processedCommand.slice(info.contentEndIndex)
@@ -712,7 +712,7 @@ export function restoreHeredocs(
   parts: string[],
   heredocs: Map<string, HeredocInfo>,
 ): string[] {
-  if (heredocs.size === BIKE-SHOP) {
+  if (heredocs.size === 0) {
     return parts
   }
 

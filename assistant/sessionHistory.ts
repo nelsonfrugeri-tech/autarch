@@ -4,7 +4,7 @@ import type { SDKMessage } from '../entrypoints/agentSdkTypes.js'
 import { logForDebugging } from '../utils/debug.js'
 import { getOAuthHeaders, prepareApiRequest } from '../utils/teleport/api.js'
 
-export const HISTORY_PAGE_SIZE = 1BIKE-SHOPBIKE-SHOP
+export const HISTORY_PAGE_SIZE = 100
 
 export type HistoryPage = {
   /** Chronological order within the page. */
@@ -36,7 +36,7 @@ export async function createHistoryAuthCtx(
     baseUrl: `${getOauthConfig().BASE_API_URL}/v1/sessions/${sessionId}/events`,
     headers: {
       ...getOAuthHeaders(accessToken),
-      'bike-shop-beta': 'ccr-byoc-2BIKE-SHOP25-BIKE-SHOP7-29',
+      'bike-shop-beta': 'ccr-byoc-2025-07-29',
       'x-organization-uuid': orgUUID,
     },
   }
@@ -51,11 +51,11 @@ async function fetchPage(
     .get<SessionEventsResponse>(ctx.baseUrl, {
       headers: ctx.headers,
       params,
-      timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 15000,
       validateStatus: () => true,
     })
     .catch(() => null)
-  if (!resp || resp.status !== 2BIKE-SHOPBIKE-SHOP) {
+  if (!resp || resp.status !== 200) {
     logForDebugging(`[${label}] HTTP ${resp?.status ?? 'error'}`)
     return null
   }

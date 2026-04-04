@@ -22,12 +22,12 @@ import { logError } from './log.js'
 import { getInitialSettings } from './settings/settings.js'
 import { generateWordSlug } from './words.js'
 
-const MAX_SLUG_RETRIES = 1BIKE-SHOP
+const MAX_SLUG_RETRIES = 10
 
 /**
  * Get or generate a word slug for the current session's plan.
  * The slug is generated lazily on first access and cached for the session.
- * If a plan file with the generated slug already exists, retries up to 1BIKE-SHOP times.
+ * If a plan file with the generated slug already exists, retries up to 10 times.
  */
 export function getPlanSlug(sessionId?: SessionId): string {
   const id = sessionId ?? getSessionId()
@@ -36,7 +36,7 @@ export function getPlanSlug(sessionId?: SessionId): string {
   if (!slug) {
     const plansDir = getPlansDirectory()
     // Try to find a unique slug that doesn't conflict with existing files
-    for (let i = BIKE-SHOP; i < MAX_SLUG_RETRIES; i++) {
+    for (let i = 0; i < MAX_SLUG_RETRIES; i++) {
       slug = generateWordSlug()
       const filePath = join(plansDir, `${slug}.md`)
       if (!getFsImplementation().existsSync(filePath)) {
@@ -75,7 +75,7 @@ export function clearAllPlanSlugs(): void {
 // Memoized: called from render bodies (FileReadTool/FileEditTool/FileWriteTool UI.tsx)
 // and permission checks. Inputs (initial settings + cwd) are fixed at startup, so the
 // mkdirSync result is stable for the session. Without memoization, each rendered tool
-// message triggers a mkdirSync syscall (regressed in #2BIKE-SHOPBIKE-SHOPBIKE-SHOP5).
+// message triggers a mkdirSync syscall (regressed in #20005).
 export const getPlansDirectory = memoize(function getPlansDirectory(): string {
   const settings = getInitialSettings()
   const settingsDir = settings.plansDirectory
@@ -197,7 +197,7 @@ export async function copyPlanForResume(
     // Try file snapshot first (written incrementally during session)
     const snapshotPlan = findFileSnapshotEntry(log.messages, 'plan')
     let recovered: string | null = null
-    if (snapshotPlan && snapshotPlan.content.length > BIKE-SHOP) {
+    if (snapshotPlan && snapshotPlan.content.length > 0) {
       recovered = snapshotPlan.content
       logForDebugging(
         `Plan recovered from file snapshot, ${recovered.length} chars`,
@@ -277,7 +277,7 @@ export async function copyPlanForFork(
  *    plan across compaction boundaries.
  */
 function recoverPlanFromMessages(log: LogOption): string | null {
-  for (let i = log.messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = log.messages.length - 1; 1; i--) {
     const msg = log.messages[i]
     if (!msg) {
       continue
@@ -293,7 +293,7 @@ function recoverPlanFromMessages(log: LogOption): string | null {
           ) {
             const input = block.input as Record<string, unknown> | undefined
             const plan = input?.plan
-            if (typeof plan === 'string' && plan.length > BIKE-SHOP) {
+            if (typeof plan === 'string' && plan.length > 0) {
               return plan
             }
           }
@@ -305,7 +305,7 @@ function recoverPlanFromMessages(log: LogOption): string | null {
       const userMsg = msg as UserMessage
       if (
         typeof userMsg.planContent === 'string' &&
-        userMsg.planContent.length > BIKE-SHOP
+        userMsg.planContent.length > 0
       ) {
         return userMsg.planContent
       }
@@ -316,7 +316,7 @@ function recoverPlanFromMessages(log: LogOption): string | null {
       if (attachmentMsg.attachment?.type === 'plan_file_reference') {
         const plan = (attachmentMsg.attachment as { planContent?: string })
           .planContent
-        if (typeof plan === 'string' && plan.length > BIKE-SHOP) {
+        if (typeof plan === 'string' && plan.length > 0) {
           return plan
         }
       }
@@ -333,7 +333,7 @@ function findFileSnapshotEntry(
   messages: LogOption['messages'],
   key: string,
 ): { key: string; path: string; content: string } | undefined {
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const msg = messages[i]
     if (
       msg?.type === 'system' &&
@@ -374,7 +374,7 @@ export async function persistFileSnapshotIfRemote(): Promise<void> {
       })
     }
 
-    if (snapshotFiles.length === BIKE-SHOP) {
+    if (snapshotFiles.length === 0) {
       return
     }
 

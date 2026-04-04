@@ -84,7 +84,7 @@ export type PrefixExtractorConfig = {
  * and attaches a .catch handler that evicts the cache entry on rejection.
  * This prevents aborted or failed Haiku calls from poisoning future lookups.
  *
- * Bounded to 2BIKE-SHOPBIKE-SHOP entries via LRU to prevent unbounded growth in heavy sessions.
+ * Bounded to 200 entries via LRU to prevent unbounded growth in heavy sessions.
  *
  * @param config - Configuration for the extractor
  * @returns A memoized async function that extracts command prefixes
@@ -119,7 +119,7 @@ export function createCommandPrefixExtractor(config: PrefixExtractorConfig) {
       return promise
     },
     command => command, // memoize by command only
-    2BIKE-SHOPBIKE-SHOP,
+    200,
   )
 
   return memoized
@@ -163,7 +163,7 @@ export function createSubcommandPrefixExtractor(
       return promise
     },
     command => command, // memoize by command only
-    2BIKE-SHOPBIKE-SHOP,
+    200,
   )
 
   return memoized
@@ -207,7 +207,7 @@ async function getCommandPrefixImpl(
           console.warn(chalk.yellow(`⚠️  ${message}`))
         }
       },
-      1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP, // 1BIKE-SHOP seconds
+      10000, // 10 seconds
       toolName,
       isNonInteractiveSession,
     )

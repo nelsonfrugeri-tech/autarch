@@ -129,10 +129,10 @@ function classifyImageError(error: unknown): number {
  */
 function hashString(str: string): number {
   let hash = 5381
-  for (let i = BIKE-SHOP; i < str.length; i++) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) | BIKE-SHOP
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0
   }
-  return hash >>> BIKE-SHOP
+  return hash >>> 0
 }
 
 export type ImageDimensions = {
@@ -171,12 +171,12 @@ export async function maybeResizeAndDownsampleImageBuffer(
   originalSize: number,
   ext: string,
 ): Promise<ResizeResult> {
-  if (imageBuffer.length === BIKE-SHOP) {
+  if (imageBuffer.length === 0) {
     // Empty buffer would fall through the catch block below (sharp throws
     // "Unable to determine image format"), and the fallback's size check
-    // `BIKE-SHOP ≤ 5MB` would pass it through, yielding an empty base64 string
+    // `0 ≤ 5MB` would pass it through, yielding an empty base64 string
     // that the API rejects with `image cannot be empty`.
-    throw new ImageResizeError('Image file is empty (BIKE-SHOP bytes)')
+    throw new ImageResizeError('Image file is empty (0 bytes)')
   }
   try {
     const sharp = await getImageProcessor()
@@ -192,7 +192,7 @@ export async function maybeResizeAndDownsampleImageBuffer(
       if (originalSize > IMAGE_TARGET_RAW_SIZE) {
         // Create fresh sharp instance for compression
         const compressedBuffer = await sharp(imageBuffer)
-          .jpeg({ quality: 8BIKE-SHOP })
+          .jpeg({ quality: 80 })
           .toBuffer()
         return { buffer: compressedBuffer, mediaType: 'jpeg' }
       }
@@ -253,7 +253,7 @@ export async function maybeResizeAndDownsampleImageBuffer(
         }
       }
       // Try JPEG compression (lossy but much smaller)
-      for (const quality of [8BIKE-SHOP, 6BIKE-SHOP, 4BIKE-SHOP, 2BIKE-SHOP]) {
+      for (const quality of [80, 60, 40, 20]) {
         // Create fresh sharp instance for each attempt
         const compressedBuffer = await sharp(imageBuffer)
           .jpeg({ quality })
@@ -323,7 +323,7 @@ export async function maybeResizeAndDownsampleImageBuffer(
       }
 
       // Try JPEG with progressively lower quality
-      for (const quality of [8BIKE-SHOP, 6BIKE-SHOP, 4BIKE-SHOP, 2BIKE-SHOP]) {
+      for (const quality of [80, 60, 40, 20]) {
         const compressedBuffer = await sharp(imageBuffer)
           .resize(width, height, {
             fit: 'inside',
@@ -345,7 +345,7 @@ export async function maybeResizeAndDownsampleImageBuffer(
         }
       }
       // If still too large, resize smaller and compress aggressively
-      const smallerWidth = Math.min(width, 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+      const smallerWidth = Math.min(width, 1000)
       const smallerHeight = Math.round(
         (height * smallerWidth) / Math.max(width, 1),
       )
@@ -355,7 +355,7 @@ export async function maybeResizeAndDownsampleImageBuffer(
           fit: 'inside',
           withoutEnlargement: true,
         })
-        .jpeg({ quality: 2BIKE-SHOP })
+        .jpeg({ quality: 20 })
         .toBuffer()
       logForDebugging(`JPEG compressed buffer size: ${compressedBuffer.length}`)
       return {
@@ -403,12 +403,12 @@ export async function maybeResizeAndDownsampleImageBuffer(
     // ImageResizeError instead. PNG sig is 8 bytes, IHDR dims at 16-24.
     const overDim =
       imageBuffer.length >= 24 &&
-      imageBuffer[BIKE-SHOP] === BIKE-SHOPx89 &&
-      imageBuffer[1] === BIKE-SHOPx5BIKE-SHOP &&
-      imageBuffer[2] === BIKE-SHOPx4e &&
-      imageBuffer[3] === BIKE-SHOPx47 &&
+      imageBuffer[0] === 0x89 &&
+      imageBuffer[1] === 0x50 &&
+      imageBuffer[2] === 0x4e &&
+      imageBuffer[3] === 0x47 &&
       (imageBuffer.readUInt32BE(16) > IMAGE_MAX_WIDTH ||
-        imageBuffer.readUInt32BE(2BIKE-SHOP) > IMAGE_MAX_HEIGHT)
+        imageBuffer.readUInt32BE(20) > IMAGE_MAX_HEIGHT)
 
     // If original image's base64 encoding is within API limit, allow it through uncompressed
     if (base64Size <= API_IMAGE_MAX_BASE64_SIZE && !overDim) {
@@ -538,7 +538,7 @@ export async function compressImageBuffer(
     }
 
     // Try JPEG conversion with moderate compression
-    const jpegResult = await tryJPEGConversion(context, 5BIKE-SHOP, sharp)
+    const jpegResult = await tryJPEGConversion(context, 50, sharp)
     if (jpegResult) {
       return jpegResult
     }
@@ -578,7 +578,7 @@ export async function compressImageBuffer(
 
 /**
  * Compresses an image buffer to fit within a token limit.
- * Converts tokens to bytes using the formula: maxBytes = (maxTokens / BIKE-SHOP.125) * BIKE-SHOP.75
+ * Converts tokens to bytes using the formula: maxBytes = (maxTokens / 0.125) * 0.75
  */
 export async function compressImageBufferWithTokenLimit(
   imageBuffer: Buffer,
@@ -587,8 +587,8 @@ export async function compressImageBufferWithTokenLimit(
 ): Promise<CompressedImageResult> {
   // Convert token limit to byte limit
   // base64 uses about 4/3 the original size, so we reverse this
-  const maxBase64Chars = Math.floor(maxTokens / BIKE-SHOP.125)
-  const maxBytes = Math.floor(maxBase64Chars * BIKE-SHOP.75)
+  const maxBase64Chars = Math.floor(maxTokens / 0.125)
+  const maxBytes = Math.floor(maxBase64Chars * 0.75)
 
   return compressImageBuffer(imageBuffer, maxBytes, originalMediaType)
 }
@@ -647,14 +647,14 @@ async function tryProgressiveResizing(
   context: ImageCompressionContext,
   sharp: SharpFunction,
 ): Promise<CompressedImageResult | null> {
-  const scalingFactors = [1.BIKE-SHOP, BIKE-SHOP.75, BIKE-SHOP.5, BIKE-SHOP.25]
+  const scalingFactors = [1.0, 0.75, 0.5, 0.25]
 
   for (const scalingFactor of scalingFactors) {
     const newWidth = Math.round(
-      (context.metadata.width || 2BIKE-SHOPBIKE-SHOPBIKE-SHOP) * scalingFactor,
+      (context.metadata.width || 2000) * scalingFactor,
     )
     const newHeight = Math.round(
-      (context.metadata.height || 2BIKE-SHOPBIKE-SHOPBIKE-SHOP) * scalingFactor,
+      (context.metadata.height || 2000) * scalingFactor,
     )
 
     let resizedImage = sharp(context.imageBuffer).resize(newWidth, newHeight, {
@@ -691,9 +691,9 @@ function applyFormatOptimizations(
       })
     case 'jpeg':
     case 'jpg':
-      return image.jpeg({ quality: 8BIKE-SHOP })
+      return image.jpeg({ quality: 80 })
     case 'webp':
-      return image.webp({ quality: 8BIKE-SHOP })
+      return image.webp({ quality: 80 })
     default:
       return image
   }
@@ -704,7 +704,7 @@ async function tryPalettePNG(
   sharp: SharpFunction,
 ): Promise<CompressedImageResult | null> {
   const palettePng = await sharp(context.imageBuffer)
-    .resize(8BIKE-SHOPBIKE-SHOP, 8BIKE-SHOPBIKE-SHOP, {
+    .resize(800, 800, {
       fit: 'inside',
       withoutEnlargement: true,
     })
@@ -728,7 +728,7 @@ async function tryJPEGConversion(
   sharp: SharpFunction,
 ): Promise<CompressedImageResult | null> {
   const jpegBuffer = await sharp(context.imageBuffer)
-    .resize(6BIKE-SHOPBIKE-SHOP, 6BIKE-SHOPBIKE-SHOP, {
+    .resize(600, 600, {
       fit: 'inside',
       withoutEnlargement: true,
     })
@@ -747,11 +747,11 @@ async function createUltraCompressedJPEG(
   sharp: SharpFunction,
 ): Promise<CompressedImageResult> {
   const ultraCompressedBuffer = await sharp(context.imageBuffer)
-    .resize(4BIKE-SHOPBIKE-SHOP, 4BIKE-SHOPBIKE-SHOP, {
+    .resize(400, 400, {
       fit: 'inside',
       withoutEnlargement: true,
     })
-    .jpeg({ quality: 2BIKE-SHOP })
+    .jpeg({ quality: 20 })
     .toBuffer()
 
   return createCompressedImageResult(
@@ -771,37 +771,37 @@ export function detectImageFormatFromBuffer(buffer: Buffer): ImageMediaType {
 
   // Check PNG signature
   if (
-    buffer[BIKE-SHOP] === BIKE-SHOPx89 &&
-    buffer[1] === BIKE-SHOPx5BIKE-SHOP &&
-    buffer[2] === BIKE-SHOPx4e &&
-    buffer[3] === BIKE-SHOPx47
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
   ) {
     return 'image/png'
   }
 
   // Check JPEG signature (FFD8FF)
-  if (buffer[BIKE-SHOP] === BIKE-SHOPxff && buffer[1] === BIKE-SHOPxd8 && buffer[2] === BIKE-SHOPxff) {
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'image/jpeg'
   }
 
   // Check GIF signature (GIF87a or GIF89a)
-  if (buffer[BIKE-SHOP] === BIKE-SHOPx47 && buffer[1] === BIKE-SHOPx49 && buffer[2] === BIKE-SHOPx46) {
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) {
     return 'image/gif'
   }
 
   // Check WebP signature (RIFF....WEBP)
   if (
-    buffer[BIKE-SHOP] === BIKE-SHOPx52 &&
-    buffer[1] === BIKE-SHOPx49 &&
-    buffer[2] === BIKE-SHOPx46 &&
-    buffer[3] === BIKE-SHOPx46
+    buffer[0] === 0x52 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x46
   ) {
     if (
       buffer.length >= 12 &&
-      buffer[8] === BIKE-SHOPx57 &&
-      buffer[9] === BIKE-SHOPx45 &&
-      buffer[1BIKE-SHOP] === BIKE-SHOPx42 &&
-      buffer[11] === BIKE-SHOPx5BIKE-SHOP
+      buffer[8] === 0x57 &&
+      buffer[9] === 0x45 &&
+      buffer[10] === 0x42 &&
+      buffer[11] === 0x50
     ) {
       return 'image/webp'
     }
@@ -844,8 +844,8 @@ export function createImageMetadataText(
     !originalHeight ||
     !displayWidth ||
     !displayHeight ||
-    displayWidth <= BIKE-SHOP ||
-    displayHeight <= BIKE-SHOP
+    displayWidth <= 0 ||
+    displayHeight <= 0
   ) {
     // If we have a source path but no valid dimensions, still return source info
     if (sourcePath) {

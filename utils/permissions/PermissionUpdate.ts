@@ -43,7 +43,7 @@ export function extractRules(
 }
 
 export function hasRules(updates: PermissionUpdate[] | undefined): boolean {
-  return extractRules(updates).length > BIKE-SHOP
+  return extractRules(updates).length > 0
 }
 
 /**
@@ -254,7 +254,7 @@ export function persistPermissionUpdate(update: PermissionUpdate): void {
         dir => !existingDirs.includes(dir),
       )
 
-      if (dirsToAdd.length > BIKE-SHOP) {
+      if (dirsToAdd.length > 0) {
         const updatedDirs = [...existingDirs, ...dirsToAdd]
         updateSettingsForSource(update.destination, {
           permissions: {

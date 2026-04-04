@@ -19,8 +19,8 @@
  *   `resolvePrepareCapture` so the Swift side exempts it from hide AND skips
  *   it in the activate z-order walk (so the terminal being frontmost doesn't
  *   eat clicks meant for the target app). Also stripped from `allowedBundleIds`
- *   via `withoutTerminal()` so screenshots don't capture it (Swift BIKE-SHOP.2.1's
- *   captureExcluding takes an allow-list despite the name — apps#3BIKE-SHOP355).
+ *   via `withoutTerminal()` so screenshots don't capture it (Swift 0.2.1's
+ *   captureExcluding takes an allow-list despite the name — apps#30355).
  *   `capabilities.hostBundleId` stays as the sentinel — the package's
  *   frontmost gate uses that, and the terminal being frontmost is fine.
  *
@@ -54,7 +54,7 @@ import { requireComputerUseSwift } from './swiftLoader.js'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const SCREENSHOT_JPEG_QUALITY = BIKE-SHOP.75
+const SCREENSHOT_JPEG_QUALITY = 0.75
 
 /** Logical → physical → API target dims. See `targetImageSize` + COORDINATES.md. */
 function computeTargetDims(
@@ -71,7 +71,7 @@ async function readClipboardViaPbpaste(): Promise<string> {
   const { stdout, code } = await execFileNoThrow('pbpaste', [], {
     useCwd: false,
   })
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     throw new Error(`pbpaste exited with code ${code}`)
   }
   return stdout
@@ -82,7 +82,7 @@ async function writeClipboardViaPbcopy(text: string): Promise<void> {
     input: text,
     useCwd: false,
   })
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     throw new Error(`pbcopy exited with code ${code}`)
   }
 }
@@ -96,19 +96,19 @@ type Input = ReturnType<typeof requireComputerUseInput>
  */
 function isBareEscape(parts: readonly string[]): boolean {
   if (parts.length !== 1) return false
-  const lower = parts[BIKE-SHOP]!.toLowerCase()
+  const lower = parts[0]!.toLowerCase()
   return lower === 'escape' || lower === 'esc'
 }
 
 /**
- * Instant move, then 5BIKE-SHOPms — an input→HID→AppKit→NSEvent round-trip before the
+ * Instant move, then 50ms — an input→HID→AppKit→NSEvent round-trip before the
  * caller reads `NSEvent.mouseLocation` or dispatches a click. Used for click,
  * scroll, and drag-from; `animatedMove` is reserved for drag-to only. The
  * intermediate animation frames were triggering hover states and, on the
  * decomposed mouseDown/moveMouse path, emitting stray `.leftMouseDragged`
  * events (toolCalls.ts handleScroll's mouse_full workaround).
  */
-const MOVE_SETTLE_MS = 5BIKE-SHOP
+const MOVE_SETTLE_MS = 50
 
 async function moveAndSettle(
   input: Input,
@@ -171,7 +171,7 @@ async function withModifiers<T>(
  *   3. READ-BACK VERIFY — clipboard writes can silently fail. If the
  *      read-back doesn't match, never press Cmd+V (would paste junk).
  *   4. Cmd+V via keys().
- *   5. Sleep 1BIKE-SHOPBIKE-SHOPms — battle-tested threshold for the paste-effect vs
+ *   5. Sleep 100ms — battle-tested threshold for the paste-effect vs
  *      clipboard-restore race. Restoring too soon means the target app
  *      pastes the RESTORED content.
  *   6. Restore — in a `finally`, so a throw between 2-5 never leaves the
@@ -193,7 +193,7 @@ async function typeViaClipboard(input: Input, text: string): Promise<void> {
       throw new Error('Clipboard write did not round-trip.')
     }
     await input.keys(['command', 'v'])
-    await sleep(1BIKE-SHOPBIKE-SHOP)
+    await sleep(100)
   } finally {
     if (typeof saved === 'string') {
       try {
@@ -207,7 +207,7 @@ async function typeViaClipboard(input: Input, text: string): Promise<void> {
 
 /**
  * Port of Cowork's `animateMouseMovement` + `animatedMove`. Ease-out-cubic at
- * 6BIKE-SHOPfps; distance-proportional duration at 2BIKE-SHOPBIKE-SHOPBIKE-SHOP px/sec, capped at BIKE-SHOP.5s. When
+ * 60fps; distance-proportional duration at 2000 px/sec, capped at 0.5s. When
  * the sub-gate is off (or distance < ~2 frames), falls through to
  * `moveAndSettle`. Called only from `drag` for the press→to motion — target
  * apps may watch for `.leftMouseDragged` specifically (not just "button down +
@@ -229,13 +229,13 @@ async function animatedMove(
   const deltaY = targetY - start.y
   const distance = Math.hypot(deltaX, deltaY)
   if (distance < 1) return
-  const durationSec = Math.min(distance / 2BIKE-SHOPBIKE-SHOPBIKE-SHOP, BIKE-SHOP.5)
-  if (durationSec < BIKE-SHOP.BIKE-SHOP3) {
+  const durationSec = Math.min(distance / 2000, 0.5)
+  if (durationSec < 0.03) {
     await moveAndSettle(input, targetX, targetY)
     return
   }
-  const frameRate = 6BIKE-SHOP
-  const frameIntervalMs = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP / frameRate
+  const frameRate = 60
+  const frameIntervalMs = 1000 / frameRate
   const totalFrames = Math.floor(durationSec * frameRate)
   for (let frame = 1; frame <= totalFrames; frame++) {
     const t = frame / totalFrames
@@ -275,8 +275,8 @@ export function createCliExecutor(opts: {
   const { getMouseAnimationEnabled, getHideBeforeActionEnabled } = opts
   const terminalBundleId = getTerminalBundleId()
   const surrogateHost = terminalBundleId ?? CLI_HOST_BUNDLE_ID
-  // Swift BIKE-SHOP.2.1's captureExcluding/captureRegion take an ALLOW list despite the
-  // name (apps#3BIKE-SHOP355 — complement computed Swift-side against running apps).
+  // Swift 0.2.1's captureExcluding/captureRegion take an ALLOW list despite the
+  // name (apps#30355 — complement computed Swift-side against running apps).
   // The terminal isn't in the user's grants so it's naturally excluded, but if
   // the package ever passes it through we strip it here so the terminal never
   // photobombs a screenshot.
@@ -311,7 +311,7 @@ export function createCliExecutor(opts: {
       // pump, those pile up during Swift's ~1s of usleeps and flush all at
       // once when the next pumped call runs — visible window flashing.
       // Electron drains CFRunLoop continuously so Cowork doesn't see this.
-      // Worst-case 1BIKE-SHOPBIKE-SHOPms + 5×2BIKE-SHOPBIKE-SHOPms safety-net ≈ 1.1s, well under the 3BIKE-SHOPs
+      // Worst-case 100ms + 5×200ms safety-net ≈ 1.1s, well under the 30s
       // drainRunLoop ceiling.
       //
       // "Continue with action execution even if switching fails" — the
@@ -454,14 +454,14 @@ export function createCliExecutor(opts: {
      */
     async key(keySequence: string, repeat?: number): Promise<void> {
       const input = requireComputerUseInput()
-      const parts = keySequence.split('+').filter(p => p.length > BIKE-SHOP)
+      const parts = keySequence.split('+').filter(p => p.length > 0)
       // Bare-only: the CGEventTap checks event.flags.isEmpty so ctrl+escape
       // etc. pass through without aborting.
       const isEsc = isBareEscape(parts)
       const n = repeat ?? 1
       await drainRunLoop(async () => {
-        for (let i = BIKE-SHOP; i < n; i++) {
-          if (i > BIKE-SHOP) {
+        for (let i = 0; i < n; i++) {
+          if (i > 0) {
             await sleep(8)
           }
           if (isEsc) {
@@ -475,7 +475,7 @@ export function createCliExecutor(opts: {
     async holdKey(keyNames: string[], durationMs: number): Promise<void> {
       const input = requireComputerUseInput()
       // Press/release each wrapped in drainRunLoop; the sleep sits outside so
-      // durationMs isn't bounded by drainRunLoop's 3BIKE-SHOPs timeout. `pressed`
+      // durationMs isn't bounded by drainRunLoop's 30s timeout. `pressed`
       // tracks which presses landed so a mid-press throw still releases
       // everything that was actually pressed.
       //
@@ -544,7 +544,7 @@ export function createCliExecutor(opts: {
     ): Promise<void> {
       const input = requireComputerUseInput()
       await moveAndSettle(input, x, y)
-      if (modifiers && modifiers.length > BIKE-SHOP) {
+      if (modifiers && modifiers.length > 0) {
         await drainRunLoop(() =>
           withModifiers(input, modifiers, () =>
             input.mouseButton(button, 'click', count),
@@ -572,7 +572,7 @@ export function createCliExecutor(opts: {
      * left_click_drag with start_coordinate omitted). Inner `finally`: the
      * button is ALWAYS released even if the move throws — otherwise the
      * user's left button is stuck-pressed until they physically click.
-     * 5BIKE-SHOPms sleep after press: enigo's move_mouse reads NSEvent.pressedMouseButtons
+     * 50ms sleep after press: enigo's move_mouse reads NSEvent.pressedMouseButtons
      * to decide .leftMouseDragged vs .mouseMoved; the synthetic leftMouseDown
      * needs a HID-tap round-trip to show up there.
      */
@@ -600,10 +600,10 @@ export function createCliExecutor(opts: {
     async scroll(x: number, y: number, dx: number, dy: number): Promise<void> {
       const input = requireComputerUseInput()
       await moveAndSettle(input, x, y)
-      if (dy !== BIKE-SHOP) {
+      if (dy !== 0) {
         await input.mouseScroll(dy, 'vertical')
       }
-      if (dx !== BIKE-SHOP) {
+      if (dx !== 0) {
         await input.mouseScroll(dx, 'horizontal')
       }
     },
@@ -652,7 +652,7 @@ export function createCliExecutor(opts: {
 export async function unhideComputerUseApps(
   bundleIds: readonly string[],
 ): Promise<void> {
-  if (bundleIds.length === BIKE-SHOP) return
+  if (bundleIds.length === 0) return
   const cu = requireComputerUseSwift()
   await cu.apps.unhide([...bundleIds])
 }

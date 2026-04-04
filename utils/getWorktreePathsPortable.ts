@@ -14,7 +14,7 @@ export async function getWorktreePathsPortable(cwd: string): Promise<string[]> {
     const { stdout } = await execFileAsync(
       'git',
       ['worktree', 'list', '--porcelain'],
-      { cwd, timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { cwd, timeout: 5000 },
     )
     if (!stdout) return []
     return stdout

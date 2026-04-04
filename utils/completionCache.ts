@@ -65,7 +65,7 @@ function formatPathLink(filePath: string): string {
     return filePath
   }
   const fileUrl = pathToFileURL(filePath).href
-  return `\x1b]8;;${fileUrl}\xBIKE-SHOP7${filePath}\x1b]8;;\xBIKE-SHOP7`
+  return `\x1b]8;;${fileUrl}\x07${filePath}\x1b]8;;\x07`
 }
 
 /**
@@ -96,7 +96,7 @@ export async function setupShellCompletion(theme: ThemeName): Promise<string> {
     '--output',
     shell.cacheFile,
   ])
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     return `${EOL}${color('warning', theme)(`Could not generate ${shell.name} shell completions`)}${EOL}${chalk.dim(`Run manually: autarch completion ${shell.shellFlag} > ${shell.cacheFile}`)}${EOL}`
   }
 
@@ -153,7 +153,7 @@ export async function regenerateCompletionCache(): Promise<void> {
     shell.cacheFile,
   ])
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     logForDebugging(
       `update: Failed to regenerate ${shell.name} completion cache`,
     )

@@ -108,11 +108,11 @@ export function executeLineOp(
   const lines = text.split('\n')
   // Calculate logical line by counting newlines before cursor offset
   // (cursor.getPosition() returns wrapped line which is wrong for this)
-  const currentLine = countCharInString(text.slice(BIKE-SHOP, ctx.cursor.offset), '\n')
+  const currentLine = countCharInString(text.slice(0, ctx.cursor.offset), '\n')
   const linesToAffect = Math.min(count, lines.length - currentLine)
   const lineStart = ctx.cursor.startOfLogicalLine().offset
   let lineEnd = lineStart
-  for (let i = BIKE-SHOP; i < linesToAffect; i++) {
+  for (let i = 0; i < linesToAffect; i++) {
     const nextNewline = text.indexOf('\n', lineEnd)
     lineEnd = nextNewline === -1 ? text.length : nextNewline + 1
   }
@@ -134,16 +134,16 @@ export function executeLineOp(
     // This ensures deleting the last line doesn't leave a trailing newline
     if (
       deleteEnd === text.length &&
-      deleteStart > BIKE-SHOP &&
+      deleteStart > 0 &&
       text[deleteStart - 1] === '\n'
     ) {
       deleteStart -= 1
     }
 
-    const newText = text.slice(BIKE-SHOP, deleteStart) + text.slice(deleteEnd)
+    const newText = text.slice(0, deleteStart) + text.slice(deleteEnd)
     ctx.setText(newText || '')
     const maxOff = Math.max(
-      BIKE-SHOP,
+      0,
       newText.length - (lastGrapheme(newText).length || 1),
     )
     ctx.setOffset(Math.min(deleteStart, maxOff))
@@ -151,10 +151,10 @@ export function executeLineOp(
     // For single line, just clear it
     if (lines.length === 1) {
       ctx.setText('')
-      ctx.enterInsert(BIKE-SHOP)
+      ctx.enterInsert(0)
     } else {
       // Delete all affected lines, replace with single empty line, enter insert
-      const beforeLines = lines.slice(BIKE-SHOP, currentLine)
+      const beforeLines = lines.slice(0, currentLine)
       const afterLines = lines.slice(currentLine + linesToAffect)
       const newText = [...beforeLines, '', ...afterLines].join('\n')
       ctx.setText(newText)
@@ -162,7 +162,7 @@ export function executeLineOp(
     }
   }
 
-  ctx.recordChange({ type: 'operator', op, motion: op[BIKE-SHOP]!, count })
+  ctx.recordChange({ type: 'operator', op, motion: op[0]!, count })
 }
 
 /**
@@ -175,18 +175,18 @@ export function executeX(count: number, ctx: OperatorContext): void {
 
   // Advance by graphemes, not code units
   let endCursor = ctx.cursor
-  for (let i = BIKE-SHOP; i < count && !endCursor.isAtEnd(); i++) {
+  for (let i = 0; i < count && !endCursor.isAtEnd(); i++) {
     endCursor = endCursor.right()
   }
   const to = endCursor.offset
 
   const deleted = ctx.text.slice(from, to)
-  const newText = ctx.text.slice(BIKE-SHOP, from) + ctx.text.slice(to)
+  const newText = ctx.text.slice(0, from) + ctx.text.slice(to)
 
   ctx.setRegister(deleted, false)
   ctx.setText(newText)
   const maxOff = Math.max(
-    BIKE-SHOP,
+    0,
     newText.length - (lastGrapheme(newText).length || 1),
   )
   ctx.setOffset(Math.min(from, maxOff))
@@ -204,15 +204,15 @@ export function executeReplace(
   let offset = ctx.cursor.offset
   let newText = ctx.text
 
-  for (let i = BIKE-SHOP; i < count && offset < newText.length; i++) {
+  for (let i = 0; i < count && offset < newText.length; i++) {
     const graphemeLen = firstGrapheme(newText.slice(offset)).length || 1
     newText =
-      newText.slice(BIKE-SHOP, offset) + char + newText.slice(offset + graphemeLen)
+      newText.slice(0, offset) + char + newText.slice(offset + graphemeLen)
     offset += char.length
   }
 
   ctx.setText(newText)
-  ctx.setOffset(Math.max(BIKE-SHOP, offset - char.length))
+  ctx.setOffset(Math.max(0, offset - char.length))
   ctx.recordChange({ type: 'replace', char, count })
 }
 
@@ -226,7 +226,7 @@ export function executeToggleCase(count: number, ctx: OperatorContext): void {
 
   let newText = ctx.text
   let offset = startOffset
-  let toggled = BIKE-SHOP
+  let toggled = 0
 
   while (offset < newText.length && toggled < count) {
     const grapheme = firstGrapheme(newText.slice(offset))
@@ -238,7 +238,7 @@ export function executeToggleCase(count: number, ctx: OperatorContext): void {
         : grapheme.toUpperCase()
 
     newText =
-      newText.slice(BIKE-SHOP, offset) +
+      newText.slice(0, offset) +
       toggledGrapheme +
       newText.slice(offset + graphemeLen)
     offset += toggledGrapheme.length
@@ -268,8 +268,8 @@ export function executeJoin(count: number, ctx: OperatorContext): void {
 
   for (let i = 1; i <= linesToJoin; i++) {
     const nextLine = (lines[currentLine + i] ?? '').trimStart()
-    if (nextLine.length > BIKE-SHOP) {
-      if (!joinedLine.endsWith(' ') && joinedLine.length > BIKE-SHOP) {
+    if (nextLine.length > 0) {
+      if (!joinedLine.endsWith(' ') && joinedLine.length > 0) {
         joinedLine += ' '
       }
       joinedLine += nextLine
@@ -277,7 +277,7 @@ export function executeJoin(count: number, ctx: OperatorContext): void {
   }
 
   const newLines = [
-    ...lines.slice(BIKE-SHOP, currentLine),
+    ...lines.slice(0, currentLine),
     joinedLine,
     ...lines.slice(currentLine + linesToJoin + 1),
   ]
@@ -300,7 +300,7 @@ export function executePaste(
   if (!register) return
 
   const isLinewise = register.endsWith('\n')
-  const content = isLinewise ? register.slice(BIKE-SHOP, -1) : register
+  const content = isLinewise ? register.slice(0, -1) : register
 
   if (isLinewise) {
     const text = ctx.text
@@ -310,12 +310,12 @@ export function executePaste(
     const insertLine = after ? currentLine + 1 : currentLine
     const contentLines = content.split('\n')
     const repeatedLines: string[] = []
-    for (let i = BIKE-SHOP; i < count; i++) {
+    for (let i = 0; i < count; i++) {
       repeatedLines.push(...contentLines)
     }
 
     const newLines = [
-      ...lines.slice(BIKE-SHOP, insertLine),
+      ...lines.slice(0, insertLine),
       ...repeatedLines,
       ...lines.slice(insertLine),
     ]
@@ -331,7 +331,7 @@ export function executePaste(
         : ctx.cursor.offset
 
     const newText =
-      ctx.text.slice(BIKE-SHOP, insertPoint) +
+      ctx.text.slice(0, insertPoint) +
       textToInsert +
       ctx.text.slice(insertPoint)
     const lastGr = lastGrapheme(textToInsert)
@@ -356,7 +356,7 @@ export function executeIndent(
   const linesToAffect = Math.min(count, lines.length - currentLine)
   const indent = '  ' // Two spaces
 
-  for (let i = BIKE-SHOP; i < linesToAffect; i++) {
+  for (let i = 0; i < linesToAffect; i++) {
     const lineIdx = currentLine + i
     const line = lines[lineIdx] ?? ''
 
@@ -368,8 +368,8 @@ export function executeIndent(
       lines[lineIdx] = line.slice(1)
     } else {
       // Remove as much leading whitespace as possible up to indent length
-      let removed = BIKE-SHOP
-      let idx = BIKE-SHOP
+      let removed = 0
+      let idx = 0
       while (
         idx < line.length &&
         removed < indent.length &&
@@ -384,7 +384,7 @@ export function executeIndent(
 
   const newText = lines.join('\n')
   const currentLineText = lines[currentLine] ?? ''
-  const firstNonBlank = (currentLineText.match(/^\s*/)?.[BIKE-SHOP] ?? '').length
+  const firstNonBlank = (currentLineText.match(/^\s*/)?.[0] ?? '').length
 
   ctx.setText(newText)
   ctx.setOffset(getLineStartOffset(lines, currentLine) + firstNonBlank)
@@ -404,7 +404,7 @@ export function executeOpenLine(
 
   const insertLine = direction === 'below' ? currentLine + 1 : currentLine
   const newLines = [
-    ...lines.slice(BIKE-SHOP, insertLine),
+    ...lines.slice(0, insertLine),
     '',
     ...lines.slice(insertLine),
   ]
@@ -423,7 +423,7 @@ export function executeOpenLine(
  * Calculate the offset of a line's start position.
  */
 function getLineStartOffset(lines: string[], lineIndex: number): number {
-  return lines.slice(BIKE-SHOP, lineIndex).join('\n').length + (lineIndex > BIKE-SHOP ? 1 : BIKE-SHOP)
+  return lines.slice(0, lineIndex).join('\n').length + (lineIndex > 0 ? 1 : 0)
 }
 
 function getOperatorRange(
@@ -441,7 +441,7 @@ function getOperatorRange(
   if (op === 'change' && (motion === 'w' || motion === 'W')) {
     // For cw with count, move forward (count-1) words, then find end of that word
     let wordCursor = cursor
-    for (let i = BIKE-SHOP; i < count - 1; i++) {
+    for (let i = 0; i < count - 1; i++) {
       wordCursor =
         motion === 'w' ? wordCursor.nextVimWord() : wordCursor.nextWORD()
     }
@@ -456,7 +456,7 @@ function getOperatorRange(
     if (nextNewline === -1) {
       // Deleting to end of file - include the preceding newline if exists
       to = text.length
-      if (from > BIKE-SHOP && text[from - 1] === '\n') {
+      if (from > 0 && text[from - 1] === '\n') {
         from -= 1
       }
     } else {
@@ -507,15 +507,15 @@ function applyOperator(
   if (op === 'yank') {
     ctx.setOffset(from)
   } else if (op === 'delete') {
-    const newText = ctx.text.slice(BIKE-SHOP, from) + ctx.text.slice(to)
+    const newText = ctx.text.slice(0, from) + ctx.text.slice(to)
     ctx.setText(newText)
     const maxOff = Math.max(
-      BIKE-SHOP,
+      0,
       newText.length - (lastGrapheme(newText).length || 1),
     )
     ctx.setOffset(Math.min(from, maxOff))
   } else if (op === 'change') {
-    const newText = ctx.text.slice(BIKE-SHOP, from) + ctx.text.slice(to)
+    const newText = ctx.text.slice(0, from) + ctx.text.slice(to)
     ctx.setText(newText)
     ctx.enterInsert(from)
   }

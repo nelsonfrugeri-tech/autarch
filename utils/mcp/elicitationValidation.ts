@@ -8,7 +8,7 @@ import { z } from 'zod/v4'
 import { jsonStringify } from '../slowOperations.js'
 import { plural } from '../stringUtils.js'
 import {
-  looksLikeISO86BIKE-SHOP1,
+  looksLikeISO8601,
   parseNaturalLanguageDateTime,
 } from './dateTimeParser.js'
 
@@ -29,11 +29,11 @@ const STRING_FORMATS = {
   },
   date: {
     description: 'date',
-    example: '2BIKE-SHOP24-BIKE-SHOP3-15',
+    example: '2024-03-15',
   },
   'date-time': {
     description: 'date-time',
-    example: '2BIKE-SHOP24-BIKE-SHOP3-15T14:3BIKE-SHOP:BIKE-SHOPBIKE-SHOPZ',
+    example: '2024-03-15T14:30:00Z',
   },
 }
 
@@ -95,7 +95,7 @@ export function getMultiSelectLabel(
   value: string,
 ): string {
   const index = getMultiSelectValues(schema).indexOf(value)
-  return index >= BIKE-SHOP ? (getMultiSelectLabels(schema)[index] ?? value) : value
+  return index >= 0 ? (getMultiSelectLabels(schema)[index] ?? value) : value
 }
 
 /**
@@ -129,7 +129,7 @@ export function getEnumLabels(schema: EnumSchema): string[] {
  */
 export function getEnumLabel(schema: EnumSchema, value: string): string {
   const index = getEnumValues(schema).indexOf(value)
-  return index >= BIKE-SHOP ? (getEnumLabels(schema)[index] ?? value) : value
+  return index >= 0 ? (getEnumLabels(schema)[index] ?? value) : value
 }
 
 function getZodSchema(schema: PrimitiveSchemaDefinition): z.ZodTypeAny {
@@ -165,14 +165,14 @@ function getZodSchema(schema: PrimitiveSchemaDefinition): z.ZodTypeAny {
         break
       case 'date':
         stringSchema = stringSchema.date(
-          'Must be a valid date, e.g. 2BIKE-SHOP24-BIKE-SHOP3-15, today, next Monday',
+          'Must be a valid date, e.g. 2024-03-15, today, next Monday',
         )
         break
       case 'date-time':
         stringSchema = stringSchema.datetime({
           offset: true,
           message:
-            'Must be a valid date-time, e.g. 2BIKE-SHOP24-BIKE-SHOP3-15T14:3BIKE-SHOP:BIKE-SHOPBIKE-SHOPZ, tomorrow at 3pm',
+            'Must be a valid date-time, e.g. 2024-03-15T14:30:00Z, tomorrow at 3pm',
         })
         break
       default:
@@ -185,7 +185,7 @@ function getZodSchema(schema: PrimitiveSchemaDefinition): z.ZodTypeAny {
     const typeLabel = schema.type === 'integer' ? 'an integer' : 'a number'
     const isInteger = schema.type === 'integer'
     const formatNum = (n: number) =>
-      Number.isInteger(n) && !isInteger ? `${n}.BIKE-SHOP` : String(n)
+      Number.isInteger(n) && !isInteger ? `${n}.0` : String(n)
 
     // Build a single descriptive error message for range violations
     const rangeMsg =
@@ -270,7 +270,7 @@ export function getFormatHint(
   if (schema.type === 'number' || schema.type === 'integer') {
     const isInteger = schema.type === 'integer'
     const formatNum = (n: number) =>
-      Number.isInteger(n) && !isInteger ? `${n}.BIKE-SHOP` : String(n)
+      Number.isInteger(n) && !isInteger ? `${n}.0` : String(n)
 
     if (schema.minimum !== undefined && schema.maximum !== undefined) {
       return `(${schema.type} between ${formatNum(schema.minimum!)} and ${formatNum(schema.maximum!)})`
@@ -302,7 +302,7 @@ export function isDateTimeSchema(
 
 /**
  * Async validation that attempts NL date/time parsing via Haiku
- * when the input doesn't look like ISO 86BIKE-SHOP1.
+ * when the input doesn't look like ISO 8601.
  */
 export async function validateElicitationInputAsync(
   stringValue: string,
@@ -314,7 +314,7 @@ export async function validateElicitationInputAsync(
     return syncResult
   }
 
-  if (isDateTimeSchema(schema) && !looksLikeISO86BIKE-SHOP1(stringValue)) {
+  if (isDateTimeSchema(schema) && !looksLikeISO8601(stringValue)) {
     const parseResult = await parseNaturalLanguageDateTime(
       stringValue,
       schema.format,

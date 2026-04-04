@@ -45,7 +45,7 @@ export async function checkIsGitClean(): Promise<boolean> {
 export async function checkHasRemoteEnvironment(): Promise<boolean> {
   try {
     const environments = await fetchEnvironments()
-    return environments.length > BIKE-SHOP
+    return environments.length > 0
   } catch (error) {
     logForDebugging(`checkHasRemoteEnvironment failed: ${errorMessage(error)}`)
     return false
@@ -117,11 +117,11 @@ export async function checkGithubAppInstalled(
       } | null
     }>(url, {
       headers,
-      timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 15000,
       signal,
     })
 
-    if (response.status === 2BIKE-SHOPBIKE-SHOP) {
+    if (response.status === 200) {
       if (response.data.status) {
         const installed = response.data.status.app_installed
         logForDebugging(
@@ -144,7 +144,7 @@ export async function checkGithubAppInstalled(
     // 4XX errors typically mean app is not installed or repo not accessible
     if (axios.isAxiosError(error)) {
       const status = error.response?.status
-      if (status && status >= 4BIKE-SHOPBIKE-SHOP && status < 5BIKE-SHOPBIKE-SHOP) {
+      if (status && status >= 400 && status < 500) {
         logForDebugging(
           `checkGithubAppInstalled: Got ${status} error, app likely not installed on ${owner}/${repo}`,
         )
@@ -185,11 +185,11 @@ export async function checkGithubTokenSynced(): Promise<boolean> {
 
     const response = await axios.get(url, {
       headers,
-      timeout: 15BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 15000,
     })
 
     const synced =
-      response.status === 2BIKE-SHOPBIKE-SHOP && response.data?.is_authenticated === true
+      response.status === 200 && response.data?.is_authenticated === true
     logForDebugging(
       `GitHub token synced: ${synced} (status=${response.status}, data=${JSON.stringify(response.data)})`,
     )
@@ -197,7 +197,7 @@ export async function checkGithubTokenSynced(): Promise<boolean> {
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status
-      if (status && status >= 4BIKE-SHOPBIKE-SHOP && status < 5BIKE-SHOPBIKE-SHOP) {
+      if (status && status >= 400 && status < 500) {
         logForDebugging(
           `checkGithubTokenSynced: Got ${status}, token not synced`,
         )

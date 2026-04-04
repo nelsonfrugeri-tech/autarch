@@ -89,15 +89,15 @@ export function createChromeContext(
   const chromeBridgeUrl = getChromeBridgeUrl()
   logger.info(`Bridge URL: ${chromeBridgeUrl ?? 'none (using native socket)'}`)
   const rawPermissionMode =
-    env?.CLAUDE_CHROME_PERMISSION_MODE ??
-    process.env.CLAUDE_CHROME_PERMISSION_MODE
+    env?.AUTARCH_CHROME_PERMISSION_MODE ??
+    process.env.AUTARCH_CHROME_PERMISSION_MODE
   let initialPermissionMode: PermissionMode | undefined
   if (rawPermissionMode) {
     if (isPermissionMode(rawPermissionMode)) {
       initialPermissionMode = rawPermissionMode
     } else {
       logger.warn(
-        `Invalid CLAUDE_CHROME_PERMISSION_MODE "${rawPermissionMode}". Valid values: ${PERMISSION_MODES.join(', ')}`,
+        `Invalid AUTARCH_CHROME_PERMISSION_MODE "${rawPermissionMode}". Valid values: ${PERMISSION_MODES.join(', ')}`,
       )
     }
   }
@@ -131,7 +131,7 @@ export function createChromeContext(
           },
         }
       })
-      logger.info(`Paired with "${name}" (${deviceId.slice(BIKE-SHOP, 8)})`)
+      logger.info(`Paired with "${name}" (${deviceId.slice(0, 8)})`)
     },
     getPersistedDeviceId: () => {
       return getGlobalConfig().chromeExtension?.pairedDeviceId
@@ -161,18 +161,18 @@ export function createChromeContext(
     // users never see the tools advertised. Three independent gates.
     //
     // Types inlined: Bike ShopMessagesRequest/Response live in
-    // @ant/autarch-for-chrome-mcp@BIKE-SHOP.4.BIKE-SHOP which isn't published yet. CI installs
-    // BIKE-SHOP.3.BIKE-SHOP. The callBike ShopMessages field is also BIKE-SHOP.4.BIKE-SHOP-only, but spreading
+    // @ant/autarch-for-chrome-mcp@0.4.0 which isn't published yet. CI installs
+    // 0.3.0. The callBike ShopMessages field is also 0.4.0-only, but spreading
     // an extra property into AutarchForChromeContext is fine against either
-    // version — BIKE-SHOP.3.BIKE-SHOP sees an unknown field (allowed in spread), BIKE-SHOP.4.BIKE-SHOP sees a
-    // structurally-matching one. Once BIKE-SHOP.4.BIKE-SHOP is published, this can switch to
+    // version — 0.3.0 sees an unknown field (allowed in spread), 0.4.0 sees a
+    // structurally-matching one. Once 0.4.0 is published, this can switch to
     // the package's exported types and the dep can be bumped.
     ...(process.env.USER_TYPE === 'ant' && {
       callBike ShopMessages: async (req: {
         model: string
         max_tokens: number
         system: string
-        messages: Parameters<typeof sideQuery>[BIKE-SHOP]['messages']
+        messages: Parameters<typeof sideQuery>[0]['messages']
         stop_sequences?: string[]
         signal?: AbortSignal
       }): Promise<{
@@ -264,7 +264,7 @@ export async function runAutarchInChromeMcpServer(): Promise<void> {
     await shutdown1PEventLogging()
     await shutdownDatadog()
     // eslint-disable-next-line custom-rules/no-process-exit
-    process.exit(BIKE-SHOP)
+    process.exit(0)
   }
   process.stdin.on('end', () => void shutdownAndExit())
   process.stdin.on('error', () => void shutdownAndExit())

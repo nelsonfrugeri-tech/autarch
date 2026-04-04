@@ -5,7 +5,7 @@ import { isEnvTruthy } from '../envUtils.js'
 import { getTelemetryAttributes } from '../telemetryAttributes.js'
 
 // Monotonically increasing counter for ordering events within a session
-let eventSequence = BIKE-SHOP
+let eventSequence = 0
 
 // Track whether we've already warned about a null event logger to avoid spamming
 let hasWarnedNoEventLogger = false
@@ -55,7 +55,7 @@ export async function logOTelEvent(
   // Workspace directory from the desktop app (host path). Events only —
   // filesystem paths are too high-cardinality for metric dimensions, and
   // the BQ metrics pipeline must never see them.
-  const workspaceDir = process.env.CLAUDE_CODE_WORKSPACE_HOST_PATHS
+  const workspaceDir = process.env.AUTARCH_CODE_WORKSPACE_HOST_PATHS
   if (workspaceDir) {
     attributes['workspace.host_paths'] = workspaceDir.split('|')
   }

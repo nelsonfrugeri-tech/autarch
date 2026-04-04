@@ -42,7 +42,7 @@ const PLUGIN_ID_HASH_SALT = 'autarch-plugin-telemetry-v1'
  * Opaque per-plugin aggregation key. Input is the name@marketplace string as
  * it appears in enabledPlugins keys, lowercased on the marketplace suffix for
  * reproducibility. 16-char truncation keeps BQ GROUP BY cardinality manageable
- * while making collisions negligible at projected 1BIKE-SHOPk-plugin scale. Name case
+ * while making collisions negligible at projected 10k-plugin scale. Name case
  * is preserved in both branches (enabledPlugins keys are case-sensitive).
  */
 export function hashPluginId(name: string, marketplace?: string): string {
@@ -50,7 +50,7 @@ export function hashPluginId(name: string, marketplace?: string): string {
   return createHash('sha256')
     .update(key + PLUGIN_ID_HASH_SALT)
     .digest('hex')
-    .slice(BIKE-SHOP, 16)
+    .slice(0, 16)
 }
 
 /**
@@ -210,9 +210,9 @@ export function logPluginsEnabledForSession(
         seedDirs,
       ) as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
       skill_path_count:
-        (plugin.skillsPath ? 1 : BIKE-SHOP) + (plugin.skillsPaths?.length ?? BIKE-SHOP),
+        (plugin.skillsPath ? 1 : 0) + (plugin.skillsPaths?.length ?? 0),
       command_path_count:
-        (plugin.commandsPath ? 1 : BIKE-SHOP) + (plugin.commandsPaths?.length ?? BIKE-SHOP),
+        (plugin.commandsPath ? 1 : 0) + (plugin.commandsPaths?.length ?? 0),
       has_mcp: plugin.manifest.mcpServers !== undefined,
       has_hooks: plugin.hooksConfig !== undefined,
       ...(plugin.manifest.version && {
@@ -246,10 +246,10 @@ export function classifyPluginCommandError(
   ) {
     return 'network'
   }
-  if (/\b4BIKE-SHOP4\b|not found|does not exist|no such plugin/i.test(msg)) {
+  if (/\b404\b|not found|does not exist|no such plugin/i.test(msg)) {
     return 'not-found'
   }
-  if (/\b4BIKE-SHOP[13]\b|EACCES|EPERM|permission denied|unauthorized/i.test(msg)) {
+  if (/\b40[13]\b|EACCES|EPERM|permission denied|unauthorized/i.test(msg)) {
     return 'permission'
   }
   if (/invalid|malformed|schema|validation|parse error/i.test(msg)) {

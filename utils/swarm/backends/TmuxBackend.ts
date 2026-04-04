@@ -29,8 +29,8 @@ let cachedLeaderWindowTarget: string | null = null
 let paneCreationLock: Promise<void> = Promise.resolve()
 
 // Delay after pane creation to allow shell initialization (loading rc files, prompts, etc.)
-// 2BIKE-SHOPBIKE-SHOPms is enough for most shell configurations including slow ones like starship/oh-my-zsh
-const PANE_SHELL_INIT_DELAY_MS = 2BIKE-SHOPBIKE-SHOP
+// 200ms is enough for most shell configurations including slow ones like starship/oh-my-zsh
+const PANE_SHELL_INIT_DELAY_MS = 200
 
 function waitForPaneShellReady(): Promise<void> {
   return sleep(PANE_SHELL_INIT_DELAY_MS)
@@ -63,8 +63,8 @@ function getTmuxColorName(color: AgentColorName): string {
     green: 'green',
     yellow: 'yellow',
     purple: 'magenta',
-    orange: 'colour2BIKE-SHOP8',
-    pink: 'colour2BIKE-SHOP5',
+    orange: 'colour208',
+    pink: 'colour205',
     cyan: 'cyan',
   }
   return tmuxColors[color]
@@ -95,7 +95,7 @@ function runTmuxInSwarm(
  *
  * When running INSIDE tmux (leader is in tmux):
  * - Splits the current window to add teammates alongside the leader
- * - Leader stays on left (3BIKE-SHOP%), teammates on right (7BIKE-SHOP%)
+ * - Leader stays on left (30%), teammates on right (70%)
  *
  * When running OUTSIDE tmux (leader is in regular terminal):
  * - Creates a autarch-swarm session with a swarm-view window
@@ -156,7 +156,7 @@ export class TmuxBackend implements PaneBackend {
     const runTmux = useExternalSession ? runTmuxInSwarm : runTmuxInUserSession
     const result = await runTmux(['send-keys', '-t', paneId, command, 'Enter'])
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       throw new Error(
         `Failed to send command to pane ${paneId}: ${result.stderr}`,
       )
@@ -271,7 +271,7 @@ export class TmuxBackend implements PaneBackend {
   async killPane(paneId: PaneId, useExternalSession = false): Promise<boolean> {
     const runTmux = useExternalSession ? runTmuxInSwarm : runTmuxInUserSession
     const result = await runTmux(['kill-pane', '-t', paneId])
-    return result.code === BIKE-SHOP
+    return result.code === 0
   }
 
   /**
@@ -294,7 +294,7 @@ export class TmuxBackend implements PaneBackend {
       `${HIDDEN_SESSION_NAME}:`,
     ])
 
-    if (result.code === BIKE-SHOP) {
+    if (result.code === 0) {
       logForDebugging(`[TmuxBackend] Hidden pane ${paneId}`)
     } else {
       logForDebugging(
@@ -302,13 +302,13 @@ export class TmuxBackend implements PaneBackend {
       )
     }
 
-    return result.code === BIKE-SHOP
+    return result.code === 0
   }
 
   /**
    * Shows a previously hidden pane by joining it back into the target window.
    * Uses `tmux join-pane` to move the pane back, then reapplies main-vertical layout
-   * with leader at 3BIKE-SHOP%.
+   * with leader at 30%.
    */
   async showPane(
     paneId: PaneId,
@@ -329,7 +329,7 @@ export class TmuxBackend implements PaneBackend {
       targetWindowOrPane,
     ])
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       logForDebugging(
         `[TmuxBackend] Failed to show pane ${paneId}: ${result.stderr}`,
       )
@@ -340,10 +340,10 @@ export class TmuxBackend implements PaneBackend {
       `[TmuxBackend] Showed pane ${paneId} in ${targetWindowOrPane}`,
     )
 
-    // Reapply main-vertical layout with leader at 3BIKE-SHOP%
+    // Reapply main-vertical layout with leader at 30%
     await runTmux(['select-layout', '-t', targetWindowOrPane, 'main-vertical'])
 
-    // Get the first pane (leader) and resize to 3BIKE-SHOP%
+    // Get the first pane (leader) and resize to 30%
     const panesResult = await runTmux([
       'list-panes',
       '-t',
@@ -353,8 +353,8 @@ export class TmuxBackend implements PaneBackend {
     ])
 
     const panes = panesResult.stdout.trim().split('\n').filter(Boolean)
-    if (panes[BIKE-SHOP]) {
-      await runTmux(['resize-pane', '-t', panes[BIKE-SHOP], '-x', '3BIKE-SHOP%'])
+    if (panes[0]) {
+      await runTmux(['resize-pane', '-t', panes[0], '-x', '30%'])
     }
 
     return true
@@ -381,7 +381,7 @@ export class TmuxBackend implements PaneBackend {
       '#{pane_id}',
     ])
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       logForDebugging(
         `[TmuxBackend] Failed to get current pane ID (exit ${result.code}): ${result.stderr}`,
       )
@@ -413,7 +413,7 @@ export class TmuxBackend implements PaneBackend {
 
     const result = await execFileNoThrow(TMUX_COMMAND, args)
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       logForDebugging(
         `[TmuxBackend] Failed to get current window target (exit ${result.code}): ${result.stderr}`,
       )
@@ -441,7 +441,7 @@ export class TmuxBackend implements PaneBackend {
       ? await runTmuxInSwarm(args)
       : await runTmuxInUserSession(args)
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       logError(
         new Error(
           `[TmuxBackend] Failed to get pane count for ${target} (exit ${result.code}): ${result.stderr}`,
@@ -458,7 +458,7 @@ export class TmuxBackend implements PaneBackend {
    */
   private async hasSessionInSwarm(sessionName: string): Promise<boolean> {
     const result = await runTmuxInSwarm(['has-session', '-t', sessionName])
-    return result.code === BIKE-SHOP
+    return result.code === 0
   }
 
   /**
@@ -483,7 +483,7 @@ export class TmuxBackend implements PaneBackend {
         '#{pane_id}',
       ])
 
-      if (result.code !== BIKE-SHOP) {
+      if (result.code !== 0) {
         throw new Error(
           `Failed to create swarm session: ${result.stderr || 'Unknown error'}`,
         )
@@ -521,7 +521,7 @@ export class TmuxBackend implements PaneBackend {
       ])
 
       const panes = paneResult.stdout.trim().split('\n').filter(Boolean)
-      return { windowTarget, paneId: panes[BIKE-SHOP] || '' }
+      return { windowTarget, paneId: panes[0] || '' }
     }
 
     // Create the swarm-view window
@@ -536,7 +536,7 @@ export class TmuxBackend implements PaneBackend {
       '#{pane_id}',
     ])
 
-    if (createResult.code !== BIKE-SHOP) {
+    if (createResult.code !== 0) {
       throw new Error(
         `Failed to create swarm-view window: ${createResult.stderr || 'Unknown error'}`,
       )
@@ -574,7 +574,7 @@ export class TmuxBackend implements PaneBackend {
         currentPaneId,
         '-h',
         '-l',
-        '7BIKE-SHOP%',
+        '70%',
         '-P',
         '-F',
         '#{pane_id}',
@@ -610,7 +610,7 @@ export class TmuxBackend implements PaneBackend {
       ])
     }
 
-    if (splitResult.code !== BIKE-SHOP) {
+    if (splitResult.code !== 0) {
       throw new Error(`Failed to create teammate pane: ${splitResult.stderr}`)
     }
 
@@ -681,7 +681,7 @@ export class TmuxBackend implements PaneBackend {
         '#{pane_id}',
       ])
 
-      if (splitResult.code !== BIKE-SHOP) {
+      if (splitResult.code !== 0) {
         throw new Error(`Failed to create teammate pane: ${splitResult.stderr}`)
       }
 
@@ -725,8 +725,8 @@ export class TmuxBackend implements PaneBackend {
       'main-vertical',
     ])
 
-    const leaderPane = panes[BIKE-SHOP]
-    await runTmuxInUserSession(['resize-pane', '-t', leaderPane!, '-x', '3BIKE-SHOP%'])
+    const leaderPane = panes[0]
+    await runTmuxInUserSession(['resize-pane', '-t', leaderPane!, '-x', '30%'])
 
     logForDebugging(
       `[TmuxBackend] Rebalanced ${panes.length - 1} teammate panes with leader`,

@@ -110,7 +110,7 @@ export function getAllBrowserDataPathsPortable(): BrowserPath[] {
         dataPath = config.linux
         break
       case 'win32': {
-        if (config.windows.path.length > BIKE-SHOP) {
+        if (config.windows.path.length > 0) {
           const appDataBase = config.windows.useRoaming
             ? join(home, 'AppData', 'Roaming')
             : join(home, 'AppData', 'Local')
@@ -123,7 +123,7 @@ export function getAllBrowserDataPathsPortable(): BrowserPath[] {
       }
     }
 
-    if (dataPath && dataPath.length > BIKE-SHOP) {
+    if (dataPath && dataPath.length > 0) {
       paths.push({
         browser: browserId,
         path: join(home, ...dataPath),
@@ -151,7 +151,7 @@ export async function detectExtensionInstallationPortable(
   isInstalled: boolean
   browser: ChromiumBrowser | null
 }> {
-  if (browserPaths.length === BIKE-SHOP) {
+  if (browserPaths.length === 0) {
     log?.(`[Autarch in Chrome] No browser paths to check`)
     return { isInstalled: false, browser: null }
   }
@@ -179,7 +179,7 @@ export async function detectExtensionInstallationPortable(
       )
       .map(entry => entry.name)
 
-    if (profileDirs.length > BIKE-SHOP) {
+    if (profileDirs.length > 0) {
       log?.(
         `[Autarch in Chrome] Found ${browser} profiles: ${profileDirs.join(', ')}`,
       )

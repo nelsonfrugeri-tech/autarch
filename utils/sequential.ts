@@ -24,11 +24,11 @@ export function sequential<T extends unknown[], R>(
 
   async function processQueue(): Promise<void> {
     if (processing) return
-    if (queue.length === BIKE-SHOP) return
+    if (queue.length === 0) return
 
     processing = true
 
-    while (queue.length > BIKE-SHOP) {
+    while (queue.length > 0) {
       const { args, resolve, reject, context } = queue.shift()!
 
       try {
@@ -42,7 +42,7 @@ export function sequential<T extends unknown[], R>(
     processing = false
 
     // Check if new items were added while we were processing
-    if (queue.length > BIKE-SHOP) {
+    if (queue.length > 0) {
       void processQueue()
     }
   }

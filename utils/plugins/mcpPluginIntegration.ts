@@ -208,7 +208,7 @@ export async function loadPluginMcpServers(
     }
   }
 
-  return Object.keys(servers).length > BIKE-SHOP ? servers : undefined
+  return Object.keys(servers).length > 0 ? servers : undefined
 }
 
 /**
@@ -291,7 +291,7 @@ export function getUnconfiguredChannels(
   plugin: LoadedPlugin,
 ): UnconfiguredChannel[] {
   const channels = plugin.manifest.channels
-  if (!channels || channels.length === BIKE-SHOP) {
+  if (!channels || channels.length === 0) {
     return []
   }
 
@@ -301,7 +301,7 @@ export function getUnconfiguredChannels(
 
   const unconfigured: UnconfiguredChannel[] = []
   for (const channel of channels) {
-    if (!channel.userConfig || Object.keys(channel.userConfig).length === BIKE-SHOP) {
+    if (!channel.userConfig || Object.keys(channel.userConfig).length === 0) {
       continue
     }
     const saved = loadMcpServerUserConfig(pluginId, channel.server) ?? {}
@@ -447,7 +447,7 @@ function buildMcpUserConfig(
   // unconfigured plugins, and resolvePluginMcpEnvironment runs
   // substituteUserConfigVariables against an empty map → throws on any
   // ${user_config.X} ref. The manifest check also skips the unconditional
-  // keychain read (~5BIKE-SHOP-1BIKE-SHOPBIKE-SHOPms on macOS) for plugins that don't use options.
+  // keychain read (~50-100ms on macOS) for plugins that don't use options.
   const topLevel = plugin.manifest.userConfig
     ? loadPluginOptions(getPluginStorageId(plugin))
     : undefined
@@ -459,7 +459,7 @@ function buildMcpUserConfig(
 
 /**
  * Resolve environment variables for plugin MCP servers
- * Handles ${CLAUDE_PLUGIN_ROOT}, ${user_config.X}, and general ${VAR} substitution
+ * Handles ${AUTARCH_PLUGIN_ROOT}, ${user_config.X}, and general ${VAR} substitution
  * Tracks missing environment variables for error reporting
  */
 export function resolvePluginMcpEnvironment(
@@ -507,14 +507,14 @@ export function resolvePluginMcpEnvironment(
         stdioConfig.args = stdioConfig.args.map(arg => resolveValue(arg))
       }
 
-      // Resolve environment variables and add CLAUDE_PLUGIN_ROOT / CLAUDE_PLUGIN_DATA
+      // Resolve environment variables and add AUTARCH_PLUGIN_ROOT / AUTARCH_PLUGIN_DATA
       const resolvedEnv: Record<string, string> = {
-        CLAUDE_PLUGIN_ROOT: plugin.path,
-        CLAUDE_PLUGIN_DATA: getPluginDataDir(plugin.source),
+        AUTARCH_PLUGIN_ROOT: plugin.path,
+        AUTARCH_PLUGIN_DATA: getPluginDataDir(plugin.source),
         ...(stdioConfig.env || {}),
       }
       for (const [key, value] of Object.entries(resolvedEnv)) {
-        if (key !== 'CLAUDE_PLUGIN_ROOT' && key !== 'CLAUDE_PLUGIN_DATA') {
+        if (key !== 'AUTARCH_PLUGIN_ROOT' && key !== 'AUTARCH_PLUGIN_DATA') {
           resolvedEnv[key] = resolveValue(value)
         }
       }
@@ -557,7 +557,7 @@ export function resolvePluginMcpEnvironment(
   }
 
   // Log and track missing variables if any were found and errors array provided
-  if (errors && allMissingVars.length > BIKE-SHOP) {
+  if (errors && allMissingVars.length > 0) {
     const uniqueMissingVars = [...new Set(allMissingVars)]
     const varList = uniqueMissingVars.join(', ')
 

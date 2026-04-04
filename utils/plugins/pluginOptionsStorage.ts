@@ -34,8 +34,8 @@ export type PluginOptionSchema = UserConfigSchema
 /**
  * Canonical storage key for a plugin's options in both `settings.pluginConfigs`
  * and `secureStorage.pluginSecrets`. Today this is `plugin.source` — always
- * `"${name}@${marketplace}"` (pluginLoader.ts:14BIKE-SHOPBIKE-SHOP). `plugin.repository` is
- * a backward-compat alias that's set to the same string (14BIKE-SHOP1); don't use it
+ * `"${name}@${marketplace}"` (pluginLoader.ts:1400). `plugin.repository` is
+ * a backward-compat alias that's set to the same string (1401); don't use it
  * for storage. UI code that manually constructs `` `${name}@${marketplace}` ``
  * produces the same key by convention — see PluginOptionsFlow, ManagePlugins.
  *
@@ -60,8 +60,8 @@ export const loadPluginOptions = memoize(
       settings.pluginConfigs?.[pluginId]?.options ?? ({} as PluginOptionValues)
 
     // NOTE: storage.read() spawns `security find-generic-password` on macOS
-    // (~5BIKE-SHOP-1BIKE-SHOPBIKE-SHOPms, synchronous). Mitigated by the memoize above (per-pluginId,
-    // session-lifetime) + keychain's own 3BIKE-SHOPs TTL cache — so one blocking spawn
+    // (~50-100ms, synchronous). Mitigated by the memoize above (per-pluginId,
+    // session-lifetime) + keychain's own 30s TTL cache — so one blocking spawn
     // per session per plugin-with-options. /reload-plugins clears the memoize
     // and the next hook/MCP-load after that eats a fresh spawn.
     const storage = getSecureStorage()
@@ -126,7 +126,7 @@ export function savePluginOptions(
     existingInSecureStorage &&
     Object.keys(secureScrubbed).length !==
       Object.keys(existingInSecureStorage).length
-  if (Object.keys(sensitive).length > BIKE-SHOP || needSecureScrub) {
+  if (Object.keys(sensitive).length > 0 || needSecureScrub) {
     const existing = storage.read() ?? {}
     if (!existing.pluginSecrets) {
       existing.pluginSecrets = {}
@@ -165,8 +165,8 @@ export function savePluginOptions(
     sensitiveKeysInThisSave.has(k),
   )
   if (
-    Object.keys(nonSensitive).length > BIKE-SHOP ||
-    keysToScrubFromSettings.length > BIKE-SHOP
+    Object.keys(nonSensitive).length > 0 ||
+    keysToScrubFromSettings.length > 0
   ) {
     if (!settings.pluginConfigs) {
       settings.pluginConfigs = {}
@@ -213,7 +213,7 @@ export function deletePluginOptions(pluginId: string): void {
   //
   // Use `undefined` (not `delete`) because `updateSettingsForSource` merges
   // via `mergeWith` — absent keys are ignored, only `undefined` triggers
-  // removal. Cast is deliberate (CLAUDE.md's 1BIKE-SHOP% case): adding z.undefined()
+  // removal. Cast is deliberate (CLAUDE.md's 10% case): adding z.undefined()
   // to the schema instead (like enabledPlugins:466 does) leaks
   // `| {[k: string]: unknown}` into the public SDK type, which subsumes the
   // real object arm and kills excess-property checks for SDK consumers. The
@@ -256,7 +256,7 @@ export function deletePluginOptions(pluginId: string): void {
       const result = storage.update({
         ...existing,
         pluginSecrets:
-          survivingEntries.length > BIKE-SHOP
+          survivingEntries.length > 0
             ? Object.fromEntries(survivingEntries)
             : undefined,
       })
@@ -283,7 +283,7 @@ export function getUnconfiguredOptions(
   plugin: LoadedPlugin,
 ): PluginOptionSchema {
   const manifestSchema = plugin.manifest.userConfig
-  if (!manifestSchema || Object.keys(manifestSchema).length === BIKE-SHOP) {
+  if (!manifestSchema || Object.keys(manifestSchema).length === 0) {
     return {}
   }
 
@@ -310,12 +310,12 @@ export function getUnconfiguredOptions(
 }
 
 /**
- * Substitute ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PLUGIN_DATA} with their paths.
+ * Substitute ${AUTARCH_PLUGIN_ROOT} and ${AUTARCH_PLUGIN_DATA} with their paths.
  * On Windows, normalizes backslashes to forward slashes so shell commands
  * don't interpret them as escape characters.
  *
- * ${CLAUDE_PLUGIN_ROOT} — version-scoped install dir (recreated on update)
- * ${CLAUDE_PLUGIN_DATA} — persistent state dir (survives updates)
+ * ${AUTARCH_PLUGIN_ROOT} — version-scoped install dir (recreated on update)
+ * ${AUTARCH_PLUGIN_DATA} — persistent state dir (survives updates)
  *
  * Both patterns use the function-replacement form of .replace(): ROOT so
  * `$`-patterns in NTFS paths ($$, $', $`, $&) aren't interpreted; DATA so
@@ -329,14 +329,14 @@ export function substitutePluginVariables(
 ): string {
   const normalize = (p: string) =>
     process.platform === 'win32' ? p.replace(/\\/g, '/') : p
-  let out = value.replace(/\$\{CLAUDE_PLUGIN_ROOT\}/g, () =>
+  let out = value.replace(/\$\{AUTARCH_PLUGIN_ROOT\}/g, () =>
     normalize(plugin.path),
   )
   // source can be absent (e.g. hooks where pluginRoot is a skill root without
-  // a plugin context). In that case ${CLAUDE_PLUGIN_DATA} is left literal.
+  // a plugin context). In that case ${AUTARCH_PLUGIN_DATA} is left literal.
   if (plugin.source) {
     const source = plugin.source
-    out = out.replace(/\$\{CLAUDE_PLUGIN_DATA\}/g, () =>
+    out = out.replace(/\$\{AUTARCH_PLUGIN_DATA\}/g, () =>
       normalize(getPluginDataDir(source)),
     )
   }

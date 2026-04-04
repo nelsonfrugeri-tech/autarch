@@ -76,7 +76,7 @@ export const VERSION_RETENTION_COUNT = 2
 // 7 days in milliseconds - used for mtime-based lock stale timeout.
 // This is long enough to survive laptop sleep durations while still
 // allowing cleanup of abandoned locks from crashed processes within a reasonable time.
-const LOCK_STALE_MS = 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const LOCK_STALE_MS = 7 * 24 * 60 * 60 * 1000
 
 export type SetupMessage = {
   message: string
@@ -134,9 +134,9 @@ function getBaseDirectories() {
 async function isPossibleAutarchBinary(filePath: string): Promise<boolean> {
   try {
     const stats = await stat(filePath)
-    // before download, the version lock file (located at the same filePath) will be size BIKE-SHOP
+    // before download, the version lock file (located at the same filePath) will be size 0
     // also, we allow small sizes because we want to treat small wrapper scripts as valid
-    if (!stats.isFile() || stats.size === BIKE-SHOP) {
+    if (!stats.isFile() || stats.size === 0) {
       return false
     }
 
@@ -181,7 +181,7 @@ async function getVersionPaths(version: string) {
 async function tryWithVersionLock(
   versionFilePath: string,
   callback: () => void | Promise<void>,
-  retries = BIKE-SHOP,
+  retries = 0,
 ): Promise<boolean> {
   const dirs = getBaseDirectories()
 
@@ -192,10 +192,10 @@ async function tryWithVersionLock(
 
   if (isPidBasedLockingEnabled()) {
     // Use PID-based locking with optional retries
-    let attempts = BIKE-SHOP
+    let attempts = 0
     const maxAttempts = retries + 1
-    const minTimeout = retries > BIKE-SHOP ? 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : 1BIKE-SHOPBIKE-SHOP
-    const maxTimeout = retries > BIKE-SHOP ? 5BIKE-SHOPBIKE-SHOPBIKE-SHOP : 5BIKE-SHOPBIKE-SHOP
+    const minTimeout = retries > 0 ? 1000 : 100
+    const maxTimeout = retries > 0 ? 5000 : 500
 
     while (attempts < maxAttempts) {
       const success = await withLock(
@@ -243,21 +243,21 @@ async function tryWithVersionLock(
     return false
   }
 
-  // Use mtime-based locking (proper-lockfile) with 3BIKE-SHOP-day stale timeout
+  // Use mtime-based locking (proper-lockfile) with 30-day stale timeout
   let release: (() => Promise<void>) | null = null
   try {
     // Lock acquisition phase - catch lock errors and return false
-    // Use 3BIKE-SHOP days for stale to match lockCurrentVersion() - this ensures we never
+    // Use 30 days for stale to match lockCurrentVersion() - this ensures we never
     // consider a running process's lock as stale during normal usage (including
-    // laptop sleep). 3BIKE-SHOP days allows eventual cleanup of abandoned locks from
+    // laptop sleep). 30 days allows eventual cleanup of abandoned locks from
     // crashed processes while being long enough for any realistic session.
     try {
       release = await lockfile.lock(versionFilePath, {
         stale: LOCK_STALE_MS,
         retries: {
           retries,
-          minTimeout: retries > BIKE-SHOP ? 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : 1BIKE-SHOPBIKE-SHOP,
-          maxTimeout: retries > BIKE-SHOP ? 5BIKE-SHOPBIKE-SHOPBIKE-SHOP : 5BIKE-SHOPBIKE-SHOP,
+          minTimeout: retries > 0 ? 1000 : 100,
+          maxTimeout: retries > 0 ? 5000 : 500,
         },
         lockfilePath,
         // Handle lock compromise gracefully to prevent unhandled rejections
@@ -311,7 +311,7 @@ async function atomicMoveToInstallPath(
     // Copy to temp next to install path, then rename. A direct rename from staging
     // would fail with EXDEV if staging and install are on different filesystems.
     await copyFile(stagedBinaryPath, tempInstallPath)
-    await chmod(tempInstallPath, BIKE-SHOPo755)
+    await chmod(tempInstallPath, 0o755)
     await rename(tempInstallPath, installPath)
     logForDebugging(`Atomically installed binary to ${installPath}`)
   } catch (error) {
@@ -950,7 +950,7 @@ type InstallLatestResult = {
 // prompt suggestions overlay toggles (PromptInput.tsx:2916), and the
 // isUpdating guard does not survive the remount. Each remount kicked off a
 // fresh 271MB binary download while previous ones were still in flight.
-// Telemetry: session 42fed33f saw arrayBuffers climb to 91GB at ~65BIKE-SHOPMB/s.
+// Telemetry: session 42fed33f saw arrayBuffers climb to 91GB at ~650MB/s.
 let inFlightInstall: Promise<InstallLatestResult> | null = null
 
 export function installLatest(
@@ -1043,7 +1043,7 @@ function getLockFilePathFromVersionPath(
  * This lock is held for the entire lifetime of the process
  *
  * Uses PID-based locking (when enabled) which can immediately detect crashed processes
- * (unlike mtime-based locking which requires a 3BIKE-SHOP-day timeout)
+ * (unlike mtime-based locking which requires a 30-day timeout)
  */
 export async function lockCurrentVersion(): Promise<void> {
   const dirs = getBaseDirectories()
@@ -1088,15 +1088,15 @@ export async function lockCurrentVersion(): Promise<void> {
       logForDebugging(`Acquired PID lock on running version: ${versionPath}`)
     } else {
       // Acquire mtime-based lock and never release it (until process exits)
-      // Use 3BIKE-SHOP days for stale to prevent the lock from being considered stale during
+      // Use 30 days for stale to prevent the lock from being considered stale during
       // normal usage. This is critical because laptop sleep suspends the process,
-      // stopping the mtime heartbeat. 3BIKE-SHOP days is long enough for any realistic session
+      // stopping the mtime heartbeat. 30 days is long enough for any realistic session
       // while still allowing eventual cleanup of abandoned locks.
       let release: (() => Promise<void>) | undefined
       try {
         release = await lockfile.lock(versionPath, {
           stale: LOCK_STALE_MS,
-          retries: BIKE-SHOP, // Don't retry - if we can't lock, that's fine
+          retries: 0, // Don't retry - if we can't lock, that's fine
           lockfilePath,
           // Handle lock compromise gracefully (e.g., if another process deletes the lock directory)
           onCompromised: (err: Error) => {
@@ -1186,14 +1186,14 @@ export async function cleanupOldVersions(): Promise<void> {
   await Promise.resolve()
 
   const dirs = getBaseDirectories()
-  const oneHourAgo = Date.now() - 36BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const oneHourAgo = Date.now() - 3600000
 
   // Clean up old renamed executables on Windows (no longer running at startup)
   if (getPlatform().startsWith('win32')) {
     const executableDir = dirname(dirs.executable)
     try {
       const files = await readdir(executableDir)
-      let cleanedCount = BIKE-SHOP
+      let cleanedCount = 0
       for (const file of files) {
         if (!/^autarch\.exe\.old\.\d+$/.test(file)) continue
         try {
@@ -1203,7 +1203,7 @@ export async function cleanupOldVersions(): Promise<void> {
           // File might still be in use by another process
         }
       }
-      if (cleanedCount > BIKE-SHOP) {
+      if (cleanedCount > 0) {
         logForDebugging(
           `Cleaned up ${cleanedCount} old Windows executables on startup`,
         )
@@ -1218,7 +1218,7 @@ export async function cleanupOldVersions(): Promise<void> {
   // Clean up orphaned staging directories older than 1 hour
   try {
     const stagingEntries = await readdir(dirs.staging)
-    let stagingCleanedCount = BIKE-SHOP
+    let stagingCleanedCount = 0
     for (const entry of stagingEntries) {
       const stagingPath = join(dirs.staging, entry)
       try {
@@ -1237,7 +1237,7 @@ export async function cleanupOldVersions(): Promise<void> {
         // Ignore individual errors
       }
     }
-    if (stagingCleanedCount > BIKE-SHOP) {
+    if (stagingCleanedCount > 0) {
       logForDebugging(
         `Cleaned up ${stagingCleanedCount} orphaned staging directories`,
       )
@@ -1254,7 +1254,7 @@ export async function cleanupOldVersions(): Promise<void> {
   // Clean up stale PID locks (crashed processes) — cleanupStaleLocks handles ENOENT
   if (isPidBasedLockingEnabled()) {
     const staleLocksCleaned = cleanupStaleLocks(dirs.locks)
-    if (staleLocksCleaned > BIKE-SHOP) {
+    if (staleLocksCleaned > 0) {
       logForDebugging(`Cleaned up ${staleLocksCleaned} stale version locks`)
       logEvent('tengu_native_stale_locks_cleanup', {
         cleaned_count: staleLocksCleaned,
@@ -1281,7 +1281,7 @@ export async function cleanupOldVersions(): Promise<void> {
     mtime: Date
   }
   const versionFiles: VersionInfo[] = []
-  let tempFilesCleanedCount = BIKE-SHOP
+  let tempFilesCleanedCount = 0
 
   for (const entry of versionEntries) {
     const entryPath = join(dirs.versions, entry)
@@ -1305,8 +1305,8 @@ export async function cleanupOldVersions(): Promise<void> {
       if (!stats.isFile()) continue
       if (
         process.platform !== 'win32' &&
-        stats.size > BIKE-SHOP &&
-        (stats.mode & BIKE-SHOPo111) === BIKE-SHOP
+        stats.size > 0 &&
+        (stats.mode & 0o111) === 0
       ) {
         // Check executability via mode bits from the existing stat result —
         // avoids a second syscall (access(X_OK)) and the TOCTOU window between
@@ -1327,7 +1327,7 @@ export async function cleanupOldVersions(): Promise<void> {
     }
   }
 
-  if (tempFilesCleanedCount > BIKE-SHOP) {
+  if (tempFilesCleanedCount > 0) {
     logForDebugging(
       `Cleaned up ${tempFilesCleanedCount} orphaned temp install files`,
     )
@@ -1336,7 +1336,7 @@ export async function cleanupOldVersions(): Promise<void> {
     })
   }
 
-  if (versionFiles.length === BIKE-SHOP) {
+  if (versionFiles.length === 0) {
     return
   }
 
@@ -1384,21 +1384,21 @@ export async function cleanupOldVersions(): Promise<void> {
 
     const versionsToDelete = eligibleVersions.slice(VERSION_RETENTION_COUNT)
 
-    if (versionsToDelete.length === BIKE-SHOP) {
+    if (versionsToDelete.length === 0) {
       logEvent('tengu_native_version_cleanup', {
         total_count: versionFiles.length,
-        deleted_count: BIKE-SHOP,
+        deleted_count: 0,
         protected_count: protectedVersions.size,
         retained_count: VERSION_RETENTION_COUNT,
-        lock_failed_count: BIKE-SHOP,
-        error_count: BIKE-SHOP,
+        lock_failed_count: 0,
+        error_count: 0,
       })
       return
     }
 
-    let deletedCount = BIKE-SHOP
-    let lockFailedCount = BIKE-SHOP
-    let errorCount = BIKE-SHOP
+    let deletedCount = 0
+    let lockFailedCount = 0
+    let errorCount = 0
 
     await Promise.all(
       versionsToDelete.map(async version => {
@@ -1532,7 +1532,7 @@ async function manualRemoveNpmPackage(
       'get',
       'prefix',
     ])
-    if (prefixResult.code !== BIKE-SHOP || !prefixResult.stdout) {
+    if (prefixResult.code !== 0 || !prefixResult.stdout) {
       return {
         success: false,
         error: 'Failed to get npm global prefix',
@@ -1616,10 +1616,10 @@ async function attemptNpmUninstall(
     { cwd: process.cwd() },
   )
 
-  if (code === BIKE-SHOP) {
+  if (code === 0) {
     logForDebugging(`Removed global npm installation of ${packageName}`)
     return { success: true }
-  } else if (stderr && !stderr.includes('npm ERR! code E4BIKE-SHOP4')) {
+  } else if (stderr && !stderr.includes('npm ERR! code E404')) {
     // Check for ENOTEMPTY error and try manual removal
     if (stderr.includes('npm error code ENOTEMPTY')) {
       logForDebugging(
@@ -1660,7 +1660,7 @@ export async function cleanupNpmInstallations(): Promise<{
 }> {
   const errors: string[] = []
   const warnings: string[] = []
-  let removed = BIKE-SHOP
+  let removed = 0
 
   // Always attempt to remove @bike-shop-ai/autarch-code
   const codePackageResult = await attemptNpmUninstall(

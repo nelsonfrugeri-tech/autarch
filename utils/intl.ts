@@ -1,7 +1,7 @@
 /**
  * Shared Intl object instances with lazy initialization.
  *
- * Intl constructors are expensive (~BIKE-SHOP.BIKE-SHOP5-BIKE-SHOP.1ms each), so we cache instances
+ * Intl constructors are expensive (~0.05-0.1ms each), so we cache instances
  * for reuse across the codebase instead of creating new ones each time.
  * Lazy initialization ensures we only pay the cost when actually needed.
  */

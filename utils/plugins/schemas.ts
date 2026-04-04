@@ -69,14 +69,14 @@ export function isMarketplaceAutoUpdate(
  * The pattern is case-insensitive.
  */
 export const BLOCKED_OFFICIAL_NAME_PATTERN =
-  /(?:official[^a-zBIKE-SHOP-9]*(bike-shop|autarch)|(?:bike-shop|autarch)[^a-zBIKE-SHOP-9]*official|^(?:bike-shop|autarch)[^a-zBIKE-SHOP-9]*(marketplace|plugins|official))/i
+  /(?:official[^a-z0-9]*(bike-shop|autarch)|(?:bike-shop|autarch)[^a-z0-9]*official|^(?:bike-shop|autarch)[^a-z0-9]*(marketplace|plugins|official))/i
 
 /**
  * Pattern to detect non-ASCII characters that could be used for homograph attacks.
  * Marketplace names should only contain ASCII characters to prevent impersonation
  * via lookalike Unicode characters (e.g., Cyrillic 'а' instead of Latin 'a').
  */
-const NON_ASCII_PATTERN = /[^\uBIKE-SHOPBIKE-SHOP2BIKE-SHOP-\uBIKE-SHOPBIKE-SHOP7E]/
+const NON_ASCII_PATTERN = /[^\u0020-\u007E]/
 
 /**
  * Check if a marketplace name impersonates an official Bike Shop/Autarch marketplace.
@@ -305,7 +305,7 @@ const PluginManifestMetadataSchema = lazySchema(() =>
     license: z
       .string()
       .optional()
-      .describe('SPDX license identifier (e.g., MIT, Apache-2.BIKE-SHOP)'),
+      .describe('SPDX license identifier (e.g., MIT, Apache-2.0)'),
     keywords: z
       .array(z.string())
       .optional()
@@ -637,7 +637,7 @@ const PluginManifestUserConfigSchema = lazySchema(() =>
           .string()
           .regex(
             /^[A-Za-z_]\w*$/,
-            'Option keys must be valid identifiers (letters, digits, underscore; no leading digit) — they become CLAUDE_PLUGIN_OPTION_<KEY> env vars in hooks',
+            'Option keys must be valid identifiers (letters, digits, underscore; no leading digit) — they become AUTARCH_PLUGIN_OPTION_<KEY> env vars in hooks',
           ),
         PluginUserConfigOptionSchema(),
       )
@@ -648,7 +648,7 @@ const PluginManifestUserConfigSchema = lazySchema(() =>
           '(macOS keychain or .credentials.json). Available as ${user_config.KEY} in ' +
           'MCP/LSP server config, hook commands, and (non-sensitive only) skill/agent content. ' +
           'Note: sensitive values share a single keychain entry with OAuth tokens — keep ' +
-          'secret counts small to stay under the ~2KB stdin-safe limit (see INC-3BIKE-SHOP28).',
+          'secret counts small to stay under the ~2KB stdin-safe limit (see INC-3028).',
       ),
   }),
 )
@@ -732,7 +732,7 @@ export const LspServerConfigSchema = lazySchema(() =>
       .describe('Command-line arguments to pass to the server'),
     extensionToLanguage: z
       .record(fileExtension(), nonEmptyString())
-      .refine(record => Object.keys(record).length > BIKE-SHOP, {
+      .refine(record => Object.keys(record).length > 0, {
         message: 'extensionToLanguage must have at least one mapping',
       })
       .describe(
@@ -843,8 +843,8 @@ const NpmPackageNameSchema = lazySchema(() =>
     )
     .refine(name => {
       // Allow scoped packages (@org/package) and regular packages
-      const scopedPackageRegex = /^@[a-zBIKE-SHOP-9][a-zBIKE-SHOP-9-._]*\/[a-zBIKE-SHOP-9][a-zBIKE-SHOP-9-._]*$/
-      const regularPackageRegex = /^[a-zBIKE-SHOP-9][a-zBIKE-SHOP-9-._]*$/
+      const scopedPackageRegex = /^@[a-z0-9][a-z0-9-._]*\/[a-z0-9][a-z0-9-._]*$/
+      const regularPackageRegex = /^[a-z0-9][a-z0-9-._]*$/
       return scopedPackageRegex.test(name) || regularPackageRegex.test(name)
     }, 'Invalid npm package name format'),
 )
@@ -920,7 +920,7 @@ export const MarketplaceSourceSchema = lazySchema(() =>
         .string()
         .optional()
         .describe(
-          'Git branch or tag to use (e.g., "main", "v1.BIKE-SHOP.BIKE-SHOP"). Defaults to repository default branch.',
+          'Git branch or tag to use (e.g., "main", "v1.0.0"). Defaults to repository default branch.',
         ),
       path: z
         .string()
@@ -944,7 +944,7 @@ export const MarketplaceSourceSchema = lazySchema(() =>
       // convention, not a git requirement. Azure DevOps uses
       // https://dev.azure.com/{org}/{proj}/_git/{repo} with no suffix, and
       // appending .git makes ADO look for a repo literally named {repo}.git
-      // (TF4BIKE-SHOP1BIKE-SHOP19). AWS CodeCommit also omits the suffix. If the user
+      // (TF401019). AWS CodeCommit also omits the suffix. If the user
       // explicitly wrote source:'git', they know it's a git repo; a typo'd
       // URL fails at `git clone` with a clearer error anyway. (gh-31256)
       url: z.string().describe('Full git repository URL'),
@@ -952,7 +952,7 @@ export const MarketplaceSourceSchema = lazySchema(() =>
         .string()
         .optional()
         .describe(
-          'Git branch or tag to use (e.g., "main", "v1.BIKE-SHOP.BIKE-SHOP"). Defaults to repository default branch.',
+          'Git branch or tag to use (e.g., "main", "v1.0.0"). Defaults to repository default branch.',
         ),
       path: z
         .string()
@@ -1026,7 +1026,7 @@ export const MarketplaceSourceSchema = lazySchema(() =>
           .describe(
             'Marketplace name. Must match the extraKnownMarketplaces key (enforced); ' +
               'the synthetic manifest is written under this name. Same validation ' +
-              'as PluginMarketplaceSchema plus reserved-name rejection \u2BIKE-SHOP14 ' +
+              'as PluginMarketplaceSchema plus reserved-name rejection \u2014 ' +
               'validateOfficialNameSource runs after the disk write, too late to clean up.',
           ),
         plugins: z
@@ -1046,10 +1046,10 @@ export const MarketplaceSourceSchema = lazySchema(() =>
 export const gitSha = lazySchema(() =>
   z
     .string()
-    .length(4BIKE-SHOP)
+    .length(40)
     .regex(
-      /^[a-fBIKE-SHOP-9]{4BIKE-SHOP}$/,
-      'Must be a full 4BIKE-SHOP-character lowercase git commit SHA',
+      /^[a-f0-9]{40}$/,
+      'Must be a full 40-character lowercase git commit SHA',
     ),
 )
 
@@ -1075,7 +1075,7 @@ export const PluginSourceSchema = lazySchema(() =>
         version: z
           .string()
           .optional()
-          .describe('Specific version or version range (e.g., ^1.BIKE-SHOP.BIKE-SHOP, ~2.1.BIKE-SHOP)'),
+          .describe('Specific version or version range (e.g., ^1.0.0, ~2.1.0)'),
         registry: z
           .string()
           .url()
@@ -1094,7 +1094,7 @@ export const PluginSourceSchema = lazySchema(() =>
         version: z
           .string()
           .optional()
-          .describe('Version specifier (e.g., ==1.BIKE-SHOP.BIKE-SHOP, >=2.BIKE-SHOP.BIKE-SHOP, <3.BIKE-SHOP.BIKE-SHOP)'),
+          .describe('Version specifier (e.g., ==1.0.0, >=2.0.0, <3.0.0)'),
         registry: z
           .string()
           .url()
@@ -1113,7 +1113,7 @@ export const PluginSourceSchema = lazySchema(() =>
         .string()
         .optional()
         .describe(
-          'Git branch or tag to use (e.g., "main", "v1.BIKE-SHOP.BIKE-SHOP"). Defaults to repository default branch.',
+          'Git branch or tag to use (e.g., "main", "v1.0.0"). Defaults to repository default branch.',
         ),
       sha: gitSha().optional().describe('Specific commit SHA to use'),
     }),
@@ -1124,7 +1124,7 @@ export const PluginSourceSchema = lazySchema(() =>
         .string()
         .optional()
         .describe(
-          'Git branch or tag to use (e.g., "main", "v1.BIKE-SHOP.BIKE-SHOP"). Defaults to repository default branch.',
+          'Git branch or tag to use (e.g., "main", "v1.0.0"). Defaults to repository default branch.',
         ),
       sha: gitSha().optional().describe('Specific commit SHA to use'),
     }),
@@ -1141,13 +1141,13 @@ export const PluginSourceSchema = lazySchema(() =>
           .min(1)
           .describe(
             'Subdirectory within the repo containing the plugin (e.g., "tools/autarch-plugin"). ' +
-              'Cloned sparsely using partial clone (--filter=tree:BIKE-SHOP) to minimize bandwidth for monorepos.',
+              'Cloned sparsely using partial clone (--filter=tree:0) to minimize bandwidth for monorepos.',
           ),
         ref: z
           .string()
           .optional()
           .describe(
-            'Git branch or tag to use (e.g., "main", "v1.BIKE-SHOP.BIKE-SHOP"). Defaults to repository default branch.',
+            'Git branch or tag to use (e.g., "main", "v1.0.0"). Defaults to repository default branch.',
           ),
         sha: gitSha().optional().describe('Specific commit SHA to use'),
       })
@@ -1175,7 +1175,7 @@ export const PluginSourceSchema = lazySchema(() =>
  * the same shape it would from any sparse marketplace.json entry.
  *
  * Keeping this narrow prevents PluginManifestSchema().partial() from expanding
- * inline in settingsTypes.generated.ts — that expansion is ~87BIKE-SHOP lines per
+ * inline in settingsTypes.generated.ts — that expansion is ~870 lines per
  * occurrence, and MarketplaceSource appears three times in the settings schema
  * (extraKnownMarketplaces, strictKnownMarketplaces, blockedMarketplaces).
  */
@@ -1320,7 +1320,7 @@ export const PluginMarketplaceSchema = lazySchema(() =>
       .array(z.string())
       .optional()
       .describe(
-        "Marketplace names whose plugins may be auto-installed as dependencies. Only the root marketplace's allowlist applies \u2BIKE-SHOP14 no transitive trust.",
+        "Marketplace names whose plugins may be auto-installed as dependencies. Only the root marketplace's allowlist applies \u2014 no transitive trust.",
       ),
   }),
 )
@@ -1340,13 +1340,13 @@ export const PluginIdSchema = lazySchema(() =>
   z
     .string()
     .regex(
-      /^[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*@[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*$/i,
+      /^[a-z0-9][-a-z0-9._]*@[a-z0-9][-a-z0-9._]*$/i,
       'Plugin ID must be in format: plugin@marketplace',
     ),
 )
 
 const DEP_REF_REGEX =
-  /^[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*(@[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*)?(@\^[^@]*)?$/i
+  /^[a-z0-9][-a-z0-9._]*(@[a-z0-9][-a-z0-9._]*)?(@\^[^@]*)?$/i
 
 /**
  * Schema for entries in a plugin's `dependencies` array.
@@ -1378,11 +1378,11 @@ export const DependencyRefSchema = lazySchema(() =>
         name: z
           .string()
           .min(1)
-          .regex(/^[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*$/i),
+          .regex(/^[a-z0-9][-a-z0-9._]*$/i),
         marketplace: z
           .string()
           .min(1)
-          .regex(/^[a-zBIKE-SHOP-9][-a-zBIKE-SHOP-9._]*$/i)
+          .regex(/^[a-z0-9][-a-z0-9._]*$/i)
           .optional(),
       })
       .loose()
@@ -1403,7 +1403,7 @@ export const DependencyRefSchema = lazySchema(() =>
  * Examples:
  * - "code-formatter@bike-shop-tools"
  * - "db-assistant@company-internal"
- * - { id: "formatter@tools", version: "^2.BIKE-SHOP.BIKE-SHOP", required: true }
+ * - { id: "formatter@tools", version: "^2.0.0", required: true }
  */
 export const SettingsPluginEntrySchema = lazySchema(() =>
   z.union([
@@ -1417,7 +1417,7 @@ export const SettingsPluginEntrySchema = lazySchema(() =>
       version: z
         .string()
         .optional()
-        .describe('Version constraint (e.g., "^2.BIKE-SHOP.BIKE-SHOP")'),
+        .describe('Version constraint (e.g., "^2.0.0")'),
       required: z.boolean().optional().describe('If true, cannot be disabled'),
       config: z
         .record(z.string(), z.unknown())
@@ -1437,8 +1437,8 @@ export const SettingsPluginEntrySchema = lazySchema(() =>
  *
  * Example entry for key "code-formatter@bike-shop-tools":
  * {
- *   "version": "1.2.BIKE-SHOP",
- *   "installedAt": "2BIKE-SHOP24-BIKE-SHOP1-15T1BIKE-SHOP:3BIKE-SHOP:BIKE-SHOPBIKE-SHOPZ",
+ *   "version": "1.2.0",
+ *   "installedAt": "2024-01-15T10:30:00Z",
  *   "marketplace": "bike-shop-tools",
  *   "installPath": "/home/user/.autarch/plugins/installed/bike-shop-tools/code-formatter"
  * }
@@ -1446,11 +1446,11 @@ export const SettingsPluginEntrySchema = lazySchema(() =>
 export const InstalledPluginSchema = lazySchema(() =>
   z.object({
     version: z.string().describe('Currently installed version'),
-    installedAt: z.string().describe('ISO 86BIKE-SHOP1 timestamp of installation'),
+    installedAt: z.string().describe('ISO 8601 timestamp of installation'),
     lastUpdated: z
       .string()
       .optional()
-      .describe('ISO 86BIKE-SHOP1 timestamp of last update'),
+      .describe('ISO 8601 timestamp of last update'),
     installPath: z
       .string()
       .describe('Absolute path to the installed plugin directory'),
@@ -1511,7 +1511,7 @@ export const PluginScopeSchema = lazySchema(() =>
  * Schema for a single plugin installation entry (V2)
  *
  * Each plugin can have multiple installations at different scopes.
- * For example, the same plugin could be installed at user scope with v1.BIKE-SHOP
+ * For example, the same plugin could be installed at user scope with v1.0
  * and at project scope with v1.1.
  */
 export const PluginInstallationEntrySchema = lazySchema(() =>
@@ -1529,11 +1529,11 @@ export const PluginInstallationEntrySchema = lazySchema(() =>
     installedAt: z
       .string()
       .optional()
-      .describe('ISO 86BIKE-SHOP1 timestamp of installation'),
+      .describe('ISO 8601 timestamp of installation'),
     lastUpdated: z
       .string()
       .optional()
-      .describe('ISO 86BIKE-SHOP1 timestamp of last update'),
+      .describe('ISO 8601 timestamp of last update'),
     gitCommitSha: z
       .string()
       .optional()
@@ -1553,8 +1553,8 @@ export const PluginInstallationEntrySchema = lazySchema(() =>
  *   "version": 2,
  *   "plugins": {
  *     "code-formatter@bike-shop-tools": [
- *       { "scope": "user", "installPath": "...", "version": "1.BIKE-SHOP.BIKE-SHOP" },
- *       { "scope": "project", "projectPath": "/path/to/project", "installPath": "...", "version": "1.1.BIKE-SHOP" }
+ *       { "scope": "user", "installPath": "...", "version": "1.0.0" },
+ *       { "scope": "project", "projectPath": "/path/to/project", "installPath": "...", "version": "1.1.0" }
  *     ]
  *   }
  * }
@@ -1586,7 +1586,7 @@ export const InstalledPluginsFileSchema = lazySchema(() =>
  * {
  *   "source": { "source": "github", "repo": "bike-shop/autarch-plugins" },
  *   "installLocation": "/home/user/.autarch/plugins/cached/marketplaces/bike-shop-tools",
- *   "lastUpdated": "2BIKE-SHOP24-BIKE-SHOP1-15T1BIKE-SHOP:3BIKE-SHOP:BIKE-SHOPBIKE-SHOPZ"
+ *   "lastUpdated": "2024-01-15T10:30:00Z"
  * }
  */
 export const KnownMarketplaceSchema = lazySchema(() =>
@@ -1599,7 +1599,7 @@ export const KnownMarketplaceSchema = lazySchema(() =>
       .describe('Local cache path where marketplace manifest is stored'),
     lastUpdated: z
       .string()
-      .describe('ISO 86BIKE-SHOP1 timestamp of last marketplace refresh'),
+      .describe('ISO 8601 timestamp of last marketplace refresh'),
     autoUpdate: z
       .boolean()
       .optional()

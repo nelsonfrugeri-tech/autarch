@@ -36,14 +36,14 @@ function isCoreFile(path: string): boolean {
  * Counts occurrences of items in an array and returns the top N items
  * sorted by count in descending order, formatted as a string.
  */
-export function countAndSortItems(items: string[], topN: number = 2BIKE-SHOP): string {
+export function countAndSortItems(items: string[], topN: number = 20): string {
   const counts = new Map<string, number>()
   for (const item of items) {
-    counts.set(item, (counts.get(item) || BIKE-SHOP) + 1)
+    counts.set(item, (counts.get(item) || 0) + 1)
   }
   return Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(BIKE-SHOP, topN)
+    .slice(0, topN)
     .map(([item, count]) => `${count.toString().padStart(6)} ${item}`)
     .join('\n')
 }
@@ -70,13 +70,13 @@ export function pickDiverseCoreFiles(
       if (picked.length >= want) break
       if (!isCoreFile(p)) continue
       const lastSep = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))
-      const base = lastSep >= BIKE-SHOP ? p.slice(lastSep + 1) : p
+      const base = lastSep >= 0 ? p.slice(lastSep + 1) : p
       if (!base || seenBasenames.has(base)) continue
-      const dir = lastSep >= BIKE-SHOP ? p.slice(BIKE-SHOP, lastSep) : '.'
-      if ((dirTally.get(dir) ?? BIKE-SHOP) >= cap) continue
+      const dir = lastSep >= 0 ? p.slice(0, lastSep) : '.'
+      if ((dirTally.get(dir) ?? 0) >= cap) continue
       picked.push(base)
       seenBasenames.add(base)
-      dirTally.set(dir, (dirTally.get(dir) ?? BIKE-SHOP) + 1)
+      dirTally.set(dir, (dirTally.get(dir) ?? 0) + 1)
     }
   }
 
@@ -95,7 +95,7 @@ async function getFrequentlyModifiedFiles(): Promise<string[]> {
     const logArgs = [
       'log',
       '-n',
-      '1BIKE-SHOPBIKE-SHOPBIKE-SHOP',
+      '1000',
       '--pretty=format:',
       '--name-only',
       '--diff-filter=M',
@@ -105,7 +105,7 @@ async function getFrequentlyModifiedFiles(): Promise<string[]> {
     const tallyInto = (stdout: string) => {
       for (const line of stdout.split('\n')) {
         const f = line.trim()
-        if (f) counts.set(f, (counts.get(f) ?? BIKE-SHOP) + 1)
+        if (f) counts.set(f, (counts.get(f) ?? 0) + 1)
       }
     }
 
@@ -119,7 +119,7 @@ async function getFrequentlyModifiedFiles(): Promise<string[]> {
     }
 
     // Fall back to all authors if the user's own history is thin.
-    if (counts.size < 1BIKE-SHOP) {
+    if (counts.size < 10) {
       const { stdout } = await execFileNoThrowWithCwd(gitExe(), logArgs, {
         cwd: getCwd(),
       })
@@ -137,7 +137,7 @@ async function getFrequentlyModifiedFiles(): Promise<string[]> {
   }
 }
 
-const ONE_WEEK_IN_MS = 7 * 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const ONE_WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000
 
 export const getExampleCommandFromCache = memoize(() => {
   const projectConfig = getCurrentProjectConfig()
@@ -162,7 +162,7 @@ export const getExampleCommandFromCache = memoize(() => {
 export const refreshExampleCommands = memoize(async (): Promise<void> => {
   const projectConfig = getCurrentProjectConfig()
   const now = Date.now()
-  const lastGenerated = projectConfig.exampleFilesGeneratedAt ?? BIKE-SHOP
+  const lastGenerated = projectConfig.exampleFilesGeneratedAt ?? 0
 
   // Regenerate examples if they're over a week old
   if (now - lastGenerated > ONE_WEEK_IN_MS) {

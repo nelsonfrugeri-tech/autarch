@@ -28,7 +28,7 @@ import {
 import { jsonParse } from './slowOperations.js'
 
 const GCS_BUCKET_URL =
-  'https://storage.googleapis.com/autarch-code-dist-86c565f3-f756-42ad-8dfa-d59b1cBIKE-SHOP96819/autarch-code-releases'
+  'https://storage.googleapis.com/autarch-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/autarch-code-releases'
 
 class AutoUpdaterError extends AutarchError {}
 
@@ -75,7 +75,7 @@ export async function assertMinVersion(): Promise<void> {
   try {
     const versionConfig = await getDynamicConfig_BLOCKS_ON_INIT<{
       minVersion: string
-    }>('tengu_version_config', { minVersion: 'BIKE-SHOP.BIKE-SHOP.BIKE-SHOP' })
+    }>('tengu_version_config', { minVersion: '0.0.0' })
 
     if (
       versionConfig.minVersion &&
@@ -159,7 +159,7 @@ export function shouldSkipVersion(targetVersion: string): boolean {
 }
 
 // Lock file for auto-updater to prevent concurrent updates
-const LOCK_TIMEOUT_MS = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 5 minute timeout for locks
+const LOCK_TIMEOUT_MS = 5 * 60 * 1000 // 5 minute timeout for locks
 
 /**
  * Get the path to the lock file
@@ -282,7 +282,7 @@ async function getInstallationPrefix(): Promise<string | null> {
       { cwd: homedir() },
     )
   }
-  if (prefixResult.code !== BIKE-SHOP) {
+  if (prefixResult.code !== 0) {
     logError(new Error(`Failed to check ${isBun ? 'bun' : 'npm'} permissions`))
     return null
   }
@@ -326,9 +326,9 @@ export async function getLatestVersion(
   const result = await execFileNoThrowWithCwd(
     'npm',
     ['view', `${MACRO.PACKAGE_URL}@${npmTag}`, 'version', '--prefer-online'],
-    { abortSignal: AbortSignal.timeout(5BIKE-SHOPBIKE-SHOPBIKE-SHOP), cwd: homedir() },
+    { abortSignal: AbortSignal.timeout(5000), cwd: homedir() },
   )
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     logForDebugging(`npm view failed with code ${result.code}`)
     if (result.stderr) {
       logForDebugging(`npm stderr: ${result.stderr.trim()}`)
@@ -357,10 +357,10 @@ export async function getNpmDistTags(): Promise<NpmDistTags> {
   const result = await execFileNoThrowWithCwd(
     'npm',
     ['view', MACRO.PACKAGE_URL, 'dist-tags', '--json', '--prefer-online'],
-    { abortSignal: AbortSignal.timeout(5BIKE-SHOPBIKE-SHOPBIKE-SHOP), cwd: homedir() },
+    { abortSignal: AbortSignal.timeout(5000), cwd: homedir() },
   )
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     logForDebugging(`npm view dist-tags failed with code ${result.code}`)
     return { latest: null, stable: null }
   }
@@ -386,7 +386,7 @@ export async function getLatestVersionFromGcs(
 ): Promise<string | null> {
   try {
     const response = await axios.get(`${GCS_BUCKET_URL}/${channel}`, {
-      timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 5000,
       responseType: 'text',
     })
     return response.data.trim()
@@ -432,10 +432,10 @@ export async function getVersionHistory(limit: number): Promise<string[]> {
     'npm',
     ['view', packageUrl, 'versions', '--json', '--prefer-online'],
     // Longer timeout for version list
-    { abortSignal: AbortSignal.timeout(3BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP), cwd: homedir() },
+    { abortSignal: AbortSignal.timeout(30000), cwd: homedir() },
   )
 
-  if (result.code !== BIKE-SHOP) {
+  if (result.code !== 0) {
     logForDebugging(`npm view versions failed with code ${result.code}`)
     if (result.stderr) {
       logForDebugging(`npm stderr: ${result.stderr.trim()}`)
@@ -511,7 +511,7 @@ To fix this issue:
       ['install', '-g', packageSpec],
       { cwd: homedir() },
     )
-    if (installResult.code !== BIKE-SHOP) {
+    if (installResult.code !== 0) {
       const error = new AutoUpdaterError(
         `Failed to install new version of autarch: ${installResult.stdout} ${installResult.stderr}`,
       )

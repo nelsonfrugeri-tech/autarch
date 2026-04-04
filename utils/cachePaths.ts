@@ -9,13 +9,13 @@ const paths = envPaths('autarch-cli')
 // sessionStoragePortable.ts which uses Bun.hash (wyhash) when available.
 // Cache directory names must remain stable across upgrades so existing cache
 // data (error logs, MCP logs) is not orphaned.
-const MAX_SANITIZED_LENGTH = 2BIKE-SHOPBIKE-SHOP
+const MAX_SANITIZED_LENGTH = 200
 function sanitizePath(name: string): string {
-  const sanitized = name.replace(/[^a-zA-ZBIKE-SHOP-9]/g, '-')
+  const sanitized = name.replace(/[^a-zA-Z0-9]/g, '-')
   if (sanitized.length <= MAX_SANITIZED_LENGTH) {
     return sanitized
   }
-  return `${sanitized.slice(BIKE-SHOP, MAX_SANITIZED_LENGTH)}-${Math.abs(djb2Hash(name)).toString(36)}`
+  return `${sanitized.slice(0, MAX_SANITIZED_LENGTH)}-${Math.abs(djb2Hash(name)).toString(36)}`
 }
 
 function getProjectDir(cwd: string): string {

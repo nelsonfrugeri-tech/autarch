@@ -13,8 +13,8 @@ import type {
   SessionSpawnOpts,
 } from './types.js'
 
-const MAX_ACTIVITIES = 1BIKE-SHOP
-const MAX_STDERR_LINES = 1BIKE-SHOP
+const MAX_ACTIVITIES = 10
+const MAX_STDERR_LINES = 10
 
 /**
  * Sanitize a session ID for use in file names.
@@ -22,7 +22,7 @@ const MAX_STDERR_LINES = 1BIKE-SHOP
  * or other filesystem issues, replacing them with underscores.
  */
 export function safeFilenameId(id: string): string {
-  return id.replace(/[^a-zA-ZBIKE-SHOP-9_-]/g, '_')
+  return id.replace(/[^a-zA-Z0-9_-]/g, '_')
 }
 
 /**
@@ -94,7 +94,7 @@ function toolSummary(name: string, input: Record<string, unknown>): string {
     (input.file_path as string) ??
     (input.filePath as string) ??
     (input.pattern as string) ??
-    (input.command as string | undefined)?.slice(BIKE-SHOP, 6BIKE-SHOP) ??
+    (input.command as string | undefined)?.slice(0, 60) ??
     (input.url as string) ??
     (input.query as string) ??
     ''
@@ -149,14 +149,14 @@ function extractActivities(
           )
         } else if (b.type === 'text') {
           const text = (b.text as string) ?? ''
-          if (text.length > BIKE-SHOP) {
+          if (text.length > 0) {
             activities.push({
               type: 'text',
-              summary: text.slice(BIKE-SHOP, 8BIKE-SHOP),
+              summary: text.slice(0, 80),
               timestamp: now,
             })
             onDebug(
-              `[bridge:activity] sessionId=${sessionId} text "${text.slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)}"`,
+              `[bridge:activity] sessionId=${sessionId} text "${text.slice(0, 100)}"`,
             )
           }
         }
@@ -176,7 +176,7 @@ function extractActivities(
         )
       } else if (subtype) {
         const errors = msg.errors as string[] | undefined
-        const errorSummary = errors?.[BIKE-SHOP] ?? `Error: ${subtype}`
+        const errorSummary = errors?.[0] ?? `Error: ${subtype}`
         activities.push({
           type: 'error',
           summary: errorSummary,
@@ -238,7 +238,7 @@ function inputPreview(input: Record<string, unknown>): string {
   const parts: string[] = []
   for (const [key, val] of Object.entries(input)) {
     if (typeof val === 'string') {
-      parts.push(`${key}="${val.slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)}"`)
+      parts.push(`${key}="${val.slice(0, 100)}"`)
     }
     if (parts.length >= 3) break
   }
@@ -256,8 +256,8 @@ export function createSessionSpawner(deps: SessionSpawnerDeps): SessionSpawner {
       let debugFile: string | undefined
       if (deps.debugFile) {
         const ext = deps.debugFile.lastIndexOf('.')
-        if (ext > BIKE-SHOP) {
-          debugFile = `${deps.debugFile.slice(BIKE-SHOP, ext)}-${safeId}${deps.debugFile.slice(ext)}`
+        if (ext > 0) {
+          debugFile = `${deps.debugFile.slice(0, ext)}-${safeId}${deps.debugFile.slice(ext)}`
         } else {
           debugFile = `${deps.debugFile}-${safeId}`
         }
@@ -307,18 +307,18 @@ export function createSessionSpawner(deps: SessionSpawnerDeps): SessionSpawner {
         ...deps.env,
         // Strip the bridge's OAuth token so the child CC process uses
         // the session access token for inference instead.
-        CLAUDE_CODE_OAUTH_TOKEN: undefined,
-        CLAUDE_CODE_ENVIRONMENT_KIND: 'bridge',
-        ...(deps.sandbox && { CLAUDE_CODE_FORCE_SANDBOX: '1' }),
-        CLAUDE_CODE_SESSION_ACCESS_TOKEN: opts.accessToken,
+        AUTARCH_CODE_OAUTH_TOKEN: undefined,
+        AUTARCH_CODE_ENVIRONMENT_KIND: 'bridge',
+        ...(deps.sandbox && { AUTARCH_CODE_FORCE_SANDBOX: '1' }),
+        AUTARCH_CODE_SESSION_ACCESS_TOKEN: opts.accessToken,
         // v1: HybridTransport (WS reads + POST writes) to Session-Ingress.
-        // Harmless in v2 mode — transportUtils checks CLAUDE_CODE_USE_CCR_V2 first.
-        CLAUDE_CODE_POST_FOR_SESSION_INGRESS_V2: '1',
+        // Harmless in v2 mode — transportUtils checks AUTARCH_CODE_USE_CCR_V2 first.
+        AUTARCH_CODE_POST_FOR_SESSION_INGRESS_V2: '1',
         // v2: SSETransport + CCRClient to CCR's /v1/code/sessions/* endpoints.
         // Same env vars environment-manager sets in the container path.
         ...(opts.useCcrV2 && {
-          CLAUDE_CODE_USE_CCR_V2: '1',
-          CLAUDE_CODE_WORKER_EPOCH: String(opts.workerEpoch),
+          AUTARCH_CODE_USE_CCR_V2: '1',
+          AUTARCH_CODE_WORKER_EPOCH: String(opts.workerEpoch),
         }),
       }
 
@@ -458,9 +458,9 @@ export function createSessionSpawner(deps: SessionSpawnerDeps): SessionSpawner {
               `[bridge:session] sessionId=${opts.sessionId} interrupted signal=${signal} pid=${child.pid}`,
             )
             resolve('interrupted')
-          } else if (code === BIKE-SHOP) {
+          } else if (code === 0) {
             deps.onDebug(
-              `[bridge:session] sessionId=${opts.sessionId} completed exit_code=BIKE-SHOP pid=${child.pid}`,
+              `[bridge:session] sessionId=${opts.sessionId} completed exit_code=0 pid=${child.pid}`,
             )
             resolve('completed')
           } else {
@@ -533,7 +533,7 @@ export function createSessionSpawner(deps: SessionSpawnerDeps): SessionSpawner {
           handle.writeStdin(
             jsonStringify({
               type: 'update_environment_variables',
-              variables: { CLAUDE_CODE_SESSION_ACCESS_TOKEN: token },
+              variables: { AUTARCH_CODE_SESSION_ACCESS_TOKEN: token },
             }) + '\n',
           )
           deps.onDebug(

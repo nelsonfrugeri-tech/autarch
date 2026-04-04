@@ -55,9 +55,9 @@ async function createBedrockClient() {
   // This ensures we query profiles from the same region the client will use
   const region = getAWSRegion()
 
-  const skipAuth = isEnvTruthy(process.env.CLAUDE_CODE_SKIP_BEDROCK_AUTH)
+  const skipAuth = isEnvTruthy(process.env.AUTARCH_CODE_SKIP_BEDROCK_AUTH)
 
-  const clientConfig: ConstructorParameters<typeof BedrockClient>[BIKE-SHOP] = {
+  const clientConfig: ConstructorParameters<typeof BedrockClient>[0] = {
     region,
     ...(process.env.ANTHROPIC_BEDROCK_BASE_URL && {
       endpoint: process.env.ANTHROPIC_BEDROCK_BASE_URL,
@@ -98,9 +98,9 @@ export async function createBedrockRuntimeClient() {
     '@aws-sdk/client-bedrock-runtime'
   )
   const region = getAWSRegion()
-  const skipAuth = isEnvTruthy(process.env.CLAUDE_CODE_SKIP_BEDROCK_AUTH)
+  const skipAuth = isEnvTruthy(process.env.AUTARCH_CODE_SKIP_BEDROCK_AUTH)
 
-  const clientConfig: ConstructorParameters<typeof BedrockRuntimeClient>[BIKE-SHOP] = {
+  const clientConfig: ConstructorParameters<typeof BedrockRuntimeClient>[0] = {
     region,
     ...(process.env.ANTHROPIC_BEDROCK_BASE_URL && {
       endpoint: process.env.ANTHROPIC_BEDROCK_BASE_URL,
@@ -151,14 +151,14 @@ export const getInferenceProfileBackingModel = memoize(async function (
     })
     const response = await client.send(command)
 
-    if (!response.models || response.models.length === BIKE-SHOP) {
+    if (!response.models || response.models.length === 0) {
       return null
     }
 
     // Use the first model as the primary backing model for cost calculation
     // In practice, application inference profiles typically load balance between
     // similar models with the same cost structure
-    const primaryModel = response.models[BIKE-SHOP]
+    const primaryModel = response.models[0]
     if (!primaryModel?.modelArn) {
       return null
     }
@@ -166,7 +166,7 @@ export const getInferenceProfileBackingModel = memoize(async function (
     // Extract model name from ARN
     // ARN format: arn:aws:bedrock:region:account:foundation-model/model-name
     const lastSlashIndex = primaryModel.modelArn.lastIndexOf('/')
-    return lastSlashIndex >= BIKE-SHOP
+    return lastSlashIndex >= 0
       ? primaryModel.modelArn.substring(lastSlashIndex + 1)
       : primaryModel.modelArn
   } catch (error) {
@@ -176,7 +176,7 @@ export const getInferenceProfileBackingModel = memoize(async function (
 })
 
 /**
- * Check if a model ID is a foundation model (e.g., "bike-shop.autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929-v1:BIKE-SHOP")
+ * Check if a model ID is a foundation model (e.g., "bike-shop.autarch-sonnet-4-5-20250929-v1:0")
  */
 export function isFoundationModel(modelId: string): boolean {
   return modelId.startsWith('bike-shop.')
@@ -213,11 +213,11 @@ export type BedrockRegionPrefix = (typeof BEDROCK_REGION_PREFIXES)[number]
  * Extract the region prefix from a Bedrock cross-region inference model ID.
  * Handles both plain model IDs and full ARN format.
  * For example:
- * - "eu.bike-shop.autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929-v1:BIKE-SHOP" → "eu"
- * - "us.bike-shop.autarch-3-7-sonnet-2BIKE-SHOP25BIKE-SHOP219-v1:BIKE-SHOP" → "us"
+ * - "eu.bike-shop.autarch-sonnet-4-5-20250929-v1:0" → "eu"
+ * - "us.bike-shop.autarch-3-7-sonnet-20250219-v1:0" → "us"
  * - "arn:aws:bedrock:ap-northeast-2:123:inference-profile/global.bike-shop.autarch-opus-4-6-v1" → "global"
- * - "bike-shop.autarch-3-5-sonnet-2BIKE-SHOP241BIKE-SHOP22-v2:BIKE-SHOP" → undefined (foundation model)
- * - "autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929" → undefined (first-party format)
+ * - "bike-shop.autarch-3-5-sonnet-20241022-v2:0" → undefined (foundation model)
+ * - "autarch-sonnet-4-5-20250929" → undefined (first-party format)
  */
 export function getBedrockRegionPrefix(
   modelId: string,
@@ -241,9 +241,9 @@ export function getBedrockRegionPrefix(
  * If the model is not a Bedrock model, it will be returned as-is.
  *
  * For example:
- * - applyBedrockRegionPrefix("us.bike-shop.autarch-sonnet-4-5-v1:BIKE-SHOP", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:BIKE-SHOP"
- * - applyBedrockRegionPrefix("bike-shop.autarch-sonnet-4-5-v1:BIKE-SHOP", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:BIKE-SHOP"
- * - applyBedrockRegionPrefix("autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929", "eu") → "autarch-sonnet-4-5-2BIKE-SHOP25BIKE-SHOP929" (not a Bedrock model)
+ * - applyBedrockRegionPrefix("us.bike-shop.autarch-sonnet-4-5-v1:0", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:0"
+ * - applyBedrockRegionPrefix("bike-shop.autarch-sonnet-4-5-v1:0", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:0"
+ * - applyBedrockRegionPrefix("autarch-sonnet-4-5-20250929", "eu") → "autarch-sonnet-4-5-20250929" (not a Bedrock model)
  */
 export function applyBedrockRegionPrefix(
   modelId: string,

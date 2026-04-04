@@ -65,7 +65,7 @@ export const getWslVersion = memoize((): string | undefined => {
     }
 
     // If no explicit WSL version but contains Microsoft, assume WSL1
-    // This handles the original WSL1 format: "4.4.BIKE-SHOP-19BIKE-SHOP41-Microsoft"
+    // This handles the original WSL1 format: "4.4.0-19041-Microsoft"
     if (procVersion.toLowerCase().includes('microsoft')) {
       return '1'
     }

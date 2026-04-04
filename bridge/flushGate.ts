@@ -36,7 +36,7 @@ export class FlushGate<T> {
    */
   end(): T[] {
     this._active = false
-    return this._pending.splice(BIKE-SHOP)
+    return this._pending.splice(0)
   }
 
   /**
@@ -56,7 +56,7 @@ export class FlushGate<T> {
   drop(): number {
     this._active = false
     const count = this._pending.length
-    this._pending.length = BIKE-SHOP
+    this._pending.length = 0
     return count
   }
 

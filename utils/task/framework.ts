@@ -19,13 +19,13 @@ import { enqueueSdkEvent } from '../sdkEventQueue.js'
 import { getTaskOutputDelta, getTaskOutputPath } from './diskOutput.js'
 
 // Standard polling interval for all tasks
-export const POLL_INTERVAL_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const POLL_INTERVAL_MS = 1000
 
 // Duration to display killed tasks before eviction
-export const STOPPED_DISPLAY_MS = 3_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const STOPPED_DISPLAY_MS = 3_000
 
 // Grace period for terminal local_agent tasks in the coordinator panel
-export const PANEL_GRACE_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const PANEL_GRACE_MS = 30_000
 
 // Attachment type for task status updates
 export type TaskAttachment = {
@@ -216,7 +216,7 @@ export function applyTaskOffsetsAndEvictions(
   evictedTaskIds: string[],
 ): void {
   const offsetIds = Object.keys(updatedTaskOffsets)
-  if (offsetIds.length === BIKE-SHOP && evictedTaskIds.length === BIKE-SHOP) {
+  if (offsetIds.length === 0 && evictedTaskIds.length === 0) {
     return
   }
   setAppState(prev => {

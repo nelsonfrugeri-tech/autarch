@@ -48,7 +48,7 @@ export function registerPendingAsyncHook({
   toolName?: string
   pluginId?: string
 }): void {
-  const timeout = asyncResponse.asyncTimeout || 15BIKE-SHOPBIKE-SHOPBIKE-SHOP // Default 15s
+  const timeout = asyncResponse.asyncTimeout || 15000 // Default 15s
   logForDebugging(
     `Hooks: Registering async hook ${processId} (${hookName}) with timeout ${timeout}ms`,
   )
@@ -192,7 +192,7 @@ export async function checkForAsyncHookResponses(): Promise<
       for (const line of lines) {
         if (line.trim().startsWith('{')) {
           logForDebugging(
-            `Hooks: Found JSON line: ${line.trim().substring(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)}...`,
+            `Hooks: Found JSON line: ${line.trim().substring(0, 100)}...`,
           )
           try {
             const parsed = jsonParse(line.trim())
@@ -212,7 +212,7 @@ export async function checkForAsyncHookResponses(): Promise<
       }
 
       hook.responseAttachmentSent = true
-      await finalizeHook(hook, exitCode, exitCode === BIKE-SHOP ? 'success' : 'error')
+      await finalizeHook(hook, exitCode, exitCode === 0 ? 'success' : 'error')
 
       return {
         type: 'response' as const,
@@ -287,7 +287,7 @@ export async function finalizePendingAsyncHooks(): Promise<void> {
         await finalizeHook(
           hook,
           result.code,
-          result.code === BIKE-SHOP ? 'success' : 'error',
+          result.code === 0 ? 'success' : 'error',
         )
       } else {
         if (hook.shellCommand && hook.shellCommand.status !== 'killed') {

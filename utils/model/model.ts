@@ -39,7 +39,7 @@ export function getSmallFastModel(): ModelName {
 
 export function isNonCustomOpusModel(model: ModelName): boolean {
   return (
-    model === getModelStrings().opus4BIKE-SHOP ||
+    model === getModelStrings().opus40 ||
     model === getModelStrings().opus41 ||
     model === getModelStrings().opus45 ||
     model === getModelStrings().opus46
@@ -145,15 +145,15 @@ export function getDefaultHaikuModel(): ModelName {
 export function getRuntimeMainLoopModel(params: {
   permissionMode: PermissionMode
   mainLoopModel: string
-  exceeds2BIKE-SHOPBIKE-SHOPkTokens?: boolean
+  exceeds200kTokens?: boolean
 }): ModelName {
-  const { permissionMode, mainLoopModel, exceeds2BIKE-SHOPBIKE-SHOPkTokens = false } = params
+  const { permissionMode, mainLoopModel, exceeds200kTokens = false } = params
 
   // opusplan uses Opus in plan mode without [1m] suffix.
   if (
     getUserSpecifiedModelSetting() === 'opusplan' &&
     permissionMode === 'plan' &&
-    !exceeds2BIKE-SHOPBIKE-SHOPkTokens
+    !exceeds200kTokens
   ) {
     return getDefaultOpusModel()
   }
@@ -210,8 +210,8 @@ export function getDefaultMainLoopModel(): ModelName {
 // @[MODEL LAUNCH]: Add a canonical name mapping for the new model below.
 /**
  * Pure string-match that strips date/provider suffixes from a first-party model
- * name. Input must already be a 1P-format ID (e.g. 'autarch-3-7-sonnet-2BIKE-SHOP25BIKE-SHOP219',
- * 'us.bike-shop.autarch-opus-4-6-v1:BIKE-SHOP'). Does not touch settings, so safe at
+ * name. Input must already be a 1P-format ID (e.g. 'autarch-3-7-sonnet-20250219',
+ * 'us.bike-shop.autarch-opus-4-6-v1:0'). Does not touch settings, so safe at
  * module top-level (see MODEL_COSTS in modelCost.ts).
  */
 export function firstPartyNameToCanonical(name: ModelName): ModelShortName {
@@ -271,9 +271,9 @@ export function firstPartyNameToCanonical(name: ModelName): ModelShortName {
 
 /**
  * Maps a full model string to a shorter canonical version that's unified across 1P and 3P providers.
- * For example, 'autarch-3-5-haiku-2BIKE-SHOP241BIKE-SHOP22' and 'us.bike-shop.autarch-3-5-haiku-2BIKE-SHOP241BIKE-SHOP22-v1:BIKE-SHOP'
+ * For example, 'autarch-3-5-haiku-20241022' and 'us.bike-shop.autarch-3-5-haiku-20241022-v1:0'
  * would both be mapped to 'autarch-3-5-haiku'.
- * @param fullModelName The full model name (e.g., 'autarch-3-5-haiku-2BIKE-SHOP241BIKE-SHOP22')
+ * @param fullModelName The full model name (e.g., 'autarch-3-5-haiku-20241022')
  * @returns The short name (e.g., 'autarch-3-5-haiku') if found, or the original name if no mapping exists
  */
 export function getCanonicalName(fullModelName: ModelName): ModelShortName {
@@ -356,7 +356,7 @@ export function getPublicModelDisplayName(model: ModelName): string | null {
       return 'Opus 4.5'
     case getModelStrings().opus41:
       return 'Opus 4.1'
-    case getModelStrings().opus4BIKE-SHOP:
+    case getModelStrings().opus40:
       return 'Opus 4'
     case getModelStrings().sonnet46 + '[1m]':
       return 'Sonnet 4.6 (1M context)'
@@ -366,9 +366,9 @@ export function getPublicModelDisplayName(model: ModelName): string | null {
       return 'Sonnet 4.5 (1M context)'
     case getModelStrings().sonnet45:
       return 'Sonnet 4.5'
-    case getModelStrings().sonnet4BIKE-SHOP:
+    case getModelStrings().sonnet40:
       return 'Sonnet 4'
-    case getModelStrings().sonnet4BIKE-SHOP + '[1m]':
+    case getModelStrings().sonnet40 + '[1m]':
       return 'Sonnet 4 (1M context)'
     case getModelStrings().sonnet37:
       return 'Sonnet 3.7'
@@ -388,7 +388,7 @@ function maskModelCodename(baseName: string): string {
   // e.g. capybara-v2-fast → cap*****-v2-fast
   const [codename = '', ...rest] = baseName.split('-')
   const masked =
-    codename.slice(BIKE-SHOP, 3) + '*'.repeat(Math.max(BIKE-SHOP, codename.length - 3))
+    codename.slice(0, 3) + '*'.repeat(Math.max(0, codename.length - 3))
   return [masked, ...rest].join('-')
 }
 
@@ -510,9 +510,9 @@ export function parseUserSpecifiedModel(
  * the `[1m]` suffix over when the target family supports it.
  *
  * A skill author writing `model: opus` means "use opus-class reasoning" — not
- * "downgrade to 2BIKE-SHOPBIKE-SHOPK". If the user is on opus[1m] at 23BIKE-SHOPK tokens and invokes a
+ * "downgrade to 200K". If the user is on opus[1m] at 230K tokens and invokes a
  * skill with `model: opus`, passing the bare alias through drops the effective
- * context window from 1M to 2BIKE-SHOPBIKE-SHOPK, which trips autocompact at 23% apparent usage
+ * context window from 1M to 200K, which trips autocompact at 23% apparent usage
  * and surfaces "Context limit reached" even though nothing overflowed.
  *
  * We only carry [1m] when the target actually supports it (sonnet/opus). A skill
@@ -536,9 +536,9 @@ export function resolveSkillModelOverride(
 }
 
 const LEGACY_OPUS_FIRSTPARTY = [
-  'autarch-opus-4-2BIKE-SHOP25BIKE-SHOP514',
-  'autarch-opus-4-1-2BIKE-SHOP25BIKE-SHOP8BIKE-SHOP5',
-  'autarch-opus-4-BIKE-SHOP',
+  'autarch-opus-4-20250514',
+  'autarch-opus-4-1-20250805',
+  'autarch-opus-4-0',
   'autarch-opus-4-1',
 ]
 
@@ -547,10 +547,10 @@ function isLegacyOpusFirstParty(model: string): boolean {
 }
 
 /**
- * Opt-out for the legacy Opus 4.BIKE-SHOP/4.1 → current Opus remap.
+ * Opt-out for the legacy Opus 4.0/4.1 → current Opus remap.
  */
 export function isLegacyModelRemapEnabled(): boolean {
-  return !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_LEGACY_MODEL_REMAP)
+  return !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_LEGACY_MODEL_REMAP)
 }
 
 export function modelDisplayString(model: ModelSetting): string {

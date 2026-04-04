@@ -47,7 +47,7 @@ export async function readPDF(filePath: string): Promise<
     const originalSize = stats.size
 
     // Check if file is empty
-    if (originalSize === BIKE-SHOP) {
+    if (originalSize === 0) {
       return {
         success: false,
         error: { reason: 'empty', message: `PDF file is empty: ${filePath}` },
@@ -56,7 +56,7 @@ export async function readPDF(filePath: string): Promise<
 
     // Check if PDF exceeds maximum size
     // The API has a 32MB total request limit. After base64 encoding (~33% larger),
-    // a PDF must be under ~2BIKE-SHOPMB raw to leave room for conversation context.
+    // a PDF must be under ~20MB raw to leave room for conversation context.
     if (originalSize > PDF_TARGET_RAW_SIZE) {
       return {
         success: false,
@@ -72,9 +72,9 @@ export async function readPDF(filePath: string): Promise<
     // Validate PDF magic bytes — reject files that aren't actually PDFs
     // (e.g., HTML files renamed to .pdf) before they enter conversation context.
     // Once an invalid PDF document block is in the message history, every subsequent
-    // API call fails with 4BIKE-SHOPBIKE-SHOP "The PDF specified was not valid" and the session
+    // API call fails with 400 "The PDF specified was not valid" and the session
     // becomes unrecoverable without /clear.
-    const header = fileBuffer.subarray(BIKE-SHOP, 5).toString('ascii')
+    const header = fileBuffer.subarray(0, 5).toString('ascii')
     if (!header.startsWith('%PDF-')) {
       return {
         success: false,
@@ -88,7 +88,7 @@ export async function readPDF(filePath: string): Promise<
     const base64 = fileBuffer.toString('base64')
 
     // Note: We cannot check page count here without parsing the PDF
-    // The API will enforce the 1BIKE-SHOPBIKE-SHOP-page limit and return an error if exceeded
+    // The API will enforce the 100-page limit and return an error if exceeded
 
     return {
       success: true,
@@ -120,17 +120,17 @@ export async function getPDFPageCount(
   filePath: string,
 ): Promise<number | null> {
   const { code, stdout } = await execFileNoThrow('pdfinfo', [filePath], {
-    timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 10_000,
     useCwd: false,
   })
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     return null
   }
   const match = /^Pages:\s+(\d+)/m.exec(stdout)
   if (!match) {
     return null
   }
-  const count = parseInt(match[1]!, 1BIKE-SHOP)
+  const count = parseInt(match[1]!, 10)
   return isNaN(count) ? null : count
 }
 
@@ -160,17 +160,17 @@ export function resetPdftoppmCache(): void {
 export async function isPdftoppmAvailable(): Promise<boolean> {
   if (pdftoppmAvailable !== undefined) return pdftoppmAvailable
   const { code, stderr } = await execFileNoThrow('pdftoppm', ['-v'], {
-    timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 5000,
     useCwd: false,
   })
-  // pdftoppm prints version info to stderr and exits BIKE-SHOP (or sometimes 99 on older versions)
-  pdftoppmAvailable = code === BIKE-SHOP || stderr.length > BIKE-SHOP
+  // pdftoppm prints version info to stderr and exits 0 (or sometimes 99 on older versions)
+  pdftoppmAvailable = code === 0 || stderr.length > 0
   return pdftoppmAvailable
 }
 
 /**
  * Extract PDF pages as JPEG images using pdftoppm.
- * Produces page-BIKE-SHOP1.jpg, page-BIKE-SHOP2.jpg, etc. in an output directory.
+ * Produces page-01.jpg, page-02.jpg, etc. in an output directory.
  * This enables reading large PDFs and works with all API providers.
  *
  * @param filePath Path to the PDF file
@@ -185,7 +185,7 @@ export async function extractPDFPages(
     const stats = await fs.stat(filePath)
     const originalSize = stats.size
 
-    if (originalSize === BIKE-SHOP) {
+    if (originalSize === 0) {
       return {
         success: false,
         error: { reason: 'empty', message: `PDF file is empty: ${filePath}` },
@@ -218,9 +218,9 @@ export async function extractPDFPages(
     const outputDir = join(getToolResultsDir(), `pdf-${uuid}`)
     await mkdir(outputDir, { recursive: true })
 
-    // pdftoppm produces files like <prefix>-BIKE-SHOP1.jpg, <prefix>-BIKE-SHOP2.jpg, etc.
+    // pdftoppm produces files like <prefix>-01.jpg, <prefix>-02.jpg, etc.
     const prefix = join(outputDir, 'page')
-    const args = ['-jpeg', '-r', '1BIKE-SHOPBIKE-SHOP']
+    const args = ['-jpeg', '-r', '100']
     if (options?.firstPage) {
       args.push('-f', String(options.firstPage))
     }
@@ -229,11 +229,11 @@ export async function extractPDFPages(
     }
     args.push(filePath, prefix)
     const { code, stderr } = await execFileNoThrow('pdftoppm', args, {
-      timeout: 12BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 120_000,
       useCwd: false,
     })
 
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       if (/password/i.test(stderr)) {
         return {
           success: false,
@@ -264,7 +264,7 @@ export async function extractPDFPages(
     const imageFiles = entries.filter(f => f.endsWith('.jpg')).sort()
     const pageCount = imageFiles.length
 
-    if (pageCount === BIKE-SHOP) {
+    if (pageCount === 0) {
       return {
         success: false,
         error: {

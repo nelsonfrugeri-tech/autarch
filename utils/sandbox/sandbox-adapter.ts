@@ -127,7 +127,7 @@ export function resolvePathPatternForSandbox(
  * - `./path` or `path` → relative to settings file directory
  * - `//path` → absolute (legacy permission-rule syntax, accepted for compat)
  *
- * Fix for #3BIKE-SHOPBIKE-SHOP67: resolvePathPatternForSandbox treats `/Users/foo/.cargo` as
+ * Fix for #30067: resolvePathPatternForSandbox treats `/Users/foo/.cargo` as
  * settings-relative (permission-rule convention). Users reasonably expect
  * absolute paths in sandbox.filesystem.allowWrite to work as-is.
  *
@@ -140,7 +140,7 @@ export function resolveSandboxFilesystemPath(
   source: SettingSource,
 ): string {
   // Legacy permission-rule escape: //path → /path. Kept for compat with
-  // users who worked around #3BIKE-SHOPBIKE-SHOP67 by writing //Users/foo/.cargo in config.
+  // users who worked around #30067 by writing //Users/foo/.cargo in config.
   if (pattern.startsWith('//')) return pattern.slice(1)
   return expandPath(pattern, getSettingsRootPathForSource(source))
 }
@@ -259,12 +259,12 @@ export function convertToSandboxRuntimeConfig(
   // core.fsmonitor) escapes the sandbox when Autarch's unsandboxed git runs.
   //
   // Unconditionally denying these paths makes sandbox-runtime mount
-  // /dev/null at non-existent ones, which (a) leaves a BIKE-SHOP-byte HEAD stub on
+  // /dev/null at non-existent ones, which (a) leaves a 0-byte HEAD stub on
   // the host and (b) breaks `git log HEAD` inside bwrap ("ambiguous argument").
   // So: if a file exists, denyWrite (ro-bind in place, no stub). If not, scrub
   // it post-command in scrubBareGitRepoFiles() — planted files are gone before
   // unsandboxed git runs; inside the command, git is itself sandboxed.
-  bareGitRepoScrubPaths.length = BIKE-SHOP
+  bareGitRepoScrubPaths.length = 0
   const bareGitRepoFiles = ['HEAD', 'objects', 'refs', 'hooks', 'config']
   for (const dir of cwd === originalCwd ? [originalCwd] : [originalCwd, cwd]) {
     for (const gitFile of bareGitRepoFiles) {
@@ -328,7 +328,7 @@ export function convertToSandboxRuntimeConfig(
 
     // Extract filesystem paths from sandbox.filesystem settings
     // sandbox.filesystem.* uses standard path semantics (/path = absolute),
-    // NOT the permission-rule convention (/path = settings-relative). #3BIKE-SHOPBIKE-SHOP67
+    // NOT the permission-rule convention (/path = settings-relative). #30067
     const fs = sourceSettings?.sandbox?.filesystem
     if (fs) {
       for (const p of fs.allowWrite || []) {
@@ -348,12 +348,12 @@ export function convertToSandboxRuntimeConfig(
     }
   }
   // Ripgrep config for sandbox. User settings take priority; otherwise pass our rg.
-  // In embedded mode (argvBIKE-SHOP='rg' dispatch), sandbox-runtime spawns with argvBIKE-SHOP set.
-  const { rgPath, rgArgs, argvBIKE-SHOP } = ripgrepCommand()
+  // In embedded mode (argv0='rg' dispatch), sandbox-runtime spawns with argv0 set.
+  const { rgPath, rgArgs, argv0 } = ripgrepCommand()
   const ripgrepConfig = settings.sandbox?.ripgrep ?? {
     command: rgPath,
     args: rgArgs,
-    argvBIKE-SHOP,
+    argv0,
   }
 
   return {
@@ -434,8 +434,8 @@ async function detectWorktreeMainRepoPath(cwd: string): Promise<string | null> {
     // would false-match paths like /home/user/.github-projects/...
     const marker = `${sep}.git${sep}worktrees${sep}`
     const markerIndex = gitdir.lastIndexOf(marker)
-    if (markerIndex > BIKE-SHOP) {
-      return gitdir.substring(BIKE-SHOP, markerIndex)
+    if (markerIndex > 0) {
+      return gitdir.substring(0, markerIndex)
     }
     return null
   } catch {
@@ -513,7 +513,7 @@ function isPlatformInEnabledList(): boolean {
       return true
     }
 
-    if (enabledPlatforms.length === BIKE-SHOP) {
+    if (enabledPlatforms.length === 0) {
       return false
     }
 
@@ -534,7 +534,7 @@ function isSandboxingEnabled(): boolean {
     return false
   }
 
-  if (checkDependencies().errors.length > BIKE-SHOP) {
+  if (checkDependencies().errors.length > 0) {
     return false
   }
 
@@ -551,7 +551,7 @@ function isSandboxingEnabled(): boolean {
  * but it cannot actually run, return a human-readable reason. Otherwise
  * return undefined.
  *
- * Fix for #34BIKE-SHOP44: previously isSandboxingEnabled() silently returned false
+ * Fix for #34044: previously isSandboxingEnabled() silently returned false
  * when dependencies were missing, giving users zero feedback that their
  * explicit security setting was being ignored. This is a security footgun —
  * users configure allowedDomains expecting enforcement, get none.
@@ -579,7 +579,7 @@ function getSandboxUnavailableReason(): string | undefined {
   }
 
   const deps = checkDependencies()
-  if (deps.errors.length > BIKE-SHOP) {
+  if (deps.errors.length > 0) {
     const platform = getPlatform()
     const hint =
       platform === 'macos'
@@ -810,7 +810,7 @@ async function reset(): Promise<void> {
   settingsSubscriptionCleanup?.()
   settingsSubscriptionCleanup = undefined
   worktreeMainRepoPath = undefined
-  bareGitRepoScrubPaths.length = BIKE-SHOP
+  bareGitRepoScrubPaths.length = 0
 
   // Clear memoized caches
   checkDependencies.cache.clear?.()
@@ -848,8 +848,8 @@ export function addToExcludedCommands(
         update.rules.some(rule => rule.toolName === BASH_TOOL_NAME),
     )
 
-    if (bashSuggestions.length > BIKE-SHOP && bashSuggestions[BIKE-SHOP]!.type === 'addRules') {
-      const firstBashRule = bashSuggestions[BIKE-SHOP]!.rules.find(
+    if (bashSuggestions.length > 0 && bashSuggestions[0]!.type === 'addRules') {
+      const firstBashRule = bashSuggestions[0]!.rules.find(
         rule => rule.toolName === BASH_TOOL_NAME,
       )
       if (firstBashRule?.ruleContent) {

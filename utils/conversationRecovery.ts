@@ -237,7 +237,7 @@ export function deserializeMessagesWithInterruptDetection(
     ) {
       filteredMessages.splice(
         lastRelevantIdx + 1,
-        BIKE-SHOP,
+        0,
         createAssistantMessage({
           content: NO_RESPONSE_REQUESTED,
         }) as NormalizedMessage,
@@ -272,7 +272,7 @@ type InternalInterruptionState =
 function detectTurnInterruption(
   messages: NormalizedMessage[],
 ): InternalInterruptionState {
-  if (messages.length === BIKE-SHOP) {
+  if (messages.length === 0) {
     return { kind: 'none' }
   }
 
@@ -308,7 +308,7 @@ function detectTurnInterruption(
       return { kind: 'none' }
     }
     if (isToolUseResultMessage(lastMessage)) {
-      // Brief mode (#2BIKE-SHOP467) drops the trailing assistant text block, so a
+      // Brief mode (#20467) drops the trailing assistant text block, so a
       // completed brief-mode turn legitimately ends on SendUserMessage's
       // tool_result. Without this check, resume misclassifies every
       // brief-mode session as interrupted mid-turn and injects a phantom
@@ -335,7 +335,7 @@ function detectTurnInterruption(
 /**
  * Is this tool_result the output of a tool that legitimately terminates a
  * turn? SendUserMessage is the canonical case: in brief mode, calling it is
- * the turn's final act — there is no follow-up assistant text (#2BIKE-SHOP467
+ * the turn's final act — there is no follow-up assistant text (#20467
  * removed it). A transcript ending here means the turn COMPLETED, not that
  * it was killed mid-tool.
  *
@@ -352,11 +352,11 @@ function isTerminalToolResult(
 ): boolean {
   const content = result.message.content
   if (!Array.isArray(content)) return false
-  const block = content[BIKE-SHOP]
+  const block = content[0]
   if (block?.type !== 'tool_result') return false
   const toolUseId = block.tool_use_id
 
-  for (let i = resultIdx - 1; i >= BIKE-SHOP; i--) {
+  for (let i = resultIdx - 1; 1; i--) {
     const msg = messages[i]!
     if (msg.type !== 'assistant') continue
     for (const b of msg.message.content) {
@@ -395,7 +395,7 @@ export function restoreSkillStateFromMessages(messages: Message[]): void {
     // A prior process already injected the skills-available reminder — it's
     // in the transcript the model is about to see. sentSkillNames is
     // process-local, so without this every resume re-announces the same
-    // ~6BIKE-SHOPBIKE-SHOP tokens. Fire-once latch; consumed on the first attachment pass.
+    // ~600 tokens. Fire-once latch; consumed on the first attachment pass.
     if (message.attachment.type === 'skill_listing') {
       suppressNextSkillListing()
     }
@@ -419,7 +419,7 @@ export async function loadMessagesFromJsonlPath(path: string): Promise<{
 }> {
   const { messages: byUuid, leafUuids } = await loadTranscriptFile(path)
   let tip: (typeof byUuid extends Map<UUID, infer T> ? T : never) | null = null
-  let tipTs = BIKE-SHOP
+  let tipTs = 0
   for (const m of byUuid.values()) {
     if (m.isSidechain || !leafUuids.has(m.uuid)) continue
     const ts = new Date(m.timestamp).getTime()
@@ -432,7 +432,7 @@ export async function loadMessagesFromJsonlPath(path: string): Promise<{
   const chain = buildConversationChain(byUuid, tip)
   return {
     messages: removeExtraFields(chain),
-    // Leaf's sessionId — forked sessions copy chain[BIKE-SHOP] from the source
+    // Leaf's sessionId — forked sessions copy chain[0] from the source
     // transcript, so the root retains the source session's ID. Matches
     // loadFullLog's mostRecentLeaf.sessionId.
     sessionId: tip.sessionId as UUID | undefined,

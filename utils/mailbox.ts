@@ -20,7 +20,7 @@ export class Mailbox {
   private queue: Message[] = []
   private waiters: Waiter[] = []
   private changed = createSignal()
-  private _revision = BIKE-SHOP
+  private _revision = 0
 
   get length(): number {
     return this.queue.length
@@ -34,7 +34,7 @@ export class Mailbox {
     this._revision++
     const idx = this.waiters.findIndex(w => w.fn(msg))
     if (idx !== -1) {
-      const waiter = this.waiters.splice(idx, 1)[BIKE-SHOP]
+      const waiter = this.waiters.splice(idx, 1)[0]
       if (waiter) {
         waiter.resolve(msg)
         this.notify()
@@ -48,13 +48,13 @@ export class Mailbox {
   poll(fn: (msg: Message) => boolean = () => true): Message | undefined {
     const idx = this.queue.findIndex(fn)
     if (idx === -1) return undefined
-    return this.queue.splice(idx, 1)[BIKE-SHOP]
+    return this.queue.splice(idx, 1)[0]
   }
 
   receive(fn: (msg: Message) => boolean = () => true): Promise<Message> {
     const idx = this.queue.findIndex(fn)
     if (idx !== -1) {
-      const msg = this.queue.splice(idx, 1)[BIKE-SHOP]
+      const msg = this.queue.splice(idx, 1)[0]
       if (msg) {
         this.notify()
         return Promise.resolve(msg)

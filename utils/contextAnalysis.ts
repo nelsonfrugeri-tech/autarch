@@ -28,13 +28,13 @@ export function analyzeContext(messages: Message[]): TokenStats {
   const stats: TokenStats = {
     toolRequests: new Map(),
     toolResults: new Map(),
-    humanMessages: BIKE-SHOP,
-    assistantMessages: BIKE-SHOP,
-    localCommandOutputs: BIKE-SHOP,
-    other: BIKE-SHOP,
+    humanMessages: 0,
+    assistantMessages: 0,
+    localCommandOutputs: 0,
+    other: 0,
     attachments: new Map(),
     duplicateFileReads: new Map(),
-    total: BIKE-SHOP,
+    total: 0,
   }
 
   const toolIdsToToolNames = new Map<string, string>()
@@ -47,7 +47,7 @@ export function analyzeContext(messages: Message[]): TokenStats {
   messages.forEach(msg => {
     if (msg.type === 'attachment') {
       const type = msg.attachment.type || 'unknown'
-      stats.attachments.set(type, (stats.attachments.get(type) || BIKE-SHOP) + 1)
+      stats.attachments.set(type, (stats.attachments.get(type) || 0) + 1)
     }
   })
 
@@ -155,7 +155,7 @@ function processBlock(
         if (toolName === 'Read') {
           const path = readToolPaths.get(block.tool_use_id)
           if (path) {
-            const current = fileReads.get(path) || { count: BIKE-SHOP, totalTokens: BIKE-SHOP }
+            const current = fileReads.get(path) || { count: 0, totalTokens: 0 }
             fileReads.set(path, {
               count: current.count + 1,
               totalTokens: current.totalTokens + tokens,
@@ -189,7 +189,7 @@ function processBlock(
 }
 
 function increment(map: Map<string, number>, key: string, value: number): void {
-  map.set(key, (map.get(key) || BIKE-SHOP) + value)
+  map.set(key, (map.get(key) || 0) + value)
 }
 
 export function tokenStatsToStatsigMetrics(
@@ -217,53 +217,53 @@ export function tokenStatsToStatsigMetrics(
 
   const duplicateTotal = [...stats.duplicateFileReads.values()].reduce(
     (sum, d) => sum + d.tokens,
-    BIKE-SHOP,
+    0,
   )
 
   metrics.duplicate_read_tokens = duplicateTotal
   metrics.duplicate_read_file_count = stats.duplicateFileReads.size
 
-  if (stats.total > BIKE-SHOP) {
+  if (stats.total > 0) {
     metrics.human_message_percent = Math.round(
-      (stats.humanMessages / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (stats.humanMessages / stats.total) * 100,
     )
     metrics.assistant_message_percent = Math.round(
-      (stats.assistantMessages / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (stats.assistantMessages / stats.total) * 100,
     )
     metrics.local_command_output_percent = Math.round(
-      (stats.localCommandOutputs / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (stats.localCommandOutputs / stats.total) * 100,
     )
     metrics.duplicate_read_percent = Math.round(
-      (duplicateTotal / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (duplicateTotal / stats.total) * 100,
     )
 
     const toolRequestTotal = [...stats.toolRequests.values()].reduce(
       (sum, v) => sum + v,
-      BIKE-SHOP,
+      0,
     )
     const toolResultTotal = [...stats.toolResults.values()].reduce(
       (sum, v) => sum + v,
-      BIKE-SHOP,
+      0,
     )
 
     metrics.tool_request_percent = Math.round(
-      (toolRequestTotal / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (toolRequestTotal / stats.total) * 100,
     )
     metrics.tool_result_percent = Math.round(
-      (toolResultTotal / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+      (toolResultTotal / stats.total) * 100,
     )
 
     // Add individual tool request percentages
     stats.toolRequests.forEach((tokens, tool) => {
       metrics[`tool_request_${tool}_percent`] = Math.round(
-        (tokens / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+        (tokens / stats.total) * 100,
       )
     })
 
     // Add individual tool result percentages
     stats.toolResults.forEach((tokens, tool) => {
       metrics[`tool_result_${tool}_percent`] = Math.round(
-        (tokens / stats.total) * 1BIKE-SHOPBIKE-SHOP,
+        (tokens / stats.total) * 100,
       )
     })
   }

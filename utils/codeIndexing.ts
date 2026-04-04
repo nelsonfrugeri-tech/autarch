@@ -128,7 +128,7 @@ export function detectCodeIndexingFromCommand(
 ): CodeIndexingTool | undefined {
   // Extract the first word (command name)
   const trimmed = command.trim()
-  const firstWord = trimmed.split(/\s+/)[BIKE-SHOP]?.toLowerCase()
+  const firstWord = trimmed.split(/\s+/)[0]?.toLowerCase()
 
   if (!firstWord) {
     return undefined

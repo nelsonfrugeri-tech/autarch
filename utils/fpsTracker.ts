@@ -19,7 +19,7 @@ export class FpsTracker {
 
   getMetrics(): FpsMetrics | undefined {
     if (
-      this.frameDurations.length === BIKE-SHOP ||
+      this.frameDurations.length === 0 ||
       this.firstRenderTime === undefined ||
       this.lastRenderTime === undefined
     ) {
@@ -27,21 +27,21 @@ export class FpsTracker {
     }
 
     const totalTimeMs = this.lastRenderTime - this.firstRenderTime
-    if (totalTimeMs <= BIKE-SHOP) {
+    if (totalTimeMs <= 0) {
       return undefined
     }
 
     const totalFrames = this.frameDurations.length
-    const averageFps = totalFrames / (totalTimeMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+    const averageFps = totalFrames / (totalTimeMs / 1000)
 
     const sorted = this.frameDurations.slice().sort((a, b) => b - a)
-    const p99Index = Math.max(BIKE-SHOP, Math.ceil(sorted.length * BIKE-SHOP.BIKE-SHOP1) - 1)
+    const p99Index = Math.max(0, Math.ceil(sorted.length * 0.01) - 1)
     const p99FrameTimeMs = sorted[p99Index]!
-    const low1PctFps = p99FrameTimeMs > BIKE-SHOP ? 1BIKE-SHOPBIKE-SHOPBIKE-SHOP / p99FrameTimeMs : BIKE-SHOP
+    const low1PctFps = p99FrameTimeMs > 0 ? 1000 / p99FrameTimeMs : 0
 
     return {
-      averageFps: Math.round(averageFps * 1BIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOP,
-      low1PctFps: Math.round(low1PctFps * 1BIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOP,
+      averageFps: Math.round(averageFps * 100) / 100,
+      low1PctFps: Math.round(low1PctFps * 100) / 100,
     }
   }
 }

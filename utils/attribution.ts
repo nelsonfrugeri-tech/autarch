@@ -55,7 +55,7 @@ export function getAttributionTexts(): AttributionTexts {
   }
 
   if (getClientType() === 'remote') {
-    const remoteSessionId = process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+    const remoteSessionId = process.env.AUTARCH_CODE_REMOTE_SESSION_ID
     if (remoteSessionId) {
       const ingressUrl = process.env.SESSION_INGRESS_URL
       // Skip for local dev - URLs won't persist
@@ -119,7 +119,7 @@ function isTerminalOutput(content: string): boolean {
 export function countUserPromptsInMessages(
   messages: ReadonlyArray<{ type: string; message?: { content?: unknown } }>,
 ): number {
-  let count = BIKE-SHOP
+  let count = 0
 
   for (const message of messages) {
     if (message.type !== 'user') {
@@ -137,7 +137,7 @@ export function countUserPromptsInMessages(
       if (isTerminalOutput(content)) {
         continue
       }
-      hasUserText = content.trim().length > BIKE-SHOP
+      hasUserText = content.trim().length > 0
     } else if (Array.isArray(content)) {
       hasUserText = content.some(block => {
         if (!block || typeof block !== 'object' || !('type' in block)) {
@@ -198,7 +198,7 @@ async function getPRAttributionData(
     ? Array.from(fileStates.keys())
     : Object.keys(fileStates)
 
-  if (trackedFiles.length === BIKE-SHOP) {
+  if (trackedFiles.length === 0) {
     return null
   }
 
@@ -225,7 +225,7 @@ const MEMORY_ACCESS_TOOL_NAMES = new Set([
 function countMemoryFileAccessFromEntries(
   entries: ReadonlyArray<Entry>,
 ): number {
-  let count = BIKE-SHOP
+  let count = 0
   for (const entry of entries) {
     if (entry.type !== 'assistant') continue
     const content = entry.message?.content
@@ -271,13 +271,13 @@ async function getTranscriptStats(): Promise<{
         e.subtype === 'compact_boundary',
     )
     const postBoundary =
-      lastBoundaryIdx >= BIKE-SHOP ? entries.slice(lastBoundaryIdx + 1) : entries
+      lastBoundaryIdx >= 0 ? entries.slice(lastBoundaryIdx + 1) : entries
     return {
       promptCount: countUserPromptsFromEntries(postBoundary),
       memoryAccessCount: countMemoryFileAccessFromEntries(postBoundary),
     }
   } catch {
-    return { promptCount: BIKE-SHOP, memoryAccessCount: BIKE-SHOP }
+    return { promptCount: 0, memoryAccessCount: 0 }
   }
 }
 
@@ -302,7 +302,7 @@ export async function getEnhancedPRAttribution(
   }
 
   if (getClientType() === 'remote') {
-    const remoteSessionId = process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+    const remoteSessionId = process.env.AUTARCH_CODE_REMOTE_SESSION_ID
     if (remoteSessionId) {
       const ingressUrl = process.env.SESSION_INGRESS_URL
       // Skip for local dev - URLs won't persist
@@ -348,7 +348,7 @@ export async function getEnhancedPRAttribution(
       isInternalModelRepo(),
     ])
 
-  const autarchPercent = attributionData?.summary.autarchPercent ?? BIKE-SHOP
+  const autarchPercent = attributionData?.summary.autarchPercent ?? 0
 
   logForDebugging(
     `PR Attribution: autarchPercent: ${autarchPercent}, promptCount: ${promptCount}, memoryAccessCount: ${memoryAccessCount}`,
@@ -361,14 +361,14 @@ export async function getEnhancedPRAttribution(
     : sanitizeModelName(rawModelName)
 
   // If no attribution data, return default
-  if (autarchPercent === BIKE-SHOP && promptCount === BIKE-SHOP && memoryAccessCount === BIKE-SHOP) {
+  if (autarchPercent === 0 && promptCount === 0 && memoryAccessCount === 0) {
     logForDebugging('PR Attribution: returning default (no data)')
     return defaultAttribution
   }
 
   // Build the enhanced attribution: "🤖 Generated with Autarch Code (93% 3-shotted by autarch-opus-4-5, 2 memories recalled)"
   const memSuffix =
-    memoryAccessCount > BIKE-SHOP
+    memoryAccessCount > 0
       ? `, ${memoryAccessCount} ${memoryAccessCount === 1 ? 'memory' : 'memories'} recalled`
       : ''
   const summary = `🤖 Generated with [Autarch Code](${PRODUCT_URL}) (${autarchPercent}% ${promptCount}-shotted by ${shortModelName}${memSuffix})`

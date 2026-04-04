@@ -24,12 +24,12 @@ import { createSignal } from '../signal.js'
 /**
  * Time in milliseconds to wait for file writes to stabilize before processing.
  */
-const FILE_STABILITY_THRESHOLD_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const FILE_STABILITY_THRESHOLD_MS = 1000
 
 /**
  * Polling interval in milliseconds for checking file stability.
  */
-const FILE_STABILITY_POLL_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOP
+const FILE_STABILITY_POLL_INTERVAL_MS = 500
 
 /**
  * Time in milliseconds to debounce rapid skill change events into a single
@@ -39,14 +39,14 @@ const FILE_STABILITY_POLL_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOP
  * clearCommandsCache() + listener notification cycle, which can deadlock the
  * event loop when dozens of events fire in rapid succession.
  */
-const RELOAD_DEBOUNCE_MS = 3BIKE-SHOPBIKE-SHOP
+const RELOAD_DEBOUNCE_MS = 300
 
 /**
  * Polling interval for chokidar when usePolling is enabled.
  * Skill files change rarely (manual edits, git operations), so a 2s interval
- * trades negligible latency for far fewer stat() calls than the default 1BIKE-SHOPBIKE-SHOPms.
+ * trades negligible latency for far fewer stat() calls than the default 100ms.
  */
-const POLLING_INTERVAL_MS = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const POLLING_INTERVAL_MS = 2000
 
 /**
  * Bun's native fs.watch() has a PathWatcherManager deadlock (oven-sh/bun#27469,
@@ -101,7 +101,7 @@ export async function initialize(): Promise<void> {
   }
 
   const paths = await getWatchablePaths()
-  if (paths.length === BIKE-SHOP) return
+  if (paths.length === 0) return
 
   logForDebugging(
     `Watching for changes in skill/command directories: ${paths.join(', ')}...`,
@@ -249,7 +249,7 @@ function handleChange(path: string): void {
  * change at once (e.g. auto-update installs a new binary and a new session
  * touches skill directories), each file fires its own chokidar event. Without
  * debouncing, each event triggers clearSkillCaches() + clearCommandsCache() +
- * listener notification — 3BIKE-SHOP events means 3BIKE-SHOP full reload cycles, which can
+ * listener notification — 30 events means 30 full reload cycles, which can
  * deadlock the Bun event loop via rapid FSWatcher watch/unwatch churn.
  */
 function scheduleReload(changedPath: string): void {
@@ -264,7 +264,7 @@ function scheduleReload(changedPath: string): void {
     // operation) just spams the hook matcher with identical queries. Pass the
     // first path as a representative; hooks can inspect all paths via the
     // skills directory if they need the full set.
-    const results = await executeConfigChangeHooks('skills', paths[BIKE-SHOP]!)
+    const results = await executeConfigChangeHooks('skills', paths[0]!)
     if (hasBlockingResult(results)) {
       logForDebugging(
         `ConfigChange hook blocked skill reload (${paths.length} paths)`,

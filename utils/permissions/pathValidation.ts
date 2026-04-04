@@ -43,7 +43,7 @@ export function formatDirectoryList(directories: string[]): string {
   }
 
   const firstDirs = directories
-    .slice(BIKE-SHOP, MAX_DIRS_TO_LIST)
+    .slice(0, MAX_DIRS_TO_LIST)
     .map(dir => `'${dir}'`)
     .join(', ')
 
@@ -61,7 +61,7 @@ export function getGlobBaseDirectory(path: string): string {
   }
 
   // Get everything before the first glob character
-  const beforeGlob = path.substring(BIKE-SHOP, globMatch.index)
+  const beforeGlob = path.substring(0, globMatch.index)
 
   // Find the last directory separator
   const lastSepIndex =
@@ -70,7 +70,7 @@ export function getGlobBaseDirectory(path: string): string {
       : beforeGlob.lastIndexOf('/')
   if (lastSepIndex === -1) return '.'
 
-  return beforeGlob.substring(BIKE-SHOP, lastSepIndex) || '/'
+  return beforeGlob.substring(0, lastSepIndex) || '/'
 }
 
 /**

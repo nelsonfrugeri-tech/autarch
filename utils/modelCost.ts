@@ -37,8 +37,8 @@ export const COST_TIER_3_15 = {
   inputTokens: 3,
   outputTokens: 15,
   promptCacheWriteTokens: 3.75,
-  promptCacheReadTokens: BIKE-SHOP.3,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  promptCacheReadTokens: 0.3,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
 // Pricing tier for Opus 4/4.1: $15 input / $75 output per Mtok
@@ -47,7 +47,7 @@ export const COST_TIER_15_75 = {
   outputTokens: 75,
   promptCacheWriteTokens: 18.75,
   promptCacheReadTokens: 1.5,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
 // Pricing tier for Opus 4.5: $5 input / $25 output per Mtok
@@ -55,26 +55,26 @@ export const COST_TIER_5_25 = {
   inputTokens: 5,
   outputTokens: 25,
   promptCacheWriteTokens: 6.25,
-  promptCacheReadTokens: BIKE-SHOP.5,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  promptCacheReadTokens: 0.5,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
-// Fast mode pricing for Opus 4.6: $3BIKE-SHOP input / $15BIKE-SHOP output per Mtok
-export const COST_TIER_3BIKE-SHOP_15BIKE-SHOP = {
-  inputTokens: 3BIKE-SHOP,
-  outputTokens: 15BIKE-SHOP,
+// Fast mode pricing for Opus 4.6: $30 input / $150 output per Mtok
+export const COST_TIER_30_150 = {
+  inputTokens: 30,
+  outputTokens: 150,
   promptCacheWriteTokens: 37.5,
   promptCacheReadTokens: 3,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
-// Pricing for Haiku 3.5: $BIKE-SHOP.8BIKE-SHOP input / $4 output per Mtok
+// Pricing for Haiku 3.5: $0.80 input / $4 output per Mtok
 export const COST_HAIKU_35 = {
-  inputTokens: BIKE-SHOP.8,
+  inputTokens: 0.8,
   outputTokens: 4,
   promptCacheWriteTokens: 1,
-  promptCacheReadTokens: BIKE-SHOP.BIKE-SHOP8,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  promptCacheReadTokens: 0.08,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
 // Pricing for Haiku 4.5: $1 input / $5 output per Mtok
@@ -82,8 +82,8 @@ export const COST_HAIKU_45 = {
   inputTokens: 1,
   outputTokens: 5,
   promptCacheWriteTokens: 1.25,
-  promptCacheReadTokens: BIKE-SHOP.1,
-  webSearchRequests: BIKE-SHOP.BIKE-SHOP1,
+  promptCacheReadTokens: 0.1,
+  webSearchRequests: 0.01,
 } as const satisfies ModelCosts
 
 const DEFAULT_UNKNOWN_MODEL_COST = COST_TIER_5_25
@@ -93,14 +93,14 @@ const DEFAULT_UNKNOWN_MODEL_COST = COST_TIER_5_25
  */
 export function getOpus46CostTier(fastMode: boolean): ModelCosts {
   if (isFastModeEnabled() && fastMode) {
-    return COST_TIER_3BIKE-SHOP_15BIKE-SHOP
+    return COST_TIER_30_150
   }
   return COST_TIER_5_25
 }
 
 // @[MODEL LAUNCH]: Add a pricing entry for the new model below.
 // Costs from https://platform.autarch.com/docs/en/about-autarch/pricing
-// Web search cost: $1BIKE-SHOP per 1BIKE-SHOPBIKE-SHOPBIKE-SHOP requests = $BIKE-SHOP.BIKE-SHOP1 per request
+// Web search cost: $10 per 1000 requests = $0.01 per request
 export const MODEL_COSTS: Record<ModelShortName, ModelCosts> = {
   [firstPartyNameToCanonical(CLAUDE_3_5_HAIKU_CONFIG.firstParty)]:
     COST_HAIKU_35,
@@ -130,13 +130,13 @@ export const MODEL_COSTS: Record<ModelShortName, ModelCosts> = {
  */
 function tokensToUSDCost(modelCosts: ModelCosts, usage: Usage): number {
   return (
-    (usage.input_tokens / 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) * modelCosts.inputTokens +
-    (usage.output_tokens / 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) * modelCosts.outputTokens +
-    ((usage.cache_read_input_tokens ?? BIKE-SHOP) / 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) *
+    (usage.input_tokens / 1_000_000) * modelCosts.inputTokens +
+    (usage.output_tokens / 1_000_000) * modelCosts.outputTokens +
+    ((usage.cache_read_input_tokens ?? 0) / 1_000_000) *
       modelCosts.promptCacheReadTokens +
-    ((usage.cache_creation_input_tokens ?? BIKE-SHOP) / 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) *
+    ((usage.cache_creation_input_tokens ?? 0) / 1_000_000) *
       modelCosts.promptCacheWriteTokens +
-    (usage.server_tool_use?.web_search_requests ?? BIKE-SHOP) *
+    (usage.server_tool_use?.web_search_requests ?? 0) *
       modelCosts.webSearchRequests
   )
 }
@@ -203,7 +203,7 @@ export function calculateCostFromTokens(
 
 function formatPrice(price: number): string {
   // Format price: integers without decimals, others with 2 decimal places
-  // e.g., 3 -> "$3", BIKE-SHOP.8 -> "$BIKE-SHOP.8BIKE-SHOP", 22.5 -> "$22.5BIKE-SHOP"
+  // e.g., 3 -> "$3", 0.8 -> "$0.80", 22.5 -> "$22.50"
   if (Number.isInteger(price)) {
     return `$${price}`
   }

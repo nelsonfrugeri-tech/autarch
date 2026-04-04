@@ -37,7 +37,7 @@ export type MemoryDiagnostics = {
   timestamp: string
   sessionId: string
   trigger: 'manual' | 'auto-1.5GB'
-  dumpNumber: number // 1st, 2nd, etc. auto dump in this session (BIKE-SHOP for manual)
+  dumpNumber: number // 1st, 2nd, etc. auto dump in this session (0 for manual)
   uptimeSeconds: number
   memoryUsage: {
     heapUsed: number
@@ -87,7 +87,7 @@ export type MemoryDiagnostics = {
  */
 export async function captureMemoryDiagnostics(
   trigger: 'manual' | 'auto-1.5GB',
-  dumpNumber = BIKE-SHOP,
+  dumpNumber = 0,
 ): Promise<MemoryDiagnostics> {
   const usage = process.memoryUsage()
   const heapStats = getHeapStatistics()
@@ -128,17 +128,17 @@ export async function captureMemoryDiagnostics(
 
   // Calculate native memory (RSS - heap) and growth rate
   const nativeMemory = usage.rss - usage.heapUsed
-  const bytesPerSecond = uptimeSeconds > BIKE-SHOP ? usage.rss / uptimeSeconds : BIKE-SHOP
-  const mbPerHour = (bytesPerSecond * 36BIKE-SHOPBIKE-SHOP) / (1BIKE-SHOP24 * 1BIKE-SHOP24)
+  const bytesPerSecond = uptimeSeconds > 0 ? usage.rss / uptimeSeconds : 0
+  const mbPerHour = (bytesPerSecond * 3600) / (1024 * 1024)
 
   // Identify potential leaks
   const potentialLeaks: string[] = []
-  if (heapStats.number_of_detached_contexts > BIKE-SHOP) {
+  if (heapStats.number_of_detached_contexts > 0) {
     potentialLeaks.push(
       `${heapStats.number_of_detached_contexts} detached context(s) - possible iframe/context leak`,
     )
   }
-  if (activeHandles > 1BIKE-SHOPBIKE-SHOP) {
+  if (activeHandles > 100) {
     potentialLeaks.push(
       `${activeHandles} active handles - possible timer/socket leak`,
     )
@@ -148,12 +148,12 @@ export async function captureMemoryDiagnostics(
       'Native memory > heap - leak may be in native addons (node-pty, sharp, etc.)',
     )
   }
-  if (mbPerHour > 1BIKE-SHOPBIKE-SHOP) {
+  if (mbPerHour > 100) {
     potentialLeaks.push(
       `High memory growth rate: ${mbPerHour.toFixed(1)} MB/hour`,
     )
   }
-  if (openFileDescriptors && openFileDescriptors > 5BIKE-SHOPBIKE-SHOP) {
+  if (openFileDescriptors && openFileDescriptors > 500) {
     potentialLeaks.push(
       `${openFileDescriptors} open file descriptors - possible file/socket leak`,
     )
@@ -190,7 +190,7 @@ export async function captureMemoryDiagnostics(
       available: space.space_available_size,
     })),
     resourceUsage: {
-      maxRSS: resourceUsage.maxRSS * 1BIKE-SHOP24, // Convert KB to bytes
+      maxRSS: resourceUsage.maxRSS * 1024, // Convert KB to bytes
       userCPUTime: resourceUsage.userCPUTime,
       systemCPUTime: resourceUsage.systemCPUTime,
     },
@@ -200,7 +200,7 @@ export async function captureMemoryDiagnostics(
     analysis: {
       potentialLeaks,
       recommendation:
-        potentialLeaks.length > BIKE-SHOP
+        potentialLeaks.length > 0
           ? `WARNING: ${potentialLeaks.length} potential leak indicator(s) found. See potentialLeaks array.`
           : 'No obvious leak indicators. Check heap snapshot for retained objects.',
     },
@@ -220,7 +220,7 @@ export async function captureMemoryDiagnostics(
  */
 export async function performHeapDump(
   trigger: 'manual' | 'auto-1.5GB' = 'manual',
-  dumpNumber = BIKE-SHOP,
+  dumpNumber = 0,
 ): Promise<HeapDumpResult> {
   try {
     const sessionId = getSessionId()
@@ -230,7 +230,7 @@ export async function performHeapDump(
     const diagnostics = await captureMemoryDiagnostics(trigger, dumpNumber)
 
     const toGB = (bytes: number): string =>
-      (bytes / 1BIKE-SHOP24 / 1BIKE-SHOP24 / 1BIKE-SHOP24).toFixed(3)
+      (bytes / 1024 / 1024 / 1024).toFixed(3)
     logForDebugging(`[HeapDump] Memory state:
   heapUsed: ${toGB(diagnostics.memoryUsage.heapUsed)} GB (in snapshot)
   external: ${toGB(diagnostics.memoryUsage.external)} GB (NOT in snapshot)
@@ -240,7 +240,7 @@ export async function performHeapDump(
     const dumpDir = getDesktopPath()
     await getFsImplementation().mkdir(dumpDir)
 
-    const suffix = dumpNumber > BIKE-SHOP ? `-dump${dumpNumber}` : ''
+    const suffix = dumpNumber > 0 ? `-dump${dumpNumber}` : ''
     const heapFilename = `${sessionId}${suffix}.heapsnapshot`
     const diagFilename = `${sessionId}${suffix}-diagnostics.json`
     const heapPath = join(dumpDir, heapFilename)
@@ -248,7 +248,7 @@ export async function performHeapDump(
 
     // Write diagnostics first (cheap, unlikely to fail)
     await writeFile(diagPath, jsonStringify(diagnostics, null, 2), {
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     })
     logForDebugging(`[HeapDump] Diagnostics written to ${diagPath}`)
 
@@ -289,7 +289,7 @@ async function writeHeapSnapshot(filepath: string): Promise<void> {
     /* eslint-disable custom-rules/no-sync-fs -- intentionally sync to avoid cloning large heap snapshot string for cross-thread usage */
     // @ts-expect-error 2nd argument is in the next version of Bun
     writeFileSync(filepath, Bun.generateHeapSnapshot('v8', 'arraybuffer'), {
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     })
     /* eslint-enable custom-rules/no-sync-fs */
 
@@ -297,7 +297,7 @@ async function writeHeapSnapshot(filepath: string): Promise<void> {
     Bun.gc(true)
     return
   }
-  const writeStream = createWriteStream(filepath, { mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP })
+  const writeStream = createWriteStream(filepath, { mode: 0o600 })
   const heapSnapshotStream = getHeapSnapshot()
   await pipeline(heapSnapshotStream, writeStream)
 }

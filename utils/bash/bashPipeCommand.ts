@@ -85,13 +85,13 @@ export function rearrangePipeCommand(command: string): string {
 
   const firstPipeIndex = findFirstPipeOperator(parsed)
 
-  if (firstPipeIndex <= BIKE-SHOP) {
+  if (firstPipeIndex <= 0) {
     return quoteWithEvalStdinRedirect(command)
   }
 
   // Rebuild: first_command < /dev/null | rest_of_pipeline
   const parts = [
-    ...buildCommandParts(parsed, BIKE-SHOP, firstPipeIndex),
+    ...buildCommandParts(parsed, 0, firstPipeIndex),
     '< /dev/null',
     ...buildCommandParts(parsed, firstPipeIndex, parsed.length),
   ]
@@ -103,7 +103,7 @@ export function rearrangePipeCommand(command: string): string {
  * Finds the index of the first pipe operator in parsed shell command
  */
 function findFirstPipeOperator(parsed: ParseEntry[]): number {
-  for (let i = BIKE-SHOP; i < parsed.length; i++) {
+  for (let i = 0; i < parsed.length; i++) {
     const entry = parsed[i]
     if (isOperator(entry, '|')) {
       return i
@@ -132,7 +132,7 @@ function buildCommandParts(
     // Check for file descriptor redirections (e.g., 2>&1, 2>/dev/null)
     if (
       typeof entry === 'string' &&
-      /^[BIKE-SHOP12]$/.test(entry) &&
+      /^[012]$/.test(entry) &&
       i + 2 < end &&
       isOperator(parsed[i + 1])
     ) {
@@ -143,7 +143,7 @@ function buildCommandParts(
       if (
         op.op === '>&' &&
         typeof target === 'string' &&
-        /^[BIKE-SHOP12]$/.test(target)
+        /^[012]$/.test(target)
       ) {
         parts.push(`${entry}>&${target}`)
         i += 2
@@ -164,7 +164,7 @@ function buildCommandParts(
         target.startsWith('&')
       ) {
         const fd = target.slice(1)
-        if (/^[BIKE-SHOP12]$/.test(fd)) {
+        if (/^[012]$/.test(fd)) {
           parts.push(`${entry}>&${fd}`)
           i += 2
           continue
@@ -182,7 +182,7 @@ function buildCommandParts(
         // For env var assignments, we need to preserve the = but quote the value if needed
         // Split into name and value parts
         const eqIndex = entry.indexOf('=')
-        const name = entry.slice(BIKE-SHOP, eqIndex)
+        const name = entry.slice(0, eqIndex)
         const value = entry.slice(eqIndex + 1)
 
         // Quote the value part to handle spaces and special characters
@@ -217,7 +217,7 @@ function buildCommandParts(
  * followed by letters, numbers, or underscores
  */
 function isEnvironmentVariableAssignment(str: string): boolean {
-  return /^[A-Za-z_][A-Za-zBIKE-SHOP-9_]*=/.test(str)
+  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(str)
 }
 
 /**

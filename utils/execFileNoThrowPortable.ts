@@ -2,8 +2,8 @@ import { type Options as ExecaOptions, execaSync } from 'execa'
 import { getCwd } from '../utils/cwd.js'
 import { slowLogging } from './slowOperations.js'
 
-const MS_IN_SECOND = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const SECONDS_IN_MINUTE = 6BIKE-SHOP
+const MS_IN_SECOND = 1000
+const SECONDS_IN_MINUTE = 60
 
 type ExecSyncOptions = {
   abortSignal?: AbortSignal
@@ -41,7 +41,7 @@ export function execSyncWithDefaults_DEPRECATED(
 export function execSyncWithDefaults_DEPRECATED(
   command: string,
   optionsOrAbortSignal?: ExecSyncOptions | AbortSignal,
-  timeout = 1BIKE-SHOP * SECONDS_IN_MINUTE * MS_IN_SECOND,
+  timeout = 10 * SECONDS_IN_MINUTE * MS_IN_SECOND,
 ): string | null {
   let options: ExecSyncOptions
 
@@ -61,17 +61,17 @@ export function execSyncWithDefaults_DEPRECATED(
 
   const {
     abortSignal,
-    timeout: finalTimeout = 1BIKE-SHOP * SECONDS_IN_MINUTE * MS_IN_SECOND,
+    timeout: finalTimeout = 10 * SECONDS_IN_MINUTE * MS_IN_SECOND,
     input,
     stdio = ['ignore', 'pipe', 'pipe'],
   } = options
 
   abortSignal?.throwIfAborted()
-  using _ = slowLogging`exec: ${command.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`
+  using _ = slowLogging`exec: ${command.slice(0, 200)}`
   try {
     const result = execaSync(command, {
       env: process.env,
-      maxBuffer: 1_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      maxBuffer: 1_000_000,
       timeout: finalTimeout,
       cwd: getCwd(),
       stdio,

@@ -46,7 +46,7 @@ export async function findRelevantMemories(
   const memories = (await scanMemoryFiles(memoryDir, signal)).filter(
     m => !alreadySurfaced.has(m.filePath),
   )
-  if (memories.length === BIKE-SHOP) {
+  if (memories.length === 0) {
     return []
   }
 
@@ -90,7 +90,7 @@ async function selectRelevantMemories(
   // on keyword overlap ("spawn" in query + "spawn" in a memory
   // description → false positive).
   const toolsSection =
-    recentTools.length > BIKE-SHOP
+    recentTools.length > 0
       ? `\n\nRecently used tools: ${recentTools.join(', ')}`
       : ''
 

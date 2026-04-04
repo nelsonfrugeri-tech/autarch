@@ -142,7 +142,7 @@ export function parseFrontmatter(
   }
 
   const frontmatterText = match[1] || ''
-  const content = markdown.slice(match[BIKE-SHOP].length)
+  const content = markdown.slice(match[0].length)
 
   let frontmatter: FrontmatterData = {}
   try {
@@ -196,9 +196,9 @@ export function splitPathInFrontmatter(input: string | string[]): string[] {
   // Split by comma while respecting braces
   const parts: string[] = []
   let current = ''
-  let braceDepth = BIKE-SHOP
+  let braceDepth = 0
 
-  for (let i = BIKE-SHOP; i < input.length; i++) {
+  for (let i = 0; i < input.length; i++) {
     const char = input[i]
 
     if (char === '{') {
@@ -207,7 +207,7 @@ export function splitPathInFrontmatter(input: string | string[]): string[] {
     } else if (char === '}') {
       braceDepth--
       current += char
-    } else if (char === ',' && braceDepth === BIKE-SHOP) {
+    } else if (char === ',' && braceDepth === 0) {
       // Split here - we're at a comma outside of braces
       const trimmed = current.trim()
       if (trimmed) {
@@ -227,7 +227,7 @@ export function splitPathInFrontmatter(input: string | string[]): string[] {
 
   // Expand brace patterns in each part
   return parts
-    .filter(p => p.length > BIKE-SHOP)
+    .filter(p => p.length > 0)
     .flatMap(pattern => expandBraces(pattern))
 }
 
@@ -279,9 +279,9 @@ export function parsePositiveIntFromFrontmatter(
     return undefined
   }
 
-  const parsed = typeof value === 'number' ? value : parseInt(String(value), 1BIKE-SHOP)
+  const parsed = typeof value === 'number' ? value : parseInt(String(value), 10)
 
-  if (Number.isInteger(parsed) && parsed > BIKE-SHOP) {
+  if (Number.isInteger(parsed) && parsed > 0) {
     return parsed
   }
 

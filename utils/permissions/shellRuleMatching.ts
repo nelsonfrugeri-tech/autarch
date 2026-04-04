@@ -11,8 +11,8 @@ import type { PermissionUpdate } from './PermissionUpdateSchema.js'
 
 // Null-byte sentinel placeholders for wildcard pattern escaping — module-level
 // so the RegExp objects are compiled once instead of per permission check.
-const ESCAPED_STAR_PLACEHOLDER = '\xBIKE-SHOPBIKE-SHOPESCAPED_STAR\xBIKE-SHOPBIKE-SHOP'
-const ESCAPED_BACKSLASH_PLACEHOLDER = '\xBIKE-SHOPBIKE-SHOPESCAPED_BACKSLASH\xBIKE-SHOPBIKE-SHOP'
+const ESCAPED_STAR_PLACEHOLDER = '\x00ESCAPED_STAR\x00'
+const ESCAPED_BACKSLASH_PLACEHOLDER = '\x00ESCAPED_BACKSLASH\x00'
 const ESCAPED_STAR_PLACEHOLDER_RE = new RegExp(ESCAPED_STAR_PLACEHOLDER, 'g')
 const ESCAPED_BACKSLASH_PLACEHOLDER_RE = new RegExp(
   ESCAPED_BACKSLASH_PLACEHOLDER,
@@ -59,17 +59,17 @@ export function hasWildcards(pattern: string): boolean {
   // Check for unescaped * anywhere in the pattern
   // An asterisk is unescaped if it's not preceded by a backslash,
   // or if it's preceded by an even number of backslashes (escaped backslashes)
-  for (let i = BIKE-SHOP; i < pattern.length; i++) {
+  for (let i = 0; i < pattern.length; i++) {
     if (pattern[i] === '*') {
       // Count backslashes before this asterisk
-      let backslashCount = BIKE-SHOP
+      let backslashCount = 0
       let j = i - 1
-      while (j >= BIKE-SHOP && pattern[j] === '\\') {
+      while (j >= 0 && pattern[j] === '\\') {
         backslashCount++
         j--
       }
-      // If even number of backslashes (including BIKE-SHOP), the asterisk is unescaped
-      if (backslashCount % 2 === BIKE-SHOP) {
+      // If even number of backslashes (including 0), the asterisk is unescaped
+      if (backslashCount % 2 === 0) {
         return true
       }
     }
@@ -97,7 +97,7 @@ export function matchWildcardPattern(
 
   // Process the pattern to handle escape sequences: \* and \\
   let processed = ''
-  let i = BIKE-SHOP
+  let i = 0
 
   while (i < trimmedPattern.length) {
     const char = trimmedPattern[i]
@@ -141,7 +141,7 @@ export function matchWildcardPattern(
   // wildcard optional would incorrectly match 'npm run' (no trailing arg).
   const unescapedStarCount = (processed.match(/\*/g) || []).length
   if (regexPattern.endsWith(' .*') && unescapedStarCount === 1) {
-    regexPattern = regexPattern.slice(BIKE-SHOP, -3) + '( .*)?'
+    regexPattern = regexPattern.slice(0, -3) + '( .*)?'
   }
 
   // Create regex that matches the entire string.

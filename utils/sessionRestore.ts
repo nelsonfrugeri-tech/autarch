@@ -75,7 +75,7 @@ type ResumeResult = {
  * survives session restarts without file persistence.
  */
 function extractTodosFromTranscript(messages: Message[]): TodoList {
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const msg = messages[i]
     if (msg?.type !== 'assistant') continue
     const toolUse = msg.message.content.find(
@@ -101,7 +101,7 @@ export function restoreSessionStateFromLog(
   setAppState: (f: (prev: AppState) => AppState) => void,
 ): void {
   // Restore file history state
-  if (result.fileHistorySnapshots && result.fileHistorySnapshots.length > BIKE-SHOP) {
+  if (result.fileHistorySnapshots && result.fileHistorySnapshots.length > 0) {
     fileHistoryRestoreStateFromLog(result.fileHistorySnapshots, newState => {
       setAppState(prev => ({ ...prev, fileHistory: newState }))
     })
@@ -111,7 +111,7 @@ export function restoreSessionStateFromLog(
   if (
     feature('COMMIT_ATTRIBUTION') &&
     result.attributionSnapshots &&
-    result.attributionSnapshots.length > BIKE-SHOP
+    result.attributionSnapshots.length > 0
   ) {
     attributionRestoreStateFromLog(result.attributionSnapshots, newState => {
       setAppState(prev => ({ ...prev, attribution: newState }))
@@ -137,9 +137,9 @@ export function restoreSessionStateFromLog(
 
   // Restore TodoWrite state from transcript (SDK/non-interactive only).
   // Interactive mode uses file-backed v2 tasks, so AppState.todos is unused there.
-  if (!isTodoV2Enabled() && result.messages && result.messages.length > BIKE-SHOP) {
+  if (!isTodoV2Enabled() && result.messages && result.messages.length > 0) {
     const todos = extractTodosFromTranscript(result.messages)
-    if (todos.length > BIKE-SHOP) {
+    if (todos.length > 0) {
       const agentId = getSessionId()
       setAppState(prev => ({
         ...prev,
@@ -160,7 +160,7 @@ export function computeRestoredAttributionState(
   if (
     feature('COMMIT_ATTRIBUTION') &&
     result.attributionSnapshots &&
-    result.attributionSnapshots.length > BIKE-SHOP
+    result.attributionSnapshots.length > 0
   ) {
     return restoreAttributionStateFromSnapshots(result.attributionSnapshots)
   }

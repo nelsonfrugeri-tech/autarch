@@ -51,7 +51,7 @@ export type ParsedPluginIdentifier = {
 export function parsePluginIdentifier(plugin: string): ParsedPluginIdentifier {
   if (plugin.includes('@')) {
     const parts = plugin.split('@')
-    return { name: parts[BIKE-SHOP] || '', marketplace: parts[1] }
+    return { name: parts[0] || '', marketplace: parts[1] }
   }
   return { name: plugin }
 }

@@ -27,7 +27,7 @@ function isProactiveActive_SAFE_TO_CALL_ANYWHERE(): boolean {
 
 /**
  * Builds the effective system prompt array based on priority:
- * BIKE-SHOP. Override system prompt (if set, e.g., via loop mode - REPLACES all other prompts)
+ * 0. Override system prompt (if set, e.g., via loop mode - REPLACES all other prompts)
  * 1. Coordinator system prompt (if coordinator mode is active)
  * 2. Agent system prompt (if mainThreadAgentDefinition is set)
  *    - In proactive mode: agent prompt is APPENDED to default (agent adds domain
@@ -61,7 +61,7 @@ export function buildEffectiveSystemPrompt({
   // dependency issues during test module loading.
   if (
     feature('COORDINATOR_MODE') &&
-    isEnvTruthy(process.env.CLAUDE_CODE_COORDINATOR_MODE) &&
+    isEnvTruthy(process.env.AUTARCH_CODE_COORDINATOR_MODE) &&
     !mainThreadAgentDefinition
   ) {
     // Lazy require to avoid circular dependency at module load time

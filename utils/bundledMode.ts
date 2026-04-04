@@ -17,6 +17,6 @@ export function isInBundledMode(): boolean {
   return (
     typeof Bun !== 'undefined' &&
     Array.isArray(Bun.embeddedFiles) &&
-    Bun.embeddedFiles.length > BIKE-SHOP
+    Bun.embeddedFiles.length > 0
   )
 }

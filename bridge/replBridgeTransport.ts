@@ -34,9 +34,9 @@ export type ReplBridgeTransport = {
    * High-water mark of the underlying read stream's event sequence numbers.
    * replBridge reads this before swapping transports so the new one can
    * resume from where the old one left off (otherwise the server replays
-   * the entire session history from seq BIKE-SHOP).
+   * the entire session history from seq 0).
    *
-   * v1 returns BIKE-SHOP — Session-Ingress WS doesn't use SSE sequence numbers;
+   * v1 returns 0 — Session-Ingress WS doesn't use SSE sequence numbers;
    * replay-on-reconnect is handled by the server-side message cursor.
    */
   getLastSequenceNum(): number
@@ -44,7 +44,7 @@ export type ReplBridgeTransport = {
    * Monotonic count of batches dropped via maxConsecutiveFailures.
    * Snapshot before writeBatch() and compare after to detect silent drops
    * (writeBatch() resolves normally even when batches were dropped).
-   * v2 returns BIKE-SHOP — the v2 write path doesn't set maxConsecutiveFailures.
+   * v2 returns 0 — the v2 write path doesn't set maxConsecutiveFailures.
    */
   readonly droppedBatchCount: number
   /**
@@ -89,9 +89,9 @@ export function createV1ReplTransport(
     setOnConnect: cb => hybrid.setOnConnect(cb),
     connect: () => void hybrid.connect(),
     // v1 Session-Ingress WS doesn't use SSE sequence numbers; replay
-    // semantics are different. Always return BIKE-SHOP so the seq-num carryover
+    // semantics are different. Always return 0 so the seq-num carryover
     // logic in replBridge is a no-op for v1.
-    getLastSequenceNum: () => BIKE-SHOP,
+    getLastSequenceNum: () => 0,
     get droppedBatchCount() {
       return hybrid.droppedBatchCount
     },
@@ -125,19 +125,19 @@ export async function createV2ReplTransport(opts: {
    * Passed to the new SSETransport so its first connect() sends
    * from_sequence_num / Last-Event-ID and the server resumes from where
    * the old stream left off. Without this, every transport swap asks the
-   * server to replay the entire session history from seq BIKE-SHOP.
+   * server to replay the entire session history from seq 0.
    */
   initialSequenceNum?: number
   /**
    * Worker epoch from POST /bridge response. When provided, the server
    * already bumped epoch (the /bridge call IS the register — see server
-   * PR #29328BIKE-SHOP). When omitted (v1 CCR-v2 path via replBridge.ts poll loop),
+   * PR #293280). When omitted (v1 CCR-v2 path via replBridge.ts poll loop),
    * call registerWorker as before.
    */
   epoch?: number
-  /** CCRClient heartbeat interval. Defaults to 2BIKE-SHOPs when omitted. */
+  /** CCRClient heartbeat interval. Defaults to 20s when omitted. */
   heartbeatIntervalMs?: number
-  /** ±fraction per-beat jitter. Defaults to BIKE-SHOP (no jitter) when omitted. */
+  /** ±fraction per-beat jitter. Defaults to 0 (no jitter) when omitted. */
   heartbeatJitterFraction?: number
   /**
    * When true, skip opening the SSE read stream — only the CCRClient write
@@ -148,7 +148,7 @@ export async function createV2ReplTransport(opts: {
   /**
    * Per-instance auth header source. When provided, CCRClient + SSETransport
    * read auth from this closure instead of the process-wide
-   * CLAUDE_CODE_SESSION_ACCESS_TOKEN env var. Required for callers managing
+   * AUTARCH_CODE_SESSION_ACCESS_TOKEN env var. Required for callers managing
    * multiple concurrent sessions — the env-var path stomps across sessions.
    * When omitted, falls back to the env var (single-session callers).
    */
@@ -208,7 +208,7 @@ export async function createV2ReplTransport(opts: {
     // loop, which picks up the server's re-dispatch (with fresh epoch).
     onEpochMismatch: () => {
       logForDebugging(
-        '[bridge:repl] CCR v2: epoch superseded (4BIKE-SHOP9) — closing for poll-loop recovery',
+        '[bridge:repl] CCR v2: epoch superseded (409) — closing for poll-loop recovery',
       )
       // Close resources in a try block so the throw always executes.
       // If ccr.close() or sse.close() throw, we still need to unwind
@@ -217,14 +217,14 @@ export async function createV2ReplTransport(opts: {
       try {
         ccr.close()
         sse.close()
-        onCloseCb?.(4BIKE-SHOP9BIKE-SHOP)
+        onCloseCb?.(4090)
       } catch (closeErr: unknown) {
         logForDebugging(
           `[bridge:repl] CCR v2: error during epoch-mismatch cleanup: ${errorMessage(closeErr)}`,
           { level: 'error' },
         )
       }
-      // Don't return — the calling request() code continues after the 4BIKE-SHOP9
+      // Don't return — the calling request() code continues after the 409
       // branch, so callers see the logged warning and a false return. We
       // throw to unwind; the uploaders catch it as a send failure.
       throw new Error('epoch superseded')
@@ -261,7 +261,7 @@ export async function createV2ReplTransport(opts: {
   // CCRClient HTTP POST (SerialBatchEventUploader), not SSE, so the
   // write path is ready the moment workerEpoch is set. SSE.connect()
   // awaits its read loop and never resolves — don't gate on it.
-  // The SSE stream opens in parallel (~3BIKE-SHOPms) and starts delivering
+  // The SSE stream opens in parallel (~30ms) and starts delivering
   // inbound events via setOnData; outbound doesn't need to wait for it.
   let onConnectCb: (() => void) | undefined
   let ccrInitialized = false
@@ -272,7 +272,7 @@ export async function createV2ReplTransport(opts: {
       return ccr.writeEvent(msg)
     },
     async writeBatch(msgs) {
-      // SerialBatchEventUploader already batches internally (maxBatchSize=1BIKE-SHOPBIKE-SHOP);
+      // SerialBatchEventUploader already batches internally (maxBatchSize=100);
       // sequential enqueue preserves order and the uploader coalesces.
       // Check closed between writes to avoid sending partial batches after
       // transport teardown (epoch mismatch, SSE drop).
@@ -304,13 +304,13 @@ export async function createV2ReplTransport(opts: {
     setOnClose(cb) {
       onCloseCb = cb
       // SSE reconnect-budget exhaustion fires onClose(undefined) — map to
-      // 4BIKE-SHOP92 so ws_closed telemetry can distinguish it from HTTP-status
-      // closes (SSETransport:28BIKE-SHOP passes response.status). Stop CCRClient's
+      // 4092 so ws_closed telemetry can distinguish it from HTTP-status
+      // closes (SSETransport:280 passes response.status). Stop CCRClient's
       // heartbeat timer before notifying replBridge. (sse.close() doesn't
       // invoke this, so the epoch-mismatch path above isn't double-firing.)
       sse.setOnClose(code => {
         ccr.close()
-        cb(code ?? 4BIKE-SHOP92)
+        cb(code ?? 4092)
       })
     },
     setOnConnect(cb) {
@@ -320,7 +320,7 @@ export async function createV2ReplTransport(opts: {
       return sse.getLastSequenceNum()
     },
     // v2 write path (CCRClient) doesn't set maxConsecutiveFailures — no drops.
-    droppedBatchCount: BIKE-SHOP,
+    droppedBatchCount: 0,
     reportState(state) {
       ccr.reportState(state)
     },
@@ -362,7 +362,7 @@ export async function createV2ReplTransport(opts: {
           // failed to initialize and sits with transport === null forever.
           ccr.close()
           sse.close()
-          onCloseCb?.(4BIKE-SHOP91) // 4BIKE-SHOP91 = init failure, distinguishable from 4BIKE-SHOP9BIKE-SHOP epoch mismatch
+          onCloseCb?.(4091) // 4091 = init failure, distinguishable from 4090 epoch mismatch
         },
       )
     },

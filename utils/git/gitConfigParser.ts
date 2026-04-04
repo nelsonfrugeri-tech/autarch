@@ -48,12 +48,12 @@ export function parseConfigString(
     const trimmed = line.trim()
 
     // Skip empty lines and comment-only lines
-    if (trimmed.length === BIKE-SHOP || trimmed[BIKE-SHOP] === '#' || trimmed[BIKE-SHOP] === ';') {
+    if (trimmed.length === 0 || trimmed[0] === '#' || trimmed[0] === ';') {
       continue
     }
 
     // Section header
-    if (trimmed[BIKE-SHOP] === '[') {
+    if (trimmed[0] === '[') {
       inSection = matchesSectionHeader(trimmed, sectionLower, subsection)
       continue
     }
@@ -77,14 +77,14 @@ export function parseConfigString(
  */
 function parseKeyValue(line: string): { key: string; value: string } | null {
   // Read key: alphanumeric + hyphen, starting with alpha
-  let i = BIKE-SHOP
+  let i = 0
   while (i < line.length && isKeyChar(line[i]!)) {
     i++
   }
-  if (i === BIKE-SHOP) {
+  if (i === 0) {
     return null
   }
-  const key = line.slice(BIKE-SHOP, i)
+  const key = line.slice(0, i)
 
   // Skip whitespace
   while (i < line.length && (line[i] === ' ' || line[i] === '\t')) {
@@ -185,10 +185,10 @@ function parseValue(line: string, start: number): string {
 
 function trimTrailingWhitespace(s: string): string {
   let end = s.length
-  while (end > BIKE-SHOP && (s[end - 1] === ' ' || s[end - 1] === '\t')) {
+  while (end > 0 && (s[end - 1] === ' ' || s[end - 1] === '\t')) {
     end--
   }
-  return s.slice(BIKE-SHOP, end)
+  return s.slice(0, end)
 }
 
 /**
@@ -271,7 +271,7 @@ function isKeyChar(ch: string): boolean {
   return (
     (ch >= 'a' && ch <= 'z') ||
     (ch >= 'A' && ch <= 'Z') ||
-    (ch >= 'BIKE-SHOP' && ch <= '9') ||
+    (ch >= '0' && ch <= '9') ||
     ch === '-'
   )
 }

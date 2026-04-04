@@ -6,8 +6,8 @@ import { jsonParse } from '../slowOperations.js'
  * Parses and validates a DXT manifest from a JSON object.
  *
  * Lazy-imports @bike-shop-ai/mcpb: that package uses zod v3 which eagerly
- * creates 24 .bind(this) closures per schema instance (~3BIKE-SHOPBIKE-SHOP instances between
- * schemas.js and schemas-loose.js). Deferring the import keeps ~7BIKE-SHOPBIKE-SHOPKB of bound
+ * creates 24 .bind(this) closures per schema instance (~300 instances between
+ * schemas.js and schemas-loose.js). Deferring the import keeps ~700KB of bound
  * closures out of the startup heap for sessions that never touch .dxt/.mcpb.
  */
 export async function validateManifest(
@@ -72,7 +72,7 @@ export function generateExtensionId(
     str
       .toLowerCase()
       .replace(/\s+/g, '-')
-      .replace(/[^a-zBIKE-SHOP-9-_.]/g, '')
+      .replace(/[^a-z0-9-_.]/g, '')
       .replace(/-+/g, '-')
       .replace(/^-+|-+$/g, '')
 

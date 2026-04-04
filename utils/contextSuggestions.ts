@@ -20,11 +20,11 @@ export type ContextSuggestion = {
 
 // Thresholds for triggering suggestions
 const LARGE_TOOL_RESULT_PERCENT = 15 // tool results > 15% of context
-const LARGE_TOOL_RESULT_TOKENS = 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const LARGE_TOOL_RESULT_TOKENS = 10_000
 const READ_BLOAT_PERCENT = 5 // Read results > 5% of context
-const NEAR_CAPACITY_PERCENT = 8BIKE-SHOP
+const NEAR_CAPACITY_PERCENT = 80
 const MEMORY_HIGH_PERCENT = 5
-const MEMORY_HIGH_TOKENS = 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MEMORY_HIGH_TOKENS = 5_000
 
 // --
 
@@ -44,7 +44,7 @@ export function generateContextSuggestions(
     if (a.severity !== b.severity) {
       return a.severity === 'warning' ? -1 : 1
     }
-    return (b.savingsTokens ?? BIKE-SHOP) - (a.savingsTokens ?? BIKE-SHOP)
+    return (b.savingsTokens ?? 0) - (a.savingsTokens ?? 0)
   })
 
   return suggestions
@@ -75,7 +75,7 @@ function checkLargeToolResults(
 
   for (const tool of data.messageBreakdown.toolCallsByType) {
     const totalToolTokens = tool.callTokens + tool.resultTokens
-    const percent = (totalToolTokens / data.rawMaxTokens) * 1BIKE-SHOPBIKE-SHOP
+    const percent = (totalToolTokens / data.rawMaxTokens) * 100
 
     if (
       percent < LARGE_TOOL_RESULT_PERCENT ||
@@ -106,42 +106,42 @@ function getLargeToolSuggestion(
     case BASH_TOOL_NAME:
       return {
         severity: 'warning',
-        title: `Bash results using ${tokenStr} tokens (${percent.toFixed(BIKE-SHOP)}%)`,
+        title: `Bash results using ${tokenStr} tokens (${percent.toFixed(0)}%)`,
         detail:
-          'Pipe output through head, tail, or grep to reduce result size. Avoid cat on large files \u2BIKE-SHOP14 use Read with offset/limit instead.',
-        savingsTokens: Math.floor(tokens * BIKE-SHOP.5),
+          'Pipe output through head, tail, or grep to reduce result size. Avoid cat on large files \u2014 use Read with offset/limit instead.',
+        savingsTokens: Math.floor(tokens * 0.5),
       }
     case FILE_READ_TOOL_NAME:
       return {
         severity: 'info',
-        title: `Read results using ${tokenStr} tokens (${percent.toFixed(BIKE-SHOP)}%)`,
+        title: `Read results using ${tokenStr} tokens (${percent.toFixed(0)}%)`,
         detail:
           'Use offset and limit parameters to read only the sections you need. Avoid re-reading entire files when you only need a few lines.',
-        savingsTokens: Math.floor(tokens * BIKE-SHOP.3),
+        savingsTokens: Math.floor(tokens * 0.3),
       }
     case GREP_TOOL_NAME:
       return {
         severity: 'info',
-        title: `Grep results using ${tokenStr} tokens (${percent.toFixed(BIKE-SHOP)}%)`,
+        title: `Grep results using ${tokenStr} tokens (${percent.toFixed(0)}%)`,
         detail:
           'Add more specific patterns or use the glob or type parameter to narrow file types. Consider Glob for file discovery instead of Grep.',
-        savingsTokens: Math.floor(tokens * BIKE-SHOP.3),
+        savingsTokens: Math.floor(tokens * 0.3),
       }
     case WEB_FETCH_TOOL_NAME:
       return {
         severity: 'info',
-        title: `WebFetch results using ${tokenStr} tokens (${percent.toFixed(BIKE-SHOP)}%)`,
+        title: `WebFetch results using ${tokenStr} tokens (${percent.toFixed(0)}%)`,
         detail:
           'Web page content can be very large. Consider extracting only the specific information needed.',
-        savingsTokens: Math.floor(tokens * BIKE-SHOP.4),
+        savingsTokens: Math.floor(tokens * 0.4),
       }
     default:
-      if (percent >= 2BIKE-SHOP) {
+      if (percent >= 20) {
         return {
           severity: 'info',
-          title: `${toolName} using ${tokenStr} tokens (${percent.toFixed(BIKE-SHOP)}%)`,
+          title: `${toolName} using ${tokenStr} tokens (${percent.toFixed(0)}%)`,
           detail: `This tool is consuming a significant portion of context.`,
-          savingsTokens: Math.floor(tokens * BIKE-SHOP.2),
+          savingsTokens: Math.floor(tokens * 0.2),
         }
       }
       return null
@@ -159,8 +159,8 @@ function checkReadResultBloat(
   if (!readTool) return
 
   const totalReadTokens = readTool.callTokens + readTool.resultTokens
-  const totalReadPercent = (totalReadTokens / data.rawMaxTokens) * 1BIKE-SHOPBIKE-SHOP
-  const readPercent = (readTool.resultTokens / data.rawMaxTokens) * 1BIKE-SHOPBIKE-SHOP
+  const totalReadPercent = (totalReadTokens / data.rawMaxTokens) * 100
+  const readPercent = (readTool.resultTokens / data.rawMaxTokens) * 100
 
   // Skip if already covered by checkLargeToolResults (>= 15% band)
   if (
@@ -176,10 +176,10 @@ function checkReadResultBloat(
   ) {
     suggestions.push({
       severity: 'info',
-      title: `File reads using ${formatTokens(readTool.resultTokens)} tokens (${readPercent.toFixed(BIKE-SHOP)}%)`,
+      title: `File reads using ${formatTokens(readTool.resultTokens)} tokens (${readPercent.toFixed(0)}%)`,
       detail:
         'If you are re-reading files, consider referencing earlier reads. Use offset/limit for large files.',
-      savingsTokens: Math.floor(readTool.resultTokens * BIKE-SHOP.3),
+      savingsTokens: Math.floor(readTool.resultTokens * 0.3),
     })
   }
 }
@@ -190,9 +190,9 @@ function checkMemoryBloat(
 ): void {
   const totalMemoryTokens = data.memoryFiles.reduce(
     (sum, f) => sum + f.tokens,
-    BIKE-SHOP,
+    0,
   )
-  const memoryPercent = (totalMemoryTokens / data.rawMaxTokens) * 1BIKE-SHOPBIKE-SHOP
+  const memoryPercent = (totalMemoryTokens / data.rawMaxTokens) * 100
 
   if (
     memoryPercent >= MEMORY_HIGH_PERCENT &&
@@ -200,7 +200,7 @@ function checkMemoryBloat(
   ) {
     const largestFiles = [...data.memoryFiles]
       .sort((a, b) => b.tokens - a.tokens)
-      .slice(BIKE-SHOP, 3)
+      .slice(0, 3)
       .map(f => {
         const name = getDisplayPath(f.path)
         return `${name} (${formatTokens(f.tokens)})`
@@ -209,9 +209,9 @@ function checkMemoryBloat(
 
     suggestions.push({
       severity: 'info',
-      title: `Memory files using ${formatTokens(totalMemoryTokens)} tokens (${memoryPercent.toFixed(BIKE-SHOP)}%)`,
+      title: `Memory files using ${formatTokens(totalMemoryTokens)} tokens (${memoryPercent.toFixed(0)}%)`,
       detail: `Largest: ${largestFiles}. Use /memory to review and prune stale entries.`,
-      savingsTokens: Math.floor(totalMemoryTokens * BIKE-SHOP.3),
+      savingsTokens: Math.floor(totalMemoryTokens * 0.3),
     })
   }
 }
@@ -222,7 +222,7 @@ function checkAutoCompactDisabled(
 ): void {
   if (
     !data.isAutoCompactEnabled &&
-    data.percentage >= 5BIKE-SHOP &&
+    data.percentage >= 50 &&
     data.percentage < NEAR_CAPACITY_PERCENT
   ) {
     suggestions.push({

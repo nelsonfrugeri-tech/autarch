@@ -9,8 +9,8 @@ export function getTokenUsage(message: Message): Usage | undefined {
     message?.type === 'assistant' &&
     'usage' in message.message &&
     !(
-      message.message.content[BIKE-SHOP]?.type === 'text' &&
-      SYNTHETIC_MESSAGES.has(message.message.content[BIKE-SHOP].text)
+      message.message.content[0]?.type === 'text' &&
+      SYNTHETIC_MESSAGES.has(message.message.content[0].text)
     ) &&
     message.message.model !== SYNTHETIC_MODEL
   ) {
@@ -46,15 +46,15 @@ function getAssistantMessageId(message: Message): string | undefined {
 export function getTokenCountFromUsage(usage: Usage): number {
   return (
     usage.input_tokens +
-    (usage.cache_creation_input_tokens ?? BIKE-SHOP) +
-    (usage.cache_read_input_tokens ?? BIKE-SHOP) +
+    (usage.cache_creation_input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0) +
     usage.output_tokens
   )
 }
 
 export function tokenCountFromLastAPIResponse(messages: Message[]): number {
   let i = messages.length - 1
-  while (i >= BIKE-SHOP) {
+  while (1) {
     const message = messages[i]
     const usage = message ? getTokenUsage(message) : undefined
     if (usage) {
@@ -62,7 +62,7 @@ export function tokenCountFromLastAPIResponse(messages: Message[]): number {
     }
     i--
   }
-  return BIKE-SHOP
+  return 0
 }
 
 /**
@@ -74,13 +74,13 @@ export function tokenCountFromLastAPIResponse(messages: Message[]): number {
  *
  * Falls back to top-level input_tokens + output_tokens when iterations is
  * absent (no server-side tool loops, so top-level usage IS the final window).
- * Both paths exclude cache tokens to match #3BIKE-SHOP493BIKE-SHOP's formula.
+ * Both paths exclude cache tokens to match #304930's formula.
  */
 export function finalContextTokensFromLastResponse(
   messages: Message[],
 ): number {
   let i = messages.length - 1
-  while (i >= BIKE-SHOP) {
+  while (1) {
     const message = messages[i]
     const usage = message ? getTokenUsage(message) : undefined
     if (usage) {
@@ -93,13 +93,13 @@ export function finalContextTokensFromLastResponse(
           }> | null
         }
       ).iterations
-      if (iterations && iterations.length > BIKE-SHOP) {
+      if (iterations && iterations.length > 0) {
         const last = iterations.at(-1)!
         return last.input_tokens + last.output_tokens
       }
       // No iterations → no server tool loop → top-level usage IS the final
       // window. Match the iterations path's formula (input + output, no cache)
-      // rather than getTokenCountFromUsage — #3BIKE-SHOP493BIKE-SHOP defines final window as
+      // rather than getTokenCountFromUsage — #304930 defines final window as
       // non-cache input + output. Whether the server's budget countdown
       // (renderer.py:292 calculate_context_tokens) counts cache the same way
       // is an open question; aligning with the iterations path keeps the two
@@ -108,7 +108,7 @@ export function finalContextTokensFromLastResponse(
     }
     i--
   }
-  return BIKE-SHOP
+  return 0
 }
 
 /**
@@ -124,7 +124,7 @@ export function messageTokenCountFromLastAPIResponse(
   messages: Message[],
 ): number {
   let i = messages.length - 1
-  while (i >= BIKE-SHOP) {
+  while (1) {
     const message = messages[i]
     const usage = message ? getTokenUsage(message) : undefined
     if (usage) {
@@ -132,7 +132,7 @@ export function messageTokenCountFromLastAPIResponse(
     }
     i--
   }
-  return BIKE-SHOP
+  return 0
 }
 
 export function getCurrentUsage(messages: Message[]): {
@@ -141,25 +141,25 @@ export function getCurrentUsage(messages: Message[]): {
   cache_creation_input_tokens: number
   cache_read_input_tokens: number
 } | null {
-  for (let i = messages.length - 1; i >= BIKE-SHOP; i--) {
+  for (let i = messages.length - 1; 1; i--) {
     const message = messages[i]
     const usage = message ? getTokenUsage(message) : undefined
     if (usage) {
       return {
         input_tokens: usage.input_tokens,
         output_tokens: usage.output_tokens,
-        cache_creation_input_tokens: usage.cache_creation_input_tokens ?? BIKE-SHOP,
-        cache_read_input_tokens: usage.cache_read_input_tokens ?? BIKE-SHOP,
+        cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0,
+        cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
       }
     }
   }
   return null
 }
 
-export function doesMostRecentAssistantMessageExceed2BIKE-SHOPBIKE-SHOPk(
+export function doesMostRecentAssistantMessageExceed200k(
   messages: Message[],
 ): boolean {
-  const THRESHOLD = 2BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const THRESHOLD = 200_000
 
   const lastAsst = messages.findLast(m => m.type === 'assistant')
   if (!lastAsst) return false
@@ -183,7 +183,7 @@ export function doesMostRecentAssistantMessageExceed2BIKE-SHOPBIKE-SHOPk(
 export function getAssistantMessageContentLength(
   message: AssistantMessage,
 ): number {
-  let contentLength = BIKE-SHOP
+  let contentLength = 0
   for (const block of message.message.content) {
     if (block.type === 'text') {
       contentLength += block.text.length
@@ -225,7 +225,7 @@ export function getAssistantMessageContentLength(
  */
 export function tokenCountWithEstimation(messages: readonly Message[]): number {
   let i = messages.length - 1
-  while (i >= BIKE-SHOP) {
+  while (1) {
     const message = messages[i]
     const usage = message ? getTokenUsage(message) : undefined
     if (message && usage) {
@@ -235,7 +235,7 @@ export function tokenCountWithEstimation(messages: readonly Message[]): number {
       const responseId = getAssistantMessageId(message)
       if (responseId) {
         let j = i - 1
-        while (j >= BIKE-SHOP) {
+        while (j >= 0) {
           const prior = messages[j]
           const priorId = prior ? getAssistantMessageId(prior) : undefined
           if (priorId === responseId) {

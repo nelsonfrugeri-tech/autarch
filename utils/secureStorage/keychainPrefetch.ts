@@ -30,7 +30,7 @@ import {
   primeKeychainCacheFromPrefetch,
 } from './macOsKeychainHelpers.js'
 
-const KEYCHAIN_PREFETCH_TIMEOUT_MS = 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const KEYCHAIN_PREFETCH_TIMEOUT_MS = 10_000
 
 // Shared with auth.ts getApiKeyFromConfigOrMacOSKeychain() so it can skip its
 // sync spawn when the prefetch already landed. Distinguishing "not started" (null)

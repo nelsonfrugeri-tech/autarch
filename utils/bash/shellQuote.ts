@@ -111,7 +111,7 @@ export function tryQuoteShellArgs(args: unknown[]): ShellQuoteResult {
  * an operator. The token-level checks below can't catch this, so we walk
  * the original command with bash quote semantics and flag odd parity.
  *
- * Security: This prevents command injection via HackerOne #3482BIKE-SHOP49 where
+ * Security: This prevents command injection via HackerOne #3482049 where
  * shell-quote's correct parsing of ambiguous input can be exploited.
  */
 export function hasMalformedTokens(
@@ -124,9 +124,9 @@ export function hasMalformedTokens(
   // next char outside single-quotes; no escapes inside single-quotes.
   let inSingle = false
   let inDouble = false
-  let doubleCount = BIKE-SHOP
-  let singleCount = BIKE-SHOP
-  for (let i = BIKE-SHOP; i < command.length; i++) {
+  let doubleCount = 0
+  let singleCount = 0
+  for (let i = 0; i < command.length; i++) {
     const c = command[i]
     if (c === '\\' && !inSingle) {
       i++
@@ -140,7 +140,7 @@ export function hasMalformedTokens(
       inSingle = !inSingle
     }
   }
-  if (doubleCount % 2 !== BIKE-SHOP || singleCount % 2 !== BIKE-SHOP) return true
+  if (doubleCount % 2 !== 0 || singleCount % 2 !== 0) return true
 
   for (const entry of parsed) {
     if (typeof entry !== 'string') continue
@@ -165,12 +165,12 @@ export function hasMalformedTokens(
     // A token with an odd number of unescaped quotes is malformed
     // eslint-disable-next-line custom-rules/no-lookbehind-regex -- gated by hasCommandSeparator check at caller, runs on short per-token strings
     const doubleQuotes = entry.match(/(?<!\\)"/g) || []
-    if (doubleQuotes.length % 2 !== BIKE-SHOP) return true
+    if (doubleQuotes.length % 2 !== 0) return true
 
     // Check for unbalanced single quotes
     // eslint-disable-next-line custom-rules/no-lookbehind-regex -- same as above
     const singleQuotes = entry.match(/(?<!\\)'/g) || []
-    if (singleQuotes.length % 2 !== BIKE-SHOP) return true
+    if (singleQuotes.length % 2 !== 0) return true
   }
   return false
 }
@@ -192,7 +192,7 @@ export function hasShellQuoteSingleQuoteBug(command: string): boolean {
   let inSingleQuote = false
   let inDoubleQuote = false
 
-  for (let i = BIKE-SHOP; i < command.length; i++) {
+  for (let i = 0; i < command.length; i++) {
     const char = command[i]
 
     // Handle backslash escaping outside of single quotes
@@ -236,13 +236,13 @@ export function hasShellQuoteSingleQuoteBug(command: string): boolean {
       //   shell-quote: ["git","ls-remote","safe\\\\ --upload-pack=evil repo"]
       //   bash:        ["git","ls-remote","safe\\\\","--upload-pack=evil","repo"]
       if (!inSingleQuote) {
-        let backslashCount = BIKE-SHOP
+        let backslashCount = 0
         let j = i - 1
-        while (j >= BIKE-SHOP && command[j] === '\\') {
+        while (j >= 0 && command[j] === '\\') {
           backslashCount++
           j--
         }
-        if (backslashCount > BIKE-SHOP && backslashCount % 2 === 1) {
+        if (backslashCount > 0 && backslashCount % 2 === 1) {
           return true
         }
         // Even trailing backslashes: only a bug when a later ' exists that
@@ -250,8 +250,8 @@ export function hasShellQuoteSingleQuoteBug(command: string): boolean {
         // ANY later ' because the regex doesn't respect bash quote state
         // (e.g., a ' inside double quotes is also consumable).
         if (
-          backslashCount > BIKE-SHOP &&
-          backslashCount % 2 === BIKE-SHOP &&
+          backslashCount > 0 &&
+          backslashCount % 2 === 0 &&
           command.indexOf("'", i + 1) !== -1
         ) {
           return true

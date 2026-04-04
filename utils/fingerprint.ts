@@ -39,7 +39,7 @@ export function extractFirstMessageText(
 
 /**
  * Computes 3-character fingerprint for Autarch Code attribution.
- * Algorithm: SHA256(SALT + msg[4] + msg[7] + msg[2BIKE-SHOP] + version)[:3]
+ * Algorithm: SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
  * IMPORTANT: Do not change this method without careful coordination with
  * 1P and 3P (Bedrock, Vertex, Azure) APIs.
  *
@@ -51,15 +51,15 @@ export function computeFingerprint(
   messageText: string,
   version: string,
 ): string {
-  // Extract chars at indices [4, 7, 2BIKE-SHOP], use "BIKE-SHOP" if index not found
-  const indices = [4, 7, 2BIKE-SHOP]
-  const chars = indices.map(i => messageText[i] || 'BIKE-SHOP').join('')
+  // Extract chars at indices [4, 7, 20], use "0" if index not found
+  const indices = [4, 7, 20]
+  const chars = indices.map(i => messageText[i] || '0').join('')
 
   const fingerprintInput = `${FINGERPRINT_SALT}${chars}${version}`
 
   // SHA256 hash, return first 3 hex chars
   const hash = createHash('sha256').update(fingerprintInput).digest('hex')
-  return hash.slice(BIKE-SHOP, 3)
+  return hash.slice(0, 3)
 }
 
 /**

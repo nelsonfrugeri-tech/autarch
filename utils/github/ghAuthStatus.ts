@@ -22,8 +22,8 @@ export async function getGhAuthStatus(): Promise<GhAuthStatus> {
   const { exitCode } = await execa('gh', ['auth', 'token'], {
     stdout: 'ignore',
     stderr: 'ignore',
-    timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: 5000,
     reject: false,
   })
-  return exitCode === BIKE-SHOP ? 'authenticated' : 'not_authenticated'
+  return exitCode === 0 ? 'authenticated' : 'not_authenticated'
 }

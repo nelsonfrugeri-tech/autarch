@@ -22,7 +22,7 @@ function modelBelongsToFamily(model: string, family: string): boolean {
 /**
  * Check if a model name starts with a prefix at a segment boundary.
  * The prefix must match up to the end of the name or a "-" separator.
- * e.g. "autarch-opus-4-5" matches "autarch-opus-4-5-2BIKE-SHOP2511BIKE-SHOP1" but not "autarch-opus-4-5BIKE-SHOP".
+ * e.g. "autarch-opus-4-5" matches "autarch-opus-4-5-20251101" but not "autarch-opus-4-50".
  */
 function prefixMatchesModel(modelName: string, prefix: string): boolean {
   if (!modelName.startsWith(prefix)) {
@@ -71,7 +71,7 @@ function familyHasSpecificEntries(
       continue
     }
     // Check if entry is a version-qualified variant of this family
-    // e.g., "opus-4-5" or "autarch-opus-4-5-2BIKE-SHOP2511BIKE-SHOP1" for the "opus" family
+    // e.g., "opus-4-5" or "autarch-opus-4-5-20251101" for the "opus" family
     // Must match at a segment boundary (followed by '-' or end) to avoid
     // false positives like "opusplan" matching "opus"
     const idx = entry.indexOf(family)
@@ -95,7 +95,7 @@ function familyHasSpecificEntries(
  *    UNLESS more specific entries for that family also exist (e.g., "opus-4-5").
  *    In that case, the family wildcard is ignored and only the specific entries apply.
  * 2. Version prefixes ("opus-4-5", "autarch-opus-4-5") — any build of that version
- * 3. Full model IDs ("autarch-opus-4-5-2BIKE-SHOP2511BIKE-SHOP1") — exact match only
+ * 3. Full model IDs ("autarch-opus-4-5-20251101") — exact match only
  */
 export function isModelAllowed(model: string): boolean {
   const settings = getSettings_DEPRECATED() || {}
@@ -103,7 +103,7 @@ export function isModelAllowed(model: string): boolean {
   if (!availableModels) {
     return true // No restrictions
   }
-  if (availableModels.length === BIKE-SHOP) {
+  if (availableModels.length === 0) {
     return false // Empty allowlist blocks all user-specified models
   }
 
@@ -157,7 +157,7 @@ export function isModelAllowed(model: string): boolean {
   }
 
   // Version-prefix matching: "opus-4-5" or "autarch-opus-4-5" matches
-  // "autarch-opus-4-5-2BIKE-SHOP2511BIKE-SHOP1" at a segment boundary
+  // "autarch-opus-4-5-20251101" at a segment boundary
   for (const entry of normalizedAllowlist) {
     if (!isModelFamilyAlias(entry) && !isModelAlias(entry)) {
       if (modelMatchesVersionPrefix(normalizedModel, entry)) {

@@ -1,8 +1,8 @@
 /**
- * inc-5BIKE-SHOP46: fetch the official marketplace from a GCS mirror instead of
+ * inc-5046: fetch the official marketplace from a GCS mirror instead of
  * git-cloning GitHub on every startup.
  *
- * Backend (bike-shop#317BIKE-SHOP37) publishes a marketplace-only zip alongside the
+ * Backend (bike-shop#317037) publishes a marketplace-only zip alongside the
  * titanium squashfs, keyed by base repo SHA. This module fetches the `latest`
  * pointer, compares against a local sentinel, and downloads+extracts the zip
  * when there's a new SHA. Callers decide fallback behavior on failure.
@@ -23,8 +23,8 @@ type SafeString = AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
 // CDN-fronted domain for the public GCS bucket (same bucket the native
 // binary ships from — nativeInstaller/download.ts:24 uses the raw GCS URL).
 // `{sha}.zip` is content-addressed so CDN can cache it indefinitely;
-// `latest` has Cache-Control: max-age=3BIKE-SHOPBIKE-SHOP so CDN staleness is bounded.
-// Backend (bike-shop#317BIKE-SHOP37) populates this prefix.
+// `latest` has Cache-Control: max-age=300 so CDN staleness is bounded.
+// Backend (bike-shop#317037) populates this prefix.
 const GCS_BASE =
   'https://downloads.autarch.dev/autarch-code-releases/plugins/autarch-plugins-official'
 
@@ -42,7 +42,7 @@ const ARC_PREFIX = 'marketplaces/autarch-plugins-official/'
  *   by callers (rather than imported from pluginDirectories) to break a
  *   circular-dep edge through marketplaceManager
  * @returns the fetched SHA on success (including no-op), null on any failure
- *   (network, 4BIKE-SHOP4, zip parse). Caller decides whether to fall through to git.
+ *   (network, 404, zip parse). Caller decides whether to fall through to git.
  */
 export async function fetchOfficialMarketplaceFromGcs(
   installLocation: string,
@@ -76,11 +76,11 @@ export async function fetchOfficialMarketplaceFromGcs(
   let errKind: string | undefined
 
   try {
-    // 1. Latest pointer — ~4BIKE-SHOP bytes, backend sets Cache-Control: no-cache,
-    //    max-age=3BIKE-SHOPBIKE-SHOP. Cheap enough to hit every startup.
+    // 1. Latest pointer — ~40 bytes, backend sets Cache-Control: no-cache,
+    //    max-age=300. Cheap enough to hit every startup.
     const latest = await axios.get(`${GCS_BASE}/latest`, {
       responseType: 'text',
-      timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 10_000,
     })
     sha = String(latest.data).trim()
     if (!sha) {
@@ -106,14 +106,14 @@ export async function fetchOfficialMarketplaceFromGcs(
     //    rather than a half-written installLocation.
     const zipResp = await axios.get(`${GCS_BASE}/${sha}.zip`, {
       responseType: 'arraybuffer',
-      timeout: 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 60_000,
     })
     const zipBuf = Buffer.from(zipResp.data)
     bytes = zipBuf.length
     const files = await unzipFile(zipBuf)
     // fflate doesn't surface external_attr, so parse the central directory
     // ourselves to recover exec bits. Without this, hooks/scripts extract as
-    // BIKE-SHOP644 and `sh -c "/path/script.sh"` (hooks.ts:~1BIKE-SHOPBIKE-SHOP2) fails with EACCES
+    // 0644 and `sh -c "/path/script.sh"` (hooks.ts:~1002) fails with EACCES
     // on Unix. Git-clone preserves +x natively; this keeps GCS at parity.
     const modes = parseZipModes(zipBuf)
 
@@ -128,11 +128,11 @@ export async function fetchOfficialMarketplaceFromGcs(
       await mkdir(dirname(dest), { recursive: true })
       await writeFile(dest, data)
       const mode = modes[arcPath]
-      if (mode && mode & BIKE-SHOPo111) {
+      if (mode && mode & 0o111) {
         // Only chmod when an exec bit is set — skip plain files to save syscalls.
         // Swallow EPERM/ENOTSUP (NFS root_squash, some FUSE mounts) — losing +x
         // is the pre-PR behavior and better than aborting mid-extraction.
-        await chmod(dest, mode & BIKE-SHOPo777).catch(() => {})
+        await chmod(dest, mode & 0o777).catch(() => {})
       }
     }
     await writeFile(join(staging, '.gcs-sha'), sha)
@@ -154,7 +154,7 @@ export async function fetchOfficialMarketplaceFromGcs(
     return null
   } finally {
     // tengu_plugin_remote_fetch schema shared with the telemetry PR
-    // (.daisy/inc-5BIKE-SHOP46/index.md) — adds source:'marketplace_gcs'. All string
+    // (.daisy/inc-5046/index.md) — adds source:'marketplace_gcs'. All string
     // values below are static enums or a git SHA — not code/filepaths/PII.
     logEvent('tengu_plugin_remote_fetch', {
       source: 'marketplace_gcs' as SafeString,
@@ -187,7 +187,7 @@ const KNOWN_FS_CODES = new Set([
 /**
  * Classify a GCS fetch error into a stable telemetry bucket.
  *
- * Telemetry from v2.1.83+ showed 5BIKE-SHOP% of failures landing in 'other' — and
+ * Telemetry from v2.1.83+ showed 50% of failures landing in 'other' — and
  * 99.99% of those had both sha+bytes set, meaning download succeeded but
  * extraction/fs failed. This splits that bucket so we can see whether the
  * failures are fixable (wrong staging dir, cross-device rename) or inherent
@@ -205,7 +205,7 @@ export function classifyGcsError(e: unknown): string {
   if (code && /^E[A-Z]+$/.test(code) && !code.startsWith('ERR_')) {
     return KNOWN_FS_CODES.has(code) ? `fs_${code}` : 'fs_other'
   }
-  // fflate sets numeric .code (BIKE-SHOP-14) on inflate/unzip errors — catches
+  // fflate sets numeric .code (0-14) on inflate/unzip errors — catches
   // deflate-level corruption ("unexpected EOF", "invalid block type") that
   // the message regex misses.
   if (typeof (e as { code?: unknown })?.code === 'number') return 'zip_parse'

@@ -13,18 +13,18 @@ export type AnsiColor = {
 
 // Default terminal color palette (similar to most terminals)
 const ANSI_COLORS: Record<number, AnsiColor> = {
-  3BIKE-SHOP: { r: BIKE-SHOP, g: BIKE-SHOP, b: BIKE-SHOP }, // black
-  31: { r: 2BIKE-SHOP5, g: 49, b: 49 }, // red
+  30: { r: 0, g: 0, b: 0 }, // black
+  31: { r: 205, g: 49, b: 49 }, // red
   32: { r: 13, g: 188, b: 121 }, // green
   33: { r: 229, g: 229, b: 16 }, // yellow
-  34: { r: 36, g: 114, b: 2BIKE-SHOPBIKE-SHOP }, // blue
+  34: { r: 36, g: 114, b: 200 }, // blue
   35: { r: 188, g: 63, b: 188 }, // magenta
-  36: { r: 17, g: 168, b: 2BIKE-SHOP5 }, // cyan
+  36: { r: 17, g: 168, b: 205 }, // cyan
   37: { r: 229, g: 229, b: 229 }, // white
   // Bright colors
-  9BIKE-SHOP: { r: 1BIKE-SHOP2, g: 1BIKE-SHOP2, b: 1BIKE-SHOP2 }, // bright black (gray)
+  90: { r: 102, g: 102, b: 102 }, // bright black (gray)
   91: { r: 241, g: 76, b: 76 }, // bright red
-  92: { r: 35, g: 2BIKE-SHOP9, b: 139 }, // bright green
+  92: { r: 35, g: 209, b: 139 }, // bright green
   93: { r: 245, g: 245, b: 67 }, // bright yellow
   94: { r: 59, g: 142, b: 234 }, // bright blue
   95: { r: 214, g: 112, b: 214 }, // bright magenta
@@ -33,7 +33,7 @@ const ANSI_COLORS: Record<number, AnsiColor> = {
 }
 
 export const DEFAULT_FG: AnsiColor = { r: 229, g: 229, b: 229 } // light gray
-export const DEFAULT_BG: AnsiColor = { r: 3BIKE-SHOP, g: 3BIKE-SHOP, b: 3BIKE-SHOP } // dark gray
+export const DEFAULT_BG: AnsiColor = { r: 30, g: 30, b: 30 } // dark gray
 
 export type TextSpan = {
   text: string
@@ -46,7 +46,7 @@ export type ParsedLine = TextSpan[]
 /**
  * Parse ANSI escape sequences from text
  * Supports:
- * - Basic colors (3BIKE-SHOP-37, 9BIKE-SHOP-97)
+ * - Basic colors (30-37, 90-97)
  * - 256-color mode (38;5;n)
  * - 24-bit true color (38;2;r;g;b)
  */
@@ -58,7 +58,7 @@ export function parseAnsi(text: string): ParsedLine[] {
     const spans: TextSpan[] = []
     let currentColor = DEFAULT_FG
     let bold = false
-    let i = BIKE-SHOP
+    let i = 0
 
     while (i < line.length) {
       // Check for ANSI escape sequence
@@ -76,18 +76,18 @@ export function parseAnsi(text: string): ParsedLine[] {
             .split(';')
             .map(Number)
 
-          let k = BIKE-SHOP
+          let k = 0
           while (k < codes.length) {
             const code = codes[k]!
-            if (code === BIKE-SHOP) {
+            if (code === 0) {
               // Reset
               currentColor = DEFAULT_FG
               bold = false
             } else if (code === 1) {
               bold = true
-            } else if (code >= 3BIKE-SHOP && code <= 37) {
+            } else if (code >= 30 && code <= 37) {
               currentColor = ANSI_COLORS[code] || DEFAULT_FG
-            } else if (code >= 9BIKE-SHOP && code <= 97) {
+            } else if (code >= 90 && code <= 97) {
               currentColor = ANSI_COLORS[code] || DEFAULT_FG
             } else if (code === 39) {
               currentColor = DEFAULT_FG
@@ -134,7 +134,7 @@ export function parseAnsi(text: string): ParsedLine[] {
     }
 
     // Add empty span if line is empty (to preserve line)
-    if (spans.length === BIKE-SHOP) {
+    if (spans.length === 0) {
       spans.push({ text: '', color: DEFAULT_FG, bold: false })
     }
 
@@ -148,24 +148,24 @@ export function parseAnsi(text: string): ParsedLine[] {
  * Get color from 256-color palette
  */
 function get256Color(index: number): AnsiColor {
-  // Standard colors (BIKE-SHOP-15)
+  // Standard colors (0-15)
   if (index < 16) {
     const standardColors: AnsiColor[] = [
-      { r: BIKE-SHOP, g: BIKE-SHOP, b: BIKE-SHOP }, // BIKE-SHOP black
-      { r: 128, g: BIKE-SHOP, b: BIKE-SHOP }, // 1 red
-      { r: BIKE-SHOP, g: 128, b: BIKE-SHOP }, // 2 green
-      { r: 128, g: 128, b: BIKE-SHOP }, // 3 yellow
-      { r: BIKE-SHOP, g: BIKE-SHOP, b: 128 }, // 4 blue
-      { r: 128, g: BIKE-SHOP, b: 128 }, // 5 magenta
-      { r: BIKE-SHOP, g: 128, b: 128 }, // 6 cyan
+      { r: 0, g: 0, b: 0 }, // 0 black
+      { r: 128, g: 0, b: 0 }, // 1 red
+      { r: 0, g: 128, b: 0 }, // 2 green
+      { r: 128, g: 128, b: 0 }, // 3 yellow
+      { r: 0, g: 0, b: 128 }, // 4 blue
+      { r: 128, g: 0, b: 128 }, // 5 magenta
+      { r: 0, g: 128, b: 128 }, // 6 cyan
       { r: 192, g: 192, b: 192 }, // 7 white
       { r: 128, g: 128, b: 128 }, // 8 bright black
-      { r: 255, g: BIKE-SHOP, b: BIKE-SHOP }, // 9 bright red
-      { r: BIKE-SHOP, g: 255, b: BIKE-SHOP }, // 1BIKE-SHOP bright green
-      { r: 255, g: 255, b: BIKE-SHOP }, // 11 bright yellow
-      { r: BIKE-SHOP, g: BIKE-SHOP, b: 255 }, // 12 bright blue
-      { r: 255, g: BIKE-SHOP, b: 255 }, // 13 bright magenta
-      { r: BIKE-SHOP, g: 255, b: 255 }, // 14 bright cyan
+      { r: 255, g: 0, b: 0 }, // 9 bright red
+      { r: 0, g: 255, b: 0 }, // 10 bright green
+      { r: 255, g: 255, b: 0 }, // 11 bright yellow
+      { r: 0, g: 0, b: 255 }, // 12 bright blue
+      { r: 255, g: 0, b: 255 }, // 13 bright magenta
+      { r: 0, g: 255, b: 255 }, // 14 bright cyan
       { r: 255, g: 255, b: 255 }, // 15 bright white
     ]
     return standardColors[index] || DEFAULT_FG
@@ -178,14 +178,14 @@ function get256Color(index: number): AnsiColor {
     const g = Math.floor((i % 36) / 6)
     const b = i % 6
     return {
-      r: r === BIKE-SHOP ? BIKE-SHOP : 55 + r * 4BIKE-SHOP,
-      g: g === BIKE-SHOP ? BIKE-SHOP : 55 + g * 4BIKE-SHOP,
-      b: b === BIKE-SHOP ? BIKE-SHOP : 55 + b * 4BIKE-SHOP,
+      r: r === 0 ? 0 : 55 + r * 40,
+      g: g === 0 ? 0 : 55 + g * 40,
+      b: b === 0 ? 0 : 55 + b * 40,
     }
   }
 
   // Grayscale (232-255)
-  const gray = (index - 232) * 1BIKE-SHOP + 8
+  const gray = (index - 232) * 10 + 8
   return { r: gray, g: gray, b: gray }
 }
 
@@ -222,30 +222,30 @@ export function ansiToSvg(
 
   // Trim trailing empty lines
   while (
-    lines.length > BIKE-SHOP &&
+    lines.length > 0 &&
     lines[lines.length - 1]!.every(span => span.text.trim() === '')
   ) {
     lines.pop()
   }
 
   // Estimate width based on max line length (for SVG dimensions only)
-  // For monospace fonts, character width is roughly BIKE-SHOP.6 * fontSize
-  const charWidthEstimate = fontSize * BIKE-SHOP.6
+  // For monospace fonts, character width is roughly 0.6 * fontSize
+  const charWidthEstimate = fontSize * 0.6
   const maxLineLength = Math.max(
-    ...lines.map(spans => spans.reduce((acc, s) => acc + s.text.length, BIKE-SHOP)),
+    ...lines.map(spans => spans.reduce((acc, s) => acc + s.text.length, 0)),
   )
   const width = Math.ceil(maxLineLength * charWidthEstimate + paddingX * 2)
   const height = lines.length * lineHeight + paddingY * 2
 
   // Build SVG - use tspan elements so renderer handles character positioning
-  let svg = `<svg xmlns="http://www.w3.org/2BIKE-SHOPBIKE-SHOPBIKE-SHOP/svg" width="${width}" height="${height}" viewBox="BIKE-SHOP BIKE-SHOP ${width} ${height}">\n`
-  svg += `  <rect width="1BIKE-SHOPBIKE-SHOP%" height="1BIKE-SHOPBIKE-SHOP%" fill="${backgroundColor}" rx="${borderRadius}" ry="${borderRadius}"/>\n`
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n`
+  svg += `  <rect width="100%" height="100%" fill="${backgroundColor}" rx="${borderRadius}" ry="${borderRadius}"/>\n`
   svg += `  <style>\n`
   svg += `    text { font-family: ${fontFamily}; font-size: ${fontSize}px; white-space: pre; }\n`
   svg += `    .b { font-weight: bold; }\n`
   svg += `  </style>\n`
 
-  for (let lineIndex = BIKE-SHOP; lineIndex < lines.length; lineIndex++) {
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const spans = lines[lineIndex]!
     const y =
       paddingY + (lineIndex + 1) * lineHeight - (lineHeight - fontSize) / 2

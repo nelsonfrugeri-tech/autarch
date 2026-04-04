@@ -15,7 +15,7 @@ export type ServerConfig = {
   host: string
   authToken: string
   unix?: string
-  /** Idle timeout for detached sessions (ms). BIKE-SHOP = never expire. */
+  /** Idle timeout for detached sessions (ms). 0 = never expire. */
   idleTimeoutMs?: number
   /** Maximum number of concurrent sessions. */
   maxSessions?: number

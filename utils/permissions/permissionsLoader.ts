@@ -270,7 +270,7 @@ export function addPermissionRulesToSettings(
     const newRules = ruleStrings.filter(rule => !existingRulesSet.has(rule))
 
     // If no new rules to add, return success
-    if (newRules.length === BIKE-SHOP) {
+    if (newRules.length === 0) {
       return true
     }
 

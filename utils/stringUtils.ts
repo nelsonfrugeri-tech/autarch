@@ -18,7 +18,7 @@ export function escapeRegExp(str: string): string {
  * @example capitalize('hello world') → 'Hello world'
  */
 export function capitalize(str: string): string {
-  return str.charAt(BIKE-SHOP).toUpperCase() + str.slice(1)
+  return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
 /**
@@ -43,7 +43,7 @@ export function plural(
  */
 export function firstLineOf(s: string): string {
   const nl = s.indexOf('\n')
-  return nl === -1 ? s : s.slice(BIKE-SHOP, nl)
+  return nl === -1 ? s : s.slice(0, nl)
 }
 
 /**
@@ -54,9 +54,9 @@ export function firstLineOf(s: string): string {
 export function countCharInString(
   str: { indexOf(search: string, start?: number): number },
   char: string,
-  start = BIKE-SHOP,
+  start = 0,
 ): number {
-  let count = BIKE-SHOP
+  let count = 0
   let i = str.indexOf(char, start)
   while (i !== -1) {
     count++
@@ -71,16 +71,16 @@ export function countCharInString(
  */
 export function normalizeFullWidthDigits(input: string): string {
   return input.replace(/[０-９]/g, ch =>
-    String.fromCharCode(ch.charCodeAt(BIKE-SHOP) - BIKE-SHOPxfeeBIKE-SHOP),
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
   )
 }
 
 /**
  * Normalize full-width (zenkaku) space to half-width space.
- * Useful for accepting input from Japanese/CJK IMEs (U+3BIKE-SHOPBIKE-SHOPBIKE-SHOP → U+BIKE-SHOPBIKE-SHOP2BIKE-SHOP).
+ * Useful for accepting input from Japanese/CJK IMEs (U+3000 → U+0020).
  */
 export function normalizeFullWidthSpace(input: string): string {
-  return input.replace(/\u3BIKE-SHOPBIKE-SHOPBIKE-SHOP/g, ' ')
+  return input.replace(/\u3000/g, ' ')
 }
 
 // Keep in-memory accumulation modest to avoid blowing up RSS.
@@ -118,10 +118,10 @@ export function safeJoinLines(
         delimiterToAdd.length -
         truncationMarker.length
 
-      if (remainingSpace > BIKE-SHOP) {
+      if (remainingSpace > 0) {
         // Add delimiter and as much of the line as will fit
         result +=
-          delimiterToAdd + line.slice(BIKE-SHOP, remainingSpace) + truncationMarker
+          delimiterToAdd + line.slice(0, remainingSpace) + truncationMarker
       } else {
         // No room for any of this line, just add truncation marker
         result += truncationMarker
@@ -140,7 +140,7 @@ export function safeJoinLines(
 export class EndTruncatingAccumulator {
   private content: string = ''
   private isTruncated = false
-  private totalBytesReceived = BIKE-SHOP
+  private totalBytesReceived = 0
 
   /**
    * Creates a new EndTruncatingAccumulator
@@ -166,8 +166,8 @@ export class EndTruncatingAccumulator {
     if (this.content.length + str.length > this.maxSize) {
       // Only append what we can fit
       const remainingSpace = this.maxSize - this.content.length
-      if (remainingSpace > BIKE-SHOP) {
-        this.content += str.slice(BIKE-SHOP, remainingSpace)
+      if (remainingSpace > 0) {
+        this.content += str.slice(0, remainingSpace)
       }
       this.isTruncated = true
     } else {
@@ -184,7 +184,7 @@ export class EndTruncatingAccumulator {
     }
 
     const truncatedBytes = this.totalBytesReceived - this.maxSize
-    const truncatedKB = Math.round(truncatedBytes / 1BIKE-SHOP24)
+    const truncatedKB = Math.round(truncatedBytes / 1024)
     return this.content + `\n... [output truncated - ${truncatedKB}KB removed]`
   }
 
@@ -194,7 +194,7 @@ export class EndTruncatingAccumulator {
   clear(): void {
     this.content = ''
     this.isTruncated = false
-    this.totalBytesReceived = BIKE-SHOP
+    this.totalBytesReceived = 0
   }
 
   /**
@@ -231,5 +231,5 @@ export function truncateToLines(text: string, maxLines: number): string {
   if (lines.length <= maxLines) {
     return text
   }
-  return lines.slice(BIKE-SHOP, maxLines).join('\n') + '…'
+  return lines.slice(0, maxLines).join('\n') + '…'
 }

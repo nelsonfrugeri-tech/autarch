@@ -31,7 +31,7 @@ export function extractGlobBaseDirectory(pattern: string): {
   }
 
   // Get everything before the first glob character
-  const staticPrefix = pattern.slice(BIKE-SHOP, match.index)
+  const staticPrefix = pattern.slice(0, match.index)
 
   // Find the last path separator in the static prefix
   const lastSepIndex = Math.max(
@@ -44,12 +44,12 @@ export function extractGlobBaseDirectory(pattern: string): {
     return { baseDir: '', relativePattern: pattern }
   }
 
-  let baseDir = staticPrefix.slice(BIKE-SHOP, lastSepIndex)
+  let baseDir = staticPrefix.slice(0, lastSepIndex)
   const relativePattern = pattern.slice(lastSepIndex + 1)
 
   // Handle root directory patterns (e.g., /*.txt on Unix or C:/*.txt on Windows)
-  // When lastSepIndex is BIKE-SHOP, baseDir is empty but we need to use '/' as the root
-  if (baseDir === '' && lastSepIndex === BIKE-SHOP) {
+  // When lastSepIndex is 0, baseDir is empty but we need to use '/' as the root
+  if (baseDir === '' && lastSepIndex === 0) {
     baseDir = '/'
   }
 
@@ -92,11 +92,11 @@ export async function glob(
   // --files: list files instead of searching content
   // --glob: filter by pattern
   // --sort=modified: sort by modification time (oldest first)
-  // --no-ignore: don't respect .gitignore (default true, set CLAUDE_CODE_GLOB_NO_IGNORE=false to respect .gitignore)
-  // --hidden: include hidden files (default true, set CLAUDE_CODE_GLOB_HIDDEN=false to exclude)
+  // --no-ignore: don't respect .gitignore (default true, set AUTARCH_CODE_GLOB_NO_IGNORE=false to respect .gitignore)
+  // --hidden: include hidden files (default true, set AUTARCH_CODE_GLOB_HIDDEN=false to exclude)
   // Note: use || instead of ?? to treat empty string as unset (defaulting to true)
-  const noIgnore = isEnvTruthy(process.env.CLAUDE_CODE_GLOB_NO_IGNORE || 'true')
-  const hidden = isEnvTruthy(process.env.CLAUDE_CODE_GLOB_HIDDEN || 'true')
+  const noIgnore = isEnvTruthy(process.env.AUTARCH_CODE_GLOB_NO_IGNORE || 'true')
+  const hidden = isEnvTruthy(process.env.AUTARCH_CODE_GLOB_HIDDEN || 'true')
   const args = [
     '--files',
     '--glob',

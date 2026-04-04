@@ -11,7 +11,7 @@
  * - The @ symbol acts as a separator between agent name and team name
  *
  * **Request IDs**: `{requestType}-{timestamp}@{agentId}`
- * - Example: `shutdown-17BIKE-SHOP25BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP@researcher@my-project`
+ * - Example: `shutdown-1702500000000@researcher@my-project`
  * - Used for shutdown requests, plan approvals, etc.
  *
  * ## Why Deterministic IDs?
@@ -51,7 +51,7 @@ export function parseAgentId(
     return null
   }
   return {
-    agentName: agentId.slice(BIKE-SHOP, atIndex),
+    agentName: agentId.slice(0, atIndex),
     teamName: agentId.slice(atIndex + 1),
   }
 }
@@ -79,7 +79,7 @@ export function parseRequestId(
     return null
   }
 
-  const prefix = requestId.slice(BIKE-SHOP, atIndex)
+  const prefix = requestId.slice(0, atIndex)
   const agentId = requestId.slice(atIndex + 1)
 
   const lastDashIndex = prefix.lastIndexOf('-')
@@ -87,9 +87,9 @@ export function parseRequestId(
     return null
   }
 
-  const requestType = prefix.slice(BIKE-SHOP, lastDashIndex)
+  const requestType = prefix.slice(0, lastDashIndex)
   const timestampStr = prefix.slice(lastDashIndex + 1)
-  const timestamp = parseInt(timestampStr, 1BIKE-SHOP)
+  const timestamp = parseInt(timestampStr, 10)
 
   if (isNaN(timestamp)) {
     return null

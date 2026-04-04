@@ -9,7 +9,7 @@ import { toError } from './errors.js'
 import { jsonParse, jsonStringify } from './slowOperations.js'
 
 // WebSocket readyState constants (same for both native and ws)
-const WS_CONNECTING = BIKE-SHOP
+const WS_CONNECTING = 0
 const WS_OPEN = 1
 
 // Minimal interface shared by globalThis.WebSocket and ws.WebSocket

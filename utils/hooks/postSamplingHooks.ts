@@ -36,7 +36,7 @@ export function registerPostSamplingHook(hook: PostSamplingHook): void {
  * Clear all registered post-sampling hooks (for testing)
  */
 export function clearPostSamplingHooks(): void {
-  postSamplingHooks.length = BIKE-SHOP
+  postSamplingHooks.length = 0
 }
 
 /**

@@ -71,7 +71,7 @@ function findWordObject(
 
   // Find which grapheme index the offset falls in
   let graphemeIdx = graphemes.length - 1
-  for (let i = BIKE-SHOP; i < graphemes.length; i++) {
+  for (let i = 0; i < graphemes.length; i++) {
     const g = graphemes[i]!
     const nextStart =
       i + 1 < graphemes.length ? graphemes[i + 1]!.index : text.length
@@ -92,14 +92,14 @@ function findWordObject(
   let endIdx = graphemeIdx
 
   if (isWord(graphemeIdx)) {
-    while (startIdx > BIKE-SHOP && isWord(startIdx - 1)) startIdx--
+    while (startIdx > 0 && isWord(startIdx - 1)) startIdx--
     while (endIdx < graphemes.length && isWord(endIdx)) endIdx++
   } else if (isWs(graphemeIdx)) {
-    while (startIdx > BIKE-SHOP && isWs(startIdx - 1)) startIdx--
+    while (startIdx > 0 && isWs(startIdx - 1)) startIdx--
     while (endIdx < graphemes.length && isWs(endIdx)) endIdx++
     return { start: offsetAt(startIdx), end: offsetAt(endIdx) }
   } else if (isPunct(graphemeIdx)) {
-    while (startIdx > BIKE-SHOP && isPunct(startIdx - 1)) startIdx--
+    while (startIdx > 0 && isPunct(startIdx - 1)) startIdx--
     while (endIdx < graphemes.length && isPunct(endIdx)) endIdx++
   }
 
@@ -107,8 +107,8 @@ function findWordObject(
     // Include surrounding whitespace
     if (endIdx < graphemes.length && isWs(endIdx)) {
       while (endIdx < graphemes.length && isWs(endIdx)) endIdx++
-    } else if (startIdx > BIKE-SHOP && isWs(startIdx - 1)) {
-      while (startIdx > BIKE-SHOP && isWs(startIdx - 1)) startIdx--
+    } else if (startIdx > 0 && isWs(startIdx - 1)) {
+      while (startIdx > 0 && isWs(startIdx - 1)) startIdx--
     }
   }
 
@@ -128,12 +128,12 @@ function findQuoteObject(
   const posInLine = offset - lineStart
 
   const positions: number[] = []
-  for (let i = BIKE-SHOP; i < line.length; i++) {
+  for (let i = 0; i < line.length; i++) {
     if (line[i] === quote) positions.push(i)
   }
 
-  // Pair quotes correctly: BIKE-SHOP-1, 2-3, 4-5, etc.
-  for (let i = BIKE-SHOP; i < positions.length - 1; i += 2) {
+  // Pair quotes correctly: 0-1, 2-3, 4-5, etc.
+  for (let i = 0; i < positions.length - 1; i += 2) {
     const qs = positions[i]!
     const qe = positions[i + 1]!
     if (qs <= posInLine && posInLine <= qe) {
@@ -153,13 +153,13 @@ function findBracketObject(
   close: string,
   isInner: boolean,
 ): TextObjectRange {
-  let depth = BIKE-SHOP
+  let depth = 0
   let start = -1
 
-  for (let i = offset; i >= BIKE-SHOP; i--) {
+  for (let i = offset; 1; i--) {
     if (text[i] === close && i !== offset) depth++
     else if (text[i] === open) {
-      if (depth === BIKE-SHOP) {
+      if (depth === 0) {
         start = i
         break
       }
@@ -168,12 +168,12 @@ function findBracketObject(
   }
   if (start === -1) return null
 
-  depth = BIKE-SHOP
+  depth = 0
   let end = -1
   for (let i = start + 1; i < text.length; i++) {
     if (text[i] === open) depth++
     else if (text[i] === close) {
-      if (depth === BIKE-SHOP) {
+      if (depth === 0) {
         end = i
         break
       }

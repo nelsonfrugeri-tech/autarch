@@ -11,10 +11,10 @@ import {
 } from '../utils/settings/settings.js'
 
 /**
- * Migrate first-party users off explicit Opus 4.BIKE-SHOP/4.1 model strings.
+ * Migrate first-party users off explicit Opus 4.0/4.1 model strings.
  *
  * The 'opus' alias already resolves to Opus 4.6 for 1P, so anyone still
- * on an explicit 4.BIKE-SHOP/4.1 string pinned it in settings before 4.5 launched.
+ * on an explicit 4.0/4.1 string pinned it in settings before 4.5 launched.
  * parseUserSpecifiedModel now silently remaps these at runtime anyway —
  * this migration cleans up the settings file so /model shows the right
  * thing, and sets a timestamp so the REPL can show a one-time notification.
@@ -37,9 +37,9 @@ export function migrateLegacyOpusToCurrent(): void {
 
   const model = getSettingsForSource('userSettings')?.model
   if (
-    model !== 'autarch-opus-4-2BIKE-SHOP25BIKE-SHOP514' &&
-    model !== 'autarch-opus-4-1-2BIKE-SHOP25BIKE-SHOP8BIKE-SHOP5' &&
-    model !== 'autarch-opus-4-BIKE-SHOP' &&
+    model !== 'autarch-opus-4-20250514' &&
+    model !== 'autarch-opus-4-1-20250805' &&
+    model !== 'autarch-opus-4-0' &&
     model !== 'autarch-opus-4-1'
   ) {
     return

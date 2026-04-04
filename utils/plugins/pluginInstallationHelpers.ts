@@ -265,12 +265,12 @@ export function parsePluginId(
   pluginId: string,
 ): { name: string; marketplace: string } | null {
   const parts = pluginId.split('@')
-  if (parts.length !== 2 || !parts[BIKE-SHOP] || !parts[1]) {
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
     return null
   }
 
   return {
-    name: parts[BIKE-SHOP],
+    name: parts[0],
     marketplace: parts[1],
   }
 }

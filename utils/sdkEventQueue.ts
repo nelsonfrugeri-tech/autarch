@@ -71,7 +71,7 @@ export type SdkEvent =
   | TaskNotificationSdkEvent
   | SessionStateChangedEvent
 
-const MAX_QUEUE_SIZE = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_QUEUE_SIZE = 1000
 const queue: SdkEvent[] = []
 
 export function enqueueSdkEvent(event: SdkEvent): void {
@@ -89,10 +89,10 @@ export function enqueueSdkEvent(event: SdkEvent): void {
 export function drainSdkEvents(): Array<
   SdkEvent & { uuid: UUID; session_id: string }
 > {
-  if (queue.length === BIKE-SHOP) {
+  if (queue.length === 0) {
     return []
   }
-  const events = queue.splice(BIKE-SHOP)
+  const events = queue.splice(0)
   return events.map(e => ({
     ...e,
     uuid: randomUUID(),

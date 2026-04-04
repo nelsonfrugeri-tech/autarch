@@ -21,7 +21,7 @@ export const LITE_READ_BUF_SIZE = 65536
 // ---------------------------------------------------------------------------
 
 const uuidRegex =
-  /^[BIKE-SHOP-9a-f]{8}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{12}$/i
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function validateUuid(maybeUuid: unknown): UUID | null {
   if (typeof maybeUuid !== 'string') return null
@@ -57,7 +57,7 @@ export function extractJsonStringField(
   const patterns = [`"${key}":"`, `"${key}": "`]
   for (const pattern of patterns) {
     const idx = text.indexOf(pattern)
-    if (idx < BIKE-SHOP) continue
+    if (idx < 0) continue
 
     const valueStart = idx + pattern.length
     let i = valueStart
@@ -86,10 +86,10 @@ export function extractLastJsonStringField(
   const patterns = [`"${key}":"`, `"${key}": "`]
   let lastValue: string | undefined
   for (const pattern of patterns) {
-    let searchFrom = BIKE-SHOP
+    let searchFrom = 0
     while (true) {
       const idx = text.indexOf(pattern, searchFrom)
-      if (idx < BIKE-SHOP) break
+      if (idx < 0) break
 
       const valueStart = idx + pattern.length
       let i = valueStart
@@ -130,16 +130,16 @@ const COMMAND_NAME_RE = /<command-name>(.*?)<\/command-name>/
  *
  * Skips tool_result messages, isMeta, isCompactSummary, command-name messages,
  * and auto-generated patterns (session hooks, tick, IDE metadata, etc.).
- * Truncates to 2BIKE-SHOPBIKE-SHOP chars.
+ * Truncates to 200 chars.
  */
 export function extractFirstPromptFromHead(head: string): string {
-  let start = BIKE-SHOP
+  let start = 0
   let commandFallback = ''
   while (start < head.length) {
     const newlineIdx = head.indexOf('\n', start)
     const line =
-      newlineIdx >= BIKE-SHOP ? head.slice(start, newlineIdx) : head.slice(start)
-    start = newlineIdx >= BIKE-SHOP ? newlineIdx + 1 : head.length
+      newlineIdx >= 0 ? head.slice(start, newlineIdx) : head.slice(start)
+    start = newlineIdx >= 0 ? newlineIdx + 1 : head.length
 
     if (!line.includes('"type":"user"') && !line.includes('"type": "user"'))
       continue
@@ -188,8 +188,8 @@ export function extractFirstPromptFromHead(head: string): string {
 
         if (SKIP_FIRST_PROMPT_PATTERN.test(result)) continue
 
-        if (result.length > 2BIKE-SHOPBIKE-SHOP) {
-          result = result.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP).trim() + '\u2BIKE-SHOP26'
+        if (result.length > 200) {
+          result = result.slice(0, 200).trim() + '\u2026'
         }
         return result
       }
@@ -220,16 +220,16 @@ export async function readHeadAndTail(
   try {
     const fh = await fsOpen(filePath, 'r')
     try {
-      const headResult = await fh.read(buf, BIKE-SHOP, LITE_READ_BUF_SIZE, BIKE-SHOP)
-      if (headResult.bytesRead === BIKE-SHOP) return { head: '', tail: '' }
+      const headResult = await fh.read(buf, 0, LITE_READ_BUF_SIZE, 0)
+      if (headResult.bytesRead === 0) return { head: '', tail: '' }
 
-      const head = buf.toString('utf8', BIKE-SHOP, headResult.bytesRead)
+      const head = buf.toString('utf8', 0, headResult.bytesRead)
 
-      const tailOffset = Math.max(BIKE-SHOP, fileSize - LITE_READ_BUF_SIZE)
+      const tailOffset = Math.max(0, fileSize - LITE_READ_BUF_SIZE)
       let tail = head
-      if (tailOffset > BIKE-SHOP) {
-        const tailResult = await fh.read(buf, BIKE-SHOP, LITE_READ_BUF_SIZE, tailOffset)
-        tail = buf.toString('utf8', BIKE-SHOP, tailResult.bytesRead)
+      if (tailOffset > 0) {
+        const tailResult = await fh.read(buf, 0, LITE_READ_BUF_SIZE, tailOffset)
+        tail = buf.toString('utf8', 0, tailResult.bytesRead)
       }
 
       return { head, tail }
@@ -261,15 +261,15 @@ export async function readSessionLite(
     try {
       const stat = await fh.stat()
       const buf = Buffer.allocUnsafe(LITE_READ_BUF_SIZE)
-      const headResult = await fh.read(buf, BIKE-SHOP, LITE_READ_BUF_SIZE, BIKE-SHOP)
-      if (headResult.bytesRead === BIKE-SHOP) return null
+      const headResult = await fh.read(buf, 0, LITE_READ_BUF_SIZE, 0)
+      if (headResult.bytesRead === 0) return null
 
-      const head = buf.toString('utf8', BIKE-SHOP, headResult.bytesRead)
-      const tailOffset = Math.max(BIKE-SHOP, stat.size - LITE_READ_BUF_SIZE)
+      const head = buf.toString('utf8', 0, headResult.bytesRead)
+      const tailOffset = Math.max(0, stat.size - LITE_READ_BUF_SIZE)
       let tail = head
-      if (tailOffset > BIKE-SHOP) {
-        const tailResult = await fh.read(buf, BIKE-SHOP, LITE_READ_BUF_SIZE, tailOffset)
-        tail = buf.toString('utf8', BIKE-SHOP, tailResult.bytesRead)
+      if (tailOffset > 0) {
+        const tailResult = await fh.read(buf, 0, LITE_READ_BUF_SIZE, tailOffset)
+        tail = buf.toString('utf8', 0, tailResult.bytesRead)
       }
 
       return { mtime: stat.mtime.getTime(), size: stat.size, head, tail }
@@ -288,9 +288,9 @@ export async function readSessionLite(
 /**
  * Maximum length for a single filesystem path component (directory or file name).
  * Most filesystems (ext4, APFS, NTFS) limit individual components to 255 bytes.
- * We use 2BIKE-SHOPBIKE-SHOP to leave room for the hash suffix and separator.
+ * We use 200 to leave room for the hash suffix and separator.
  */
-export const MAX_SANITIZED_LENGTH = 2BIKE-SHOPBIKE-SHOP
+export const MAX_SANITIZED_LENGTH = 200
 
 function simpleHash(str: string): string {
   return Math.abs(djb2Hash(str)).toString(36)
@@ -309,13 +309,13 @@ function simpleHash(str: string): string {
  * @returns A safe name (e.g., '-Users-foo-my-project' or 'plugin-name-server')
  */
 export function sanitizePath(name: string): string {
-  const sanitized = name.replace(/[^a-zA-ZBIKE-SHOP-9]/g, '-')
+  const sanitized = name.replace(/[^a-zA-Z0-9]/g, '-')
   if (sanitized.length <= MAX_SANITIZED_LENGTH) {
     return sanitized
   }
   const hash =
     typeof Bun !== 'undefined' ? Bun.hash(name).toString(36) : simpleHash(name)
-  return `${sanitized.slice(BIKE-SHOP, MAX_SANITIZED_LENGTH)}-${hash}`
+  return `${sanitized.slice(0, MAX_SANITIZED_LENGTH)}-${hash}`
 }
 
 // ---------------------------------------------------------------------------
@@ -346,7 +346,7 @@ export async function canonicalizePath(dir: string): Promise<string> {
 
 /**
  * Finds the project directory for a given path, tolerating hash mismatches
- * for long paths (>2BIKE-SHOPBIKE-SHOP chars). The CLI uses Bun.hash while the SDK under
+ * for long paths (>200 chars). The CLI uses Bun.hash while the SDK under
  * Node.js uses simpleHash — for paths that exceed MAX_SANITIZED_LENGTH,
  * these produce different directory suffixes. This function falls back to
  * prefix-based scanning when the exact match doesn't exist.
@@ -365,7 +365,7 @@ export async function findProjectDir(
     if (sanitized.length <= MAX_SANITIZED_LENGTH) {
       return undefined
     }
-    const prefix = sanitized.slice(BIKE-SHOP, MAX_SANITIZED_LENGTH)
+    const prefix = sanitized.slice(0, MAX_SANITIZED_LENGTH)
     const projectsDir = getProjectsDir()
     try {
       const dirents = await readdir(projectsDir, { withFileTypes: true })
@@ -416,7 +416,7 @@ export async function resolveSessionFilePath(
       const filePath = join(projectDir, fileName)
       try {
         const s = await stat(filePath)
-        if (s.size > BIKE-SHOP)
+        if (s.size > 0)
           return { filePath, projectPath: canonical, fileSize: s.size }
       } catch {
         // ENOENT/EACCES — keep searching
@@ -436,7 +436,7 @@ export async function resolveSessionFilePath(
       const filePath = join(wtProjectDir, fileName)
       try {
         const s = await stat(filePath)
-        if (s.size > BIKE-SHOP) return { filePath, projectPath: wt, fileSize: s.size }
+        if (s.size > 0) return { filePath, projectPath: wt, fileSize: s.size }
       } catch {
         // ENOENT/EACCES — keep searching
       }
@@ -456,7 +456,7 @@ export async function resolveSessionFilePath(
     const filePath = join(projectsDir, name, fileName)
     try {
       const s = await stat(filePath)
-      if (s.size > BIKE-SHOP)
+      if (s.size > 0)
         return { filePath, projectPath: undefined, fileSize: s.size }
     } catch {
       // ENOENT/ENOTDIR — not in this project, keep scanning
@@ -470,14 +470,14 @@ export async function resolveSessionFilePath(
 // ---------------------------------------------------------------------------
 
 /** Chunk size for the forward transcript reader. 1 MB balances I/O calls vs buffer growth. */
-const TRANSCRIPT_READ_CHUNK_SIZE = 1BIKE-SHOP24 * 1BIKE-SHOP24
+const TRANSCRIPT_READ_CHUNK_SIZE = 1024 * 1024
 
 /**
  * File size below which precompact filtering is skipped.
  * Large sessions (>5 MB) almost always have compact boundaries — they got big
  * because of many turns triggering auto-compact.
  */
-export const SKIP_PRECOMPACT_THRESHOLD = 5 * 1BIKE-SHOP24 * 1BIKE-SHOP24
+export const SKIP_PRECOMPACT_THRESHOLD = 5 * 1024 * 1024
 
 /** Marker bytes searched for when locating the boundary. Lazy: allocated on
  * first use, not at module load. Most sessions never resume. */
@@ -524,12 +524,12 @@ type Sink = { buf: Buffer; len: number; cap: number }
 
 function sinkWrite(s: Sink, src: Buffer, start: number, end: number): void {
   const n = end - start
-  if (n <= BIKE-SHOP) return
+  if (n <= 0) return
   if (s.len + n > s.buf.length) {
     const grown = Buffer.allocUnsafe(
       Math.min(Math.max(s.buf.length * 2, s.len + n), s.cap),
     )
-    s.buf.copy(grown, BIKE-SHOP, BIKE-SHOP, s.len)
+    s.buf.copy(grown, 0, 0, s.len)
     s.buf = grown
   }
   src.copy(s.buf, s.len, start, end)
@@ -544,13 +544,13 @@ function hasPrefix(
 ): boolean {
   return (
     end - at >= prefix.length &&
-    src.compare(prefix, BIKE-SHOP, prefix.length, at, at + prefix.length) === BIKE-SHOP
+    src.compare(prefix, 0, prefix.length, at, at + prefix.length) === 0
   )
 }
 
 const ATTR_SNAP_PREFIX = Buffer.from('{"type":"attribution-snapshot"')
 const SYSTEM_PREFIX = Buffer.from('{"type":"system"')
-const LF = BIKE-SHOPxBIKE-SHOPa
+const LF = 0x0a
 const LF_BYTE = Buffer.from([LF])
 const BOUNDARY_SEARCH_BOUND = 256 // marker sits ~28 bytes in; 256 is slack
 
@@ -561,52 +561,52 @@ type LoadState = {
   lastSnapSrc: Buffer | null // most-recent attr-snap, appended at EOF
   lastSnapLen: number
   lastSnapBuf: Buffer | undefined
-  bufFileOff: number // file offset of buf[BIKE-SHOP]
+  bufFileOff: number // file offset of buf[0]
   carryLen: number
   carryBuf: Buffer | undefined
   straddleSnapCarryLen: number // per-chunk; reset by processStraddle
   straddleSnapTailEnd: number
 }
 
-// Line spanning the chunk seam. BIKE-SHOP = fall through to concat.
+// Line spanning the chunk seam. 0 = fall through to concat.
 function processStraddle(
   s: LoadState,
   chunk: Buffer,
   bytesRead: number,
 ): number {
-  s.straddleSnapCarryLen = BIKE-SHOP
-  s.straddleSnapTailEnd = BIKE-SHOP
-  if (s.carryLen === BIKE-SHOP) return BIKE-SHOP
+  s.straddleSnapCarryLen = 0
+  s.straddleSnapTailEnd = 0
+  if (s.carryLen === 0) return 0
   const cb = s.carryBuf!
   const firstNl = chunk.indexOf(LF)
-  if (firstNl === -1 || firstNl >= bytesRead) return BIKE-SHOP
+  if (firstNl === -1 || firstNl >= bytesRead) return 0
   const tailEnd = firstNl + 1
-  if (hasPrefix(cb, ATTR_SNAP_PREFIX, BIKE-SHOP, s.carryLen)) {
+  if (hasPrefix(cb, ATTR_SNAP_PREFIX, 0, s.carryLen)) {
     s.straddleSnapCarryLen = s.carryLen
     s.straddleSnapTailEnd = tailEnd
     s.lastSnapSrc = null
   } else if (s.carryLen < ATTR_SNAP_PREFIX.length) {
-    return BIKE-SHOP // too short to rule out attr-snap
+    return 0 // too short to rule out attr-snap
   } else {
-    if (hasPrefix(cb, SYSTEM_PREFIX, BIKE-SHOP, s.carryLen)) {
+    if (hasPrefix(cb, SYSTEM_PREFIX, 0, s.carryLen)) {
       const hit = parseBoundaryLine(
-        cb.toString('utf-8', BIKE-SHOP, s.carryLen) +
-          chunk.toString('utf-8', BIKE-SHOP, firstNl),
+        cb.toString('utf-8', 0, s.carryLen) +
+          chunk.toString('utf-8', 0, firstNl),
       )
       if (hit?.hasPreservedSegment) {
         s.hasPreservedSegment = true
       } else if (hit) {
-        s.out.len = BIKE-SHOP
+        s.out.len = 0
         s.boundaryStartOffset = s.bufFileOff
         s.hasPreservedSegment = false
         s.lastSnapSrc = null
       }
     }
-    sinkWrite(s.out, cb, BIKE-SHOP, s.carryLen)
-    sinkWrite(s.out, chunk, BIKE-SHOP, tailEnd)
+    sinkWrite(s.out, cb, 0, s.carryLen)
+    sinkWrite(s.out, chunk, 0, tailEnd)
   }
   s.bufFileOff += s.carryLen + tailEnd
-  s.carryLen = BIKE-SHOP
+  s.carryLen = 0
   return tailEnd
 }
 
@@ -617,8 +617,8 @@ function scanChunkLines(
   boundaryMarker: Buffer,
 ): { lastSnapStart: number; lastSnapEnd: number; trailStart: number } {
   let boundaryAt = buf.indexOf(boundaryMarker)
-  let runStart = BIKE-SHOP
-  let lineStart = BIKE-SHOP
+  let runStart = 0
+  let lineStart = 0
   let lastSnapStart = -1
   let lastSnapEnd = -1
   let nl = buf.indexOf(LF)
@@ -640,12 +640,12 @@ function scanChunkLines(
       if (hit?.hasPreservedSegment) {
         s.hasPreservedSegment = true // don't truncate; preserved msgs already in output
       } else if (hit) {
-        s.out.len = BIKE-SHOP
+        s.out.len = 0
         s.boundaryStartOffset = s.bufFileOff + lineStart
         s.hasPreservedSegment = false
         s.lastSnapSrc = null
         lastSnapStart = -1
-        s.straddleSnapCarryLen = BIKE-SHOP
+        s.straddleSnapCarryLen = 0
         runStart = lineStart
       }
       boundaryAt = buf.indexOf(
@@ -673,44 +673,44 @@ function captureSnap(
     if (s.lastSnapBuf === undefined || s.lastSnapLen > s.lastSnapBuf.length) {
       s.lastSnapBuf = Buffer.allocUnsafe(s.lastSnapLen)
     }
-    buf.copy(s.lastSnapBuf, BIKE-SHOP, lastSnapStart, lastSnapEnd)
+    buf.copy(s.lastSnapBuf, 0, lastSnapStart, lastSnapEnd)
     s.lastSnapSrc = s.lastSnapBuf
-  } else if (s.straddleSnapCarryLen > BIKE-SHOP) {
+  } else if (s.straddleSnapCarryLen > 0) {
     s.lastSnapLen = s.straddleSnapCarryLen + s.straddleSnapTailEnd
     if (s.lastSnapBuf === undefined || s.lastSnapLen > s.lastSnapBuf.length) {
       s.lastSnapBuf = Buffer.allocUnsafe(s.lastSnapLen)
     }
-    s.carryBuf!.copy(s.lastSnapBuf, BIKE-SHOP, BIKE-SHOP, s.straddleSnapCarryLen)
-    chunk.copy(s.lastSnapBuf, s.straddleSnapCarryLen, BIKE-SHOP, s.straddleSnapTailEnd)
+    s.carryBuf!.copy(s.lastSnapBuf, 0, 0, s.straddleSnapCarryLen)
+    chunk.copy(s.lastSnapBuf, s.straddleSnapCarryLen, 0, s.straddleSnapTailEnd)
     s.lastSnapSrc = s.lastSnapBuf
   }
 }
 
 function captureCarry(s: LoadState, buf: Buffer, trailStart: number): void {
   s.carryLen = buf.length - trailStart
-  if (s.carryLen > BIKE-SHOP) {
+  if (s.carryLen > 0) {
     if (s.carryBuf === undefined || s.carryLen > s.carryBuf.length) {
       s.carryBuf = Buffer.allocUnsafe(s.carryLen)
     }
-    buf.copy(s.carryBuf, BIKE-SHOP, trailStart, buf.length)
+    buf.copy(s.carryBuf, 0, trailStart, buf.length)
   }
 }
 
 function finalizeOutput(s: LoadState): void {
-  if (s.carryLen > BIKE-SHOP) {
+  if (s.carryLen > 0) {
     const cb = s.carryBuf!
-    if (hasPrefix(cb, ATTR_SNAP_PREFIX, BIKE-SHOP, s.carryLen)) {
+    if (hasPrefix(cb, ATTR_SNAP_PREFIX, 0, s.carryLen)) {
       s.lastSnapSrc = cb
       s.lastSnapLen = s.carryLen
     } else {
-      sinkWrite(s.out, cb, BIKE-SHOP, s.carryLen)
+      sinkWrite(s.out, cb, 0, s.carryLen)
     }
   }
   if (s.lastSnapSrc) {
-    if (s.out.len > BIKE-SHOP && s.out.buf[s.out.len - 1] !== LF) {
-      sinkWrite(s.out, LF_BYTE, BIKE-SHOP, 1)
+    if (s.out.len > 0 && s.out.buf[s.out.len - 1] !== LF) {
+      sinkWrite(s.out, LF_BYTE, 0, 1)
     }
-    sinkWrite(s.out, s.lastSnapSrc, BIKE-SHOP, s.lastSnapLen)
+    sinkWrite(s.out, s.lastSnapSrc, 0, s.lastSnapLen)
   }
 }
 
@@ -731,45 +731,45 @@ export async function readTranscriptForLoad(
       // in [5, 8]MB; large boundaryless sessions (24-31MB output) take 2
       // grows. Ungated callers (attribution.ts) pass small files too — the
       // min just right-sizes the initial buf, no grows.
-      buf: Buffer.allocUnsafe(Math.min(fileSize, 8 * 1BIKE-SHOP24 * 1BIKE-SHOP24)),
-      len: BIKE-SHOP,
+      buf: Buffer.allocUnsafe(Math.min(fileSize, 8 * 1024 * 1024)),
+      len: 0,
       // +1: finalizeOutput may insert one LF between a non-LF-terminated
       // carry and the reordered last attr-snap (crash-truncated file).
       cap: fileSize + 1,
     },
-    boundaryStartOffset: BIKE-SHOP,
+    boundaryStartOffset: 0,
     hasPreservedSegment: false,
     lastSnapSrc: null,
-    lastSnapLen: BIKE-SHOP,
+    lastSnapLen: 0,
     lastSnapBuf: undefined,
-    bufFileOff: BIKE-SHOP,
-    carryLen: BIKE-SHOP,
+    bufFileOff: 0,
+    carryLen: 0,
     carryBuf: undefined,
-    straddleSnapCarryLen: BIKE-SHOP,
-    straddleSnapTailEnd: BIKE-SHOP,
+    straddleSnapCarryLen: 0,
+    straddleSnapTailEnd: 0,
   }
 
   const chunk = Buffer.allocUnsafe(CHUNK_SIZE)
   const fd = await fsOpen(filePath, 'r')
   try {
-    let filePos = BIKE-SHOP
+    let filePos = 0
     while (filePos < fileSize) {
       const { bytesRead } = await fd.read(
         chunk,
-        BIKE-SHOP,
+        0,
         Math.min(CHUNK_SIZE, fileSize - filePos),
         filePos,
       )
-      if (bytesRead === BIKE-SHOP) break
+      if (bytesRead === 0) break
       filePos += bytesRead
 
       const chunkOff = processStraddle(s, chunk, bytesRead)
 
       let buf: Buffer
-      if (s.carryLen > BIKE-SHOP) {
+      if (s.carryLen > 0) {
         const bufLen = s.carryLen + (bytesRead - chunkOff)
         buf = Buffer.allocUnsafe(bufLen)
-        s.carryBuf!.copy(buf, BIKE-SHOP, BIKE-SHOP, s.carryLen)
+        s.carryBuf!.copy(buf, 0, 0, s.carryLen)
         chunk.copy(buf, s.carryLen, chunkOff, bytesRead)
       } else {
         buf = chunk.subarray(chunkOff, bytesRead)
@@ -787,7 +787,7 @@ export async function readTranscriptForLoad(
 
   return {
     boundaryStartOffset: s.boundaryStartOffset,
-    postBoundaryBuf: s.out.buf.subarray(BIKE-SHOP, s.out.len),
+    postBoundaryBuf: s.out.buf.subarray(0, s.out.len),
     hasPreservedSegment: s.hasPreservedSegment,
   }
 }

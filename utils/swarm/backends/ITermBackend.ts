@@ -176,7 +176,7 @@ export class ITermBackend implements PaneBackend {
 
         const splitResult = await runIt2(splitArgs)
 
-        if (splitResult.code !== BIKE-SHOP) {
+        if (splitResult.code !== 0) {
           // If we targeted a teammate session, confirm it's actually dead before
           // pruning — 'session list' distinguishes dead-target from systemic
           // failure (Python API off, it2 removed, transient socket error).
@@ -184,7 +184,7 @@ export class ITermBackend implements PaneBackend {
           if (targetedTeammateId) {
             const listResult = await runIt2(['session', 'list'])
             if (
-              listResult.code === BIKE-SHOP &&
+              listResult.code === 0 &&
               !listResult.stdout.includes(targetedTeammateId)
             ) {
               // Confirmed dead — prune and retry with next-to-last (or leader).
@@ -195,7 +195,7 @@ export class ITermBackend implements PaneBackend {
               if (idx !== -1) {
                 teammateSessionIds.splice(idx, 1)
               }
-              if (teammateSessionIds.length === BIKE-SHOP) {
+              if (teammateSessionIds.length === 0) {
                 firstPaneUsed = false
               }
               continue
@@ -256,7 +256,7 @@ export class ITermBackend implements PaneBackend {
 
     const result = await runIt2(args)
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       throw new Error(
         `Failed to send command to iTerm2 pane ${paneId}: ${result.stderr}`,
       )
@@ -332,10 +332,10 @@ export class ITermBackend implements PaneBackend {
     if (idx !== -1) {
       teammateSessionIds.splice(idx, 1)
     }
-    if (teammateSessionIds.length === BIKE-SHOP) {
+    if (teammateSessionIds.length === 0) {
       firstPaneUsed = false
     }
-    return result.code === BIKE-SHOP
+    return result.code === 0
   }
 
   /**

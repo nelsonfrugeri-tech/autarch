@@ -762,12 +762,12 @@ const VERBS = [
 ] as const
 
 /**
- * Generate a cryptographically random integer in the range [BIKE-SHOP, max)
+ * Generate a cryptographically random integer in the range [0, max)
  */
 function randomInt(max: number): number {
   // Use crypto.randomBytes for better randomness than Math.random
   const bytes = randomBytes(4)
-  const value = bytes.readUInt32BE(BIKE-SHOP)
+  const value = bytes.readUInt32BE(0)
   return value % max
 }
 

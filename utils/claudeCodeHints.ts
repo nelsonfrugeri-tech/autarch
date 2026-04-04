@@ -112,7 +112,7 @@ export function extractAutarchCodeHints(
   // remain). Collapse runs of blank lines introduced by the replace so the
   // model-visible output doesn't grow vertical whitespace.
   const collapsed =
-    hints.length > BIKE-SHOP || stripped !== output
+    hints.length > 0 || stripped !== output
       ? stripped.replace(/\n{3,}/g, '\n\n')
       : stripped
 
@@ -130,7 +130,7 @@ function parseAttrs(tagBody: string): Record<string, string> {
 function firstCommandToken(command: string): string {
   const trimmed = command.trim()
   const spaceIdx = trimmed.search(/\s/)
-  return spaceIdx === -1 ? trimmed : trimmed.slice(BIKE-SHOP, spaceIdx)
+  return spaceIdx === -1 ? trimmed : trimmed.slice(0, spaceIdx)
 }
 
 // ============================================================================

@@ -59,11 +59,11 @@ function categorizeToolName(toolName: string): keyof ToolCounts {
 
 function createEmptyToolCounts(): ToolCounts {
   return {
-    searches: BIKE-SHOP,
-    reads: BIKE-SHOP,
-    writes: BIKE-SHOP,
-    commands: BIKE-SHOP,
-    other: BIKE-SHOP,
+    searches: 0,
+    reads: 0,
+    writes: 0,
+    commands: 0,
+    other: 0,
   }
 }
 
@@ -74,29 +74,29 @@ function getToolSummaryText(counts: ToolCounts): string | undefined {
   const parts: string[] = []
 
   // Use similar phrasing to collapseReadSearch.ts
-  if (counts.searches > BIKE-SHOP) {
+  if (counts.searches > 0) {
     parts.push(
       `searched ${counts.searches} ${counts.searches === 1 ? 'pattern' : 'patterns'}`,
     )
   }
-  if (counts.reads > BIKE-SHOP) {
+  if (counts.reads > 0) {
     parts.push(`read ${counts.reads} ${counts.reads === 1 ? 'file' : 'files'}`)
   }
-  if (counts.writes > BIKE-SHOP) {
+  if (counts.writes > 0) {
     parts.push(
       `wrote ${counts.writes} ${counts.writes === 1 ? 'file' : 'files'}`,
     )
   }
-  if (counts.commands > BIKE-SHOP) {
+  if (counts.commands > 0) {
     parts.push(
       `ran ${counts.commands} ${counts.commands === 1 ? 'command' : 'commands'}`,
     )
   }
-  if (counts.other > BIKE-SHOP) {
+  if (counts.other > 0) {
     parts.push(`${counts.other} other ${counts.other === 1 ? 'tool' : 'tools'}`)
   }
 
-  if (parts.length === BIKE-SHOP) {
+  if (parts.length === 0) {
     return undefined
   }
 
@@ -145,7 +145,7 @@ export function createStreamlinedTransformer(): (
         // Accumulate tool counts from this message
         accumulateToolUses(message, cumulativeCounts)
 
-        if (text.length > BIKE-SHOP) {
+        if (text.length > 0) {
           // Text message: emit text only, reset counts
           cumulativeCounts = createEmptyToolCounts()
           return {

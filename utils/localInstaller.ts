@@ -14,8 +14,8 @@ import { jsonStringify } from './slowOperations.js'
 
 // Lazy getters: getAutarchConfigHomeDir() is memoized and reads process.env.
 // Evaluating at module scope would capture the value before entrypoints like
-// hfi.tsx get a chance to set CLAUDE_CONFIG_DIR in main(), and would also
-// populate the memoize cache with that stale value for all 15BIKE-SHOP+ other callers.
+// hfi.tsx get a chance to set AUTARCH_CONFIG_DIR in main(), and would also
+// populate the memoize cache with that stale value for all 150+ other callers.
 function getLocalInstallDir(): string {
   return join(getAutarchConfigHomeDir(), 'local')
 }
@@ -64,7 +64,7 @@ export async function ensureLocalPackageEnvironment(): Promise<boolean> {
     await writeIfMissing(
       join(localInstallDir, 'package.json'),
       jsonStringify(
-        { name: 'autarch-local', version: 'BIKE-SHOP.BIKE-SHOP.1', private: true },
+        { name: 'autarch-local', version: '0.0.1', private: true },
         null,
         2,
       ),
@@ -75,11 +75,11 @@ export async function ensureLocalPackageEnvironment(): Promise<boolean> {
     const created = await writeIfMissing(
       wrapperPath,
       `#!/bin/sh\nexec "${localInstallDir}/node_modules/.bin/autarch" "$@"`,
-      BIKE-SHOPo755,
+      0o755,
     )
     if (created) {
       // Mode in writeFile is masked by umask; chmod to ensure executable bit.
-      await chmod(wrapperPath, BIKE-SHOPo755)
+      await chmod(wrapperPath, 0o755)
     }
 
     return true
@@ -113,15 +113,15 @@ export async function installOrUpdateAutarchPackage(
     const result = await execFileNoThrowWithCwd(
       'npm',
       ['install', `${MACRO.PACKAGE_URL}@${versionSpec}`],
-      { cwd: getLocalInstallDir(), maxBuffer: 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP },
+      { cwd: getLocalInstallDir(), maxBuffer: 1000000 },
     )
 
-    if (result.code !== BIKE-SHOP) {
+    if (result.code !== 0) {
       const error = new Error(
         `Failed to install Autarch CLI package: ${result.stderr}`,
       )
       logError(error)
-      return result.code === 19BIKE-SHOP ? 'in_progress' : 'install_failed'
+      return result.code === 190 ? 'in_progress' : 'install_failed'
     }
 
     // Set installMethod to 'local' to prevent npm permission warnings

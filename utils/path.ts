@@ -45,7 +45,7 @@ export function expandPath(path: string, baseDir?: string): string {
   }
 
   // Security: Check for null bytes
-  if (path.includes('\BIKE-SHOP') || actualBaseDir.includes('\BIKE-SHOP')) {
+  if (path.includes('\0') || actualBaseDir.includes('\0')) {
     throw new Error('Path contains null bytes')
   }
 

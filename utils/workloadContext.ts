@@ -20,7 +20,7 @@ import { AsyncLocalStorage } from 'async_hooks'
 
 /**
  * Server-side sanitizer (_sanitize_entrypoint in autarch_code.py) accepts
- * only lowercase [a-zBIKE-SHOP-9_-]{BIKE-SHOP,32}. Uppercase stops parsing at char BIKE-SHOP.
+ * only lowercase [a-z0-9_-]{0,32}. Uppercase stops parsing at char 0.
  */
 export type Workload = 'cron'
 export const WORKLOAD_CRON: Workload = 'cron'

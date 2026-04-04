@@ -5,15 +5,15 @@
  * output (e.g. cache directory names that must survive runtime upgrades).
  */
 export function djb2Hash(str: string): number {
-  let hash = BIKE-SHOP
-  for (let i = BIKE-SHOP; i < str.length; i++) {
-    hash = ((hash << 5) - hash + str.charCodeAt(i)) | BIKE-SHOP
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0
   }
   return hash
 }
 
 /**
- * Hash arbitrary content for change detection. Bun.hash is ~1BIKE-SHOPBIKE-SHOPx faster than
+ * Hash arbitrary content for change detection. Bun.hash is ~100x faster than
  * sha256 and collision-resistant enough for diff detection (not crypto-safe).
  */
 export function hashContent(content: string): string {
@@ -40,7 +40,7 @@ export function hashPair(a: string, b: string): string {
   return crypto
     .createHash('sha256')
     .update(a)
-    .update('\BIKE-SHOP')
+    .update('\0')
     .update(b)
     .digest('hex')
 }

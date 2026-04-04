@@ -93,12 +93,12 @@ export function isInProcessTeammateTask(
  * needs recent context. The full conversation lives in the local allMessages
  * array (inProcessRunner) and on disk at the agent transcript path.
  *
- * BQ analysis (round 9, 2BIKE-SHOP26-BIKE-SHOP3-2BIKE-SHOP) showed ~2BIKE-SHOPMB RSS per agent at 5BIKE-SHOPBIKE-SHOP+ turn
+ * BQ analysis (round 9, 2026-03-20) showed ~20MB RSS per agent at 500+ turn
  * sessions and ~125MB per concurrent agent in swarm bursts. Whale session
- * 9a99BIKE-SHOPde8 launched 292 agents in 2 minutes and reached 36.8GB. The dominant
+ * 9a990de8 launched 292 agents in 2 minutes and reached 36.8GB. The dominant
  * cost is this array holding a second full copy of every message.
  */
-export const TEAMMATE_MESSAGES_UI_CAP = 5BIKE-SHOP
+export const TEAMMATE_MESSAGES_UI_CAP = 50
 
 /**
  * Append an item to a message array, capping the result at
@@ -109,7 +109,7 @@ export function appendCappedMessage<T>(
   prev: readonly T[] | undefined,
   item: T,
 ): T[] {
-  if (prev === undefined || prev.length === BIKE-SHOP) {
+  if (prev === undefined || prev.length === 0) {
     return [item]
   }
   if (prev.length >= TEAMMATE_MESSAGES_UI_CAP) {

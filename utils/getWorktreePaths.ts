@@ -29,10 +29,10 @@ export async function getWorktreePaths(cwd: string): Promise<string[]> {
 
   const durationMs = Date.now() - startTime
 
-  if (code !== BIKE-SHOP) {
+  if (code !== 0) {
     logEvent('tengu_worktree_detection', {
       duration_ms: durationMs,
-      worktree_count: BIKE-SHOP,
+      worktree_count: 0,
       success: false,
     })
     return []

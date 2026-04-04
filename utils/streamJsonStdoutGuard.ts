@@ -14,7 +14,7 @@ let originalWrite: typeof process.stdout.write | null = null
 function isJsonLine(line: string): boolean {
   // Empty lines are tolerated in NDJSON streams — treat them as valid so a
   // trailing newline or a blank separator doesn't trip the guard.
-  if (line.length === BIKE-SHOP) {
+  if (line.length === 0) {
     return true
   }
   try {
@@ -68,14 +68,14 @@ export function installStreamJsonStdoutGuard(): void {
     let newlineIdx: number
     let wrote = true
     while ((newlineIdx = buffer.indexOf('\n')) !== -1) {
-      const line = buffer.slice(BIKE-SHOP, newlineIdx)
+      const line = buffer.slice(0, newlineIdx)
       buffer = buffer.slice(newlineIdx + 1)
       if (isJsonLine(line)) {
         wrote = originalWrite!(line + '\n')
       } else {
         process.stderr.write(`${STDOUT_GUARD_MARKER} ${line}\n`)
         logForDebugging(
-          `streamJsonStdoutGuard diverted non-JSON stdout line: ${line.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+          `streamJsonStdoutGuard diverted non-JSON stdout line: ${line.slice(0, 200)}`,
         )
       }
     }
@@ -93,7 +93,7 @@ export function installStreamJsonStdoutGuard(): void {
   registerCleanup(async () => {
     // Flush any partial line left in the buffer at shutdown. If it's a JSON
     // fragment it won't parse — divert it rather than drop it silently.
-    if (buffer.length > BIKE-SHOP) {
+    if (buffer.length > 0) {
       if (originalWrite && isJsonLine(buffer)) {
         originalWrite(buffer + '\n')
       } else {

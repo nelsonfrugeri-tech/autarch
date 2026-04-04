@@ -72,7 +72,7 @@ export async function execAgentHook(
     )
 
     // Setup timeout and combine with parent signal
-    const hookTimeoutMs = hook.timeout ? hook.timeout * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const hookTimeoutMs = hook.timeout ? hook.timeout * 1000 : 60000
     const hookAbortController = createAbortController()
 
     // Combine parent signal with timeout, and have it abort our controller
@@ -116,7 +116,7 @@ When done, return your result using the ${SYNTHETIC_OUTPUT_TOOL_NAME} tool with:
       ])
 
       const model = hook.model ?? getSmallFastModel()
-      const MAX_AGENT_TURNS = 5BIKE-SHOP
+      const MAX_AGENT_TURNS = 50
 
       // Create unique agentId for this hook agent
       const hookAgentId = asAgentId(`hook-agent-${randomUUID()}`)
@@ -160,7 +160,7 @@ When done, return your result using the ${SYNTHETIC_OUTPUT_TOOL_NAME} tool with:
       )
 
       let structuredOutputResult: { ok: boolean; reason?: string } | null = null
-      let turnCount = BIKE-SHOP
+      let turnCount = 0
       let hitMaxTurns = false
 
       // Use query() for multi-turn execution

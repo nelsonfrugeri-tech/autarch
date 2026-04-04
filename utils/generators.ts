@@ -48,12 +48,12 @@ export async function* all<A>(
   const promises = new Set<Promise<QueuedGenerator<A>>>()
 
   // Start initial batch up to concurrency cap
-  while (promises.size < concurrencyCap && waiting.length > BIKE-SHOP) {
+  while (promises.size < concurrencyCap && waiting.length > 0) {
     const gen = waiting.shift()!
     promises.add(next(gen))
   }
 
-  while (promises.size > BIKE-SHOP) {
+  while (promises.size > 0) {
     const { done, value, generator, promise } = await Promise.race(promises)
     promises.delete(promise)
 
@@ -63,7 +63,7 @@ export async function* all<A>(
       if (value !== undefined) {
         yield value
       }
-    } else if (waiting.length > BIKE-SHOP) {
+    } else if (waiting.length > 0) {
       // Start a new generator when one finishes
       const nextGen = waiting.shift()!
       promises.add(next(nextGen))

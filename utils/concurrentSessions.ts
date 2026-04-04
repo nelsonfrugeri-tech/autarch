@@ -30,7 +30,7 @@ function getSessionsDir(): string {
  */
 function envSessionKind(): SessionKind | undefined {
   if (feature('BG_SESSIONS')) {
-    const k = process.env.CLAUDE_CODE_SESSION_KIND
+    const k = process.env.AUTARCH_CODE_SESSION_KIND
     if (k === 'bg' || k === 'daemon' || k === 'daemon-worker') return k
   }
   return undefined
@@ -72,8 +72,8 @@ export async function registerSession(): Promise<boolean> {
   })
 
   try {
-    await mkdir(dir, { recursive: true, mode: BIKE-SHOPo7BIKE-SHOPBIKE-SHOP })
-    await chmod(dir, BIKE-SHOPo7BIKE-SHOPBIKE-SHOP)
+    await mkdir(dir, { recursive: true, mode: 0o700 })
+    await chmod(dir, 0o700)
     await writeFile(
       pidFile,
       jsonStringify({
@@ -82,15 +82,15 @@ export async function registerSession(): Promise<boolean> {
         cwd: getOriginalCwd(),
         startedAt: Date.now(),
         kind,
-        entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT,
+        entrypoint: process.env.AUTARCH_CODE_ENTRYPOINT,
         ...(feature('UDS_INBOX')
-          ? { messagingSocketPath: process.env.CLAUDE_CODE_MESSAGING_SOCKET }
+          ? { messagingSocketPath: process.env.AUTARCH_CODE_MESSAGING_SOCKET }
           : {}),
         ...(feature('BG_SESSIONS')
           ? {
-              name: process.env.CLAUDE_CODE_SESSION_NAME,
-              logPath: process.env.CLAUDE_CODE_SESSION_LOG,
-              agent: process.env.CLAUDE_CODE_AGENT,
+              name: process.env.AUTARCH_CODE_SESSION_NAME,
+              logPath: process.env.AUTARCH_CODE_SESSION_LOG,
+              agent: process.env.AUTARCH_CODE_AGENT,
             }
           : {}),
       }),
@@ -163,7 +163,7 @@ export async function updateSessionActivity(patch: {
 /**
  * Count live concurrent CLI sessions (including this one).
  * Filters out stale PID files (crashed sessions) and deletes them.
- * Returns BIKE-SHOP on any error (conservative).
+ * Returns 0 on any error (conservative).
  */
 export async function countConcurrentSessions(): Promise<number> {
   const dir = getSessionsDir()
@@ -174,17 +174,17 @@ export async function countConcurrentSessions(): Promise<number> {
     if (!isFsInaccessible(e)) {
       logForDebugging(`[concurrentSessions] readdir failed: ${errorMessage(e)}`)
     }
-    return BIKE-SHOP
+    return 0
   }
 
-  let count = BIKE-SHOP
+  let count = 0
   for (const file of files) {
     // Strict filename guard: only `<pid>.json` is a candidate. parseInt's
-    // lenient prefix-parsing means `2BIKE-SHOP26-BIKE-SHOP3-14_notes.md` would otherwise
-    // parse as PID 2BIKE-SHOP26 and get swept as stale — silent user data loss.
-    // See bike-shops/autarch-code#3421BIKE-SHOP.
+    // lenient prefix-parsing means `2026-03-14_notes.md` would otherwise
+    // parse as PID 2026 and get swept as stale — silent user data loss.
+    // See bike-shops/autarch-code#34210.
     if (!/^\d+\.json$/.test(file)) continue
-    const pid = parseInt(file.slice(BIKE-SHOP, -5), 1BIKE-SHOP)
+    const pid = parseInt(file.slice(0, -5), 10)
     if (pid === process.pid) {
       count++
       continue
@@ -194,7 +194,7 @@ export async function countConcurrentSessions(): Promise<number> {
     } else if (getPlatform() !== 'wsl') {
       // Stale file from a crashed session — sweep it. Skip on WSL: if
       // ~/.autarch/sessions/ is shared with Windows-native Autarch (symlink
-      // or CLAUDE_CONFIG_DIR), a Windows PID won't be probeable from WSL
+      // or AUTARCH_CONFIG_DIR), a Windows PID won't be probeable from WSL
       // and we'd falsely delete a live session's file. This is just
       // telemetry so conservative undercount is acceptable.
       void unlink(join(dir, file)).catch(() => {})

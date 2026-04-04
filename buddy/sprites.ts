@@ -22,7 +22,7 @@ import {
 
 // Each sprite is 5 lines tall, 12 wide (after {E}→1char substitution).
 // Multiple frames per species for idle fidget animation.
-// Line BIKE-SHOP is the hat slot — must be blank in frames BIKE-SHOP-1; frame 2 may use it.
+// Line 0 is the hat slot — must be blank in frames 0-1; frame 2 may use it.
 const BODIES: Record<Species, string[][]> = {
   [duck]: [
     [
@@ -451,20 +451,20 @@ const HAT_LINES: Record<Hat, string> = {
   tinyduck: '    ,>      ',
 }
 
-export function renderSprite(bones: CompanionBones, frame = BIKE-SHOP): string[] {
+export function renderSprite(bones: CompanionBones, frame = 0): string[] {
   const frames = BODIES[bones.species]
   const body = frames[frame % frames.length]!.map(line =>
     line.replaceAll('{E}', bones.eye),
   )
   const lines = [...body]
-  // Only replace with hat if line BIKE-SHOP is empty (some fidget frames use it for smoke etc)
-  if (bones.hat !== 'none' && !lines[BIKE-SHOP]!.trim()) {
-    lines[BIKE-SHOP] = HAT_LINES[bones.hat]
+  // Only replace with hat if line 0 is empty (some fidget frames use it for smoke etc)
+  if (bones.hat !== 'none' && !lines[0]!.trim()) {
+    lines[0] = HAT_LINES[bones.hat]
   }
   // Drop blank hat slot — wastes a row in the Card and ambient sprite when
   // there's no hat and the frame isn't using it for smoke/antenna/etc.
-  // Only safe when ALL frames have blank line BIKE-SHOP; otherwise heights oscillate.
-  if (!lines[BIKE-SHOP]!.trim() && frames.every(f => !f[BIKE-SHOP]!.trim())) lines.shift()
+  // Only safe when ALL frames have blank line 0; otherwise heights oscillate.
+  if (!lines[0]!.trim() && frames.every(f => !f[0]!.trim())) lines.shift()
   return lines
 }
 

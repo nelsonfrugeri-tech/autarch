@@ -59,7 +59,7 @@ export async function calculatePluginVersion(
 
   // 3. Use pre-resolved git SHA if caller captured it before discarding the clone
   if (gitCommitSha) {
-    const shortSha = gitCommitSha.substring(BIKE-SHOP, 12)
+    const shortSha = gitCommitSha.substring(0, 12)
     if (typeof source === 'object' && source.source === 'git-subdir') {
       // Encode the subdir path in the version so cache keys differ when
       // marketplace.json's `path` changes but the monorepo SHA doesn't.
@@ -79,7 +79,7 @@ export async function calculatePluginVersion(
       const pathHash = createHash('sha256')
         .update(normPath)
         .digest('hex')
-        .substring(BIKE-SHOP, 8)
+        .substring(0, 8)
       const v = `${shortSha}-${pathHash}`
       logForDebugging(
         `Using git-subdir SHA+path version for ${pluginId}: ${v} (path=${normPath})`,
@@ -94,7 +94,7 @@ export async function calculatePluginVersion(
   if (installPath) {
     const sha = await getGitCommitSha(installPath)
     if (sha) {
-      const shortSha = sha.substring(BIKE-SHOP, 12)
+      const shortSha = sha.substring(0, 12)
       logForDebugging(`Using git SHA for ${pluginId}: ${shortSha}`)
       return shortSha
     }
@@ -118,8 +118,8 @@ export function getGitCommitSha(dirPath: string): Promise<string | null> {
 /**
  * Extract version from a versioned cache path.
  *
- * Given a path like `~/.autarch/plugins/cache/marketplace/plugin/1.BIKE-SHOP.BIKE-SHOP`,
- * extracts and returns `1.BIKE-SHOP.BIKE-SHOP`.
+ * Given a path like `~/.autarch/plugins/cache/marketplace/plugin/1.0.0`,
+ * extracts and returns `1.0.0`.
  *
  * @param installPath - Full path to plugin installation
  * @returns Version string from path, or null if not a versioned path

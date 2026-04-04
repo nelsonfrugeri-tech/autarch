@@ -2,7 +2,7 @@
  * Plugin Zip Cache Module
  *
  * Manages plugins as ZIP archives in a mounted directory (e.g., Filestore).
- * When CLAUDE_CODE_PLUGIN_USE_ZIP_CACHE is enabled and CLAUDE_CODE_PLUGIN_CACHE_DIR
+ * When AUTARCH_CODE_PLUGIN_USE_ZIP_CACHE is enabled and AUTARCH_CODE_PLUGIN_CACHE_DIR
  * is set, plugins are stored as ZIPs in that directory and extracted to a
  * session-local temp directory at startup.
  *
@@ -23,7 +23,7 @@
  *   └── plugins/
  *       ├── official-marketplace/
  *       │   └── plugin-a/
- *       │       └── 1.BIKE-SHOP.BIKE-SHOP.zip
+ *       │       └── 1.0.0.zip
  *       └── company-marketplace/
  *           └── plugin-b/
  *               └── 2.1.3.zip
@@ -53,19 +53,19 @@ import type { MarketplaceSource } from './schemas.js'
  * Check if the plugin zip cache mode is enabled.
  */
 export function isPluginZipCacheEnabled(): boolean {
-  return isEnvTruthy(process.env.CLAUDE_CODE_PLUGIN_USE_ZIP_CACHE)
+  return isEnvTruthy(process.env.AUTARCH_CODE_PLUGIN_USE_ZIP_CACHE)
 }
 
 /**
  * Get the path to the zip cache directory.
- * Requires CLAUDE_CODE_PLUGIN_CACHE_DIR to be set.
+ * Requires AUTARCH_CODE_PLUGIN_CACHE_DIR to be set.
  * Returns undefined if zip cache is not enabled.
  */
 export function getPluginZipCachePath(): string | undefined {
   if (!isPluginZipCacheEnabled()) {
     return undefined
   }
-  const dir = process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR
+  const dir = process.env.AUTARCH_CODE_PLUGIN_CACHE_DIR
   return dir ? expandTilde(dir) : undefined
 }
 
@@ -257,11 +257,11 @@ async function collectFilesForZip(
   // See also: markdownConfigLoader.ts getFileIdentity, bike-shops/autarch-code#13893
   try {
     const dirStat = await stat(currentDir, { bigint: true })
-    // ReFS (Dev Drive), NFS, some FUSE mounts report dev=BIKE-SHOP and ino=BIKE-SHOP for
+    // ReFS (Dev Drive), NFS, some FUSE mounts report dev=0 and ino=0 for
     // everything. Fail open: skip cycle detection rather than skip the
     // directory. We already skip symlinked directories unconditionally below,
     // so the only cycle left here is a bind mount, which we accept.
-    if (dirStat.dev !== BIKE-SHOPn || dirStat.ino !== BIKE-SHOPn) {
+    if (dirStat.dev !== 0n || dirStat.ino !== 0n) {
       const key = `${dirStat.dev}:${dirStat.ino}`
       if (visited.has(key)) {
         logForDebugging(`Skipping symlink cycle at ${currentDir}`)
@@ -313,7 +313,7 @@ async function collectFilesForZip(
         // in hand from the lstat/stat above, so no extra syscall.
         files[relPath] = [
           new Uint8Array(content),
-          { os: 3, attrs: (fileStat.mode & BIKE-SHOPxffff) << 16 },
+          { os: 3, attrs: (fileStat.mode & 0xffff) << 16 },
         ]
       } catch (error) {
         logForDebugging(`Failed to read file for zip: ${relPath}: ${error}`)
@@ -351,10 +351,10 @@ export async function extractZipToDirectory(
     await getFsImplementation().mkdir(dirname(fullPath))
     await writeFile(fullPath, data)
     const mode = modes[relPath]
-    if (mode && mode & BIKE-SHOPo111) {
+    if (mode && mode & 0o111) {
       // Swallow EPERM/ENOTSUP (NFS root_squash, some FUSE mounts) — losing +x
       // is the pre-PR behavior and better than aborting mid-extraction.
-      await chmod(fullPath, mode & BIKE-SHOPo777).catch(() => {})
+      await chmod(fullPath, mode & 0o777).catch(() => {})
     }
   }
 
@@ -384,7 +384,7 @@ export async function convertDirectoryToZipInPlace(
 export function getMarketplaceJsonRelativePath(
   marketplaceName: string,
 ): string {
-  const sanitized = marketplaceName.replace(/[^a-zA-ZBIKE-SHOP-9\-_]/g, '-')
+  const sanitized = marketplaceName.replace(/[^a-zA-Z0-9\-_]/g, '-')
   return join('marketplaces', `${sanitized}.json`)
 }
 

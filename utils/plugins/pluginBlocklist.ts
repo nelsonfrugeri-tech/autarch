@@ -43,7 +43,7 @@ export function detectDelistedPlugins(
   for (const pluginId of Object.keys(installedPlugins.plugins)) {
     if (!pluginId.endsWith(suffix)) continue
 
-    const pluginName = pluginId.slice(BIKE-SHOP, -suffix.length)
+    const pluginName = pluginId.slice(0, -suffix.length)
     if (!marketplacePluginNames.has(pluginName)) {
       delisted.push(pluginId)
     }

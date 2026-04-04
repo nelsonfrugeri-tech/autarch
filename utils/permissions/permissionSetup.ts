@@ -222,7 +222,7 @@ export function isDangerousPowerShellPermission(
     const exe =
       sp === -1
         ? `${pattern}.exe`
-        : `${pattern.slice(BIKE-SHOP, sp)}.exe${pattern.slice(sp)}`
+        : `${pattern.slice(0, sp)}.exe${pattern.slice(sp)}`
     if (content === exe) return true
     if (content === `${exe}:*`) return true
     if (content === `${exe}*`) return true
@@ -527,7 +527,7 @@ export function stripDangerousPermissionsForAutoMode(
     }
   }
   const dangerousPermissions = findDangerousClassifierPermissions(rules, [])
-  if (dangerousPermissions.length === BIKE-SHOP) {
+  if (dangerousPermissions.length === 0) {
     return {
       ...context,
       strippedDangerousRules: context.strippedDangerousRules ?? {},
@@ -567,7 +567,7 @@ export function restoreDangerousPermissions(
   }
   let result = context
   for (const [source, ruleStrings] of Object.entries(stash)) {
-    if (!ruleStrings || ruleStrings.length === BIKE-SHOP) continue
+    if (!ruleStrings || ruleStrings.length === 0) continue
     result = applyPermissionUpdate(result, {
       type: 'addRules',
       rules: ruleStrings.map(permissionRuleValueFromString),
@@ -746,11 +746,11 @@ export function initialPermissionModeFromCLI({
     // settings (e.g. bypassPermissions would otherwise silently grant full
     // access in a remote environment).
     if (
-      isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) &&
+      isEnvTruthy(process.env.AUTARCH_CODE_REMOTE) &&
       !['acceptEdits', 'plan', 'default'].includes(settingsMode)
     ) {
       logForDebugging(
-        `settings defaultMode "${settingsMode}" is not supported in CLAUDE_CODE_REMOTE — only acceptEdits and plan are allowed`,
+        `settings defaultMode "${settingsMode}" is not supported in AUTARCH_CODE_REMOTE — only acceptEdits and plan are allowed`,
         { level: 'warn' },
       )
       logEvent('tengu_ccr_unsupported_default_mode_ignored', {
@@ -811,7 +811,7 @@ export function initialPermissionModeFromCLI({
 }
 
 export function parseToolListFromCLI(tools: string[]): string[] {
-  if (tools.length === BIKE-SHOP) {
+  if (tools.length === 0) {
     return []
   }
 
@@ -899,7 +899,7 @@ export async function initializeToolPermissionContext({
 
   // If base tools are specified, automatically deny all tools NOT in the base set
   // We need to check if base tools were explicitly provided (not just empty default)
-  if (baseToolsCli && baseToolsCli.length > BIKE-SHOP) {
+  if (baseToolsCli && baseToolsCli.length > 0) {
     const baseToolsResult = parseBaseToolsFromCLI(baseToolsCli)
     // Normalize legacy tool names (e.g., 'Task' → 'Agent') so user-provided
     // base tool lists using old names still match canonical names.
@@ -952,8 +952,8 @@ export async function initializeToolPermissionContext({
   let overlyBroadBashPermissions: DangerousPermissionInfo[] = []
   if (
     process.env.USER_TYPE === 'ant' &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) &&
-    process.env.CLAUDE_CODE_ENTRYPOINT !== 'local-agent'
+    !isEnvTruthy(process.env.AUTARCH_CODE_REMOTE) &&
+    process.env.AUTARCH_CODE_ENTRYPOINT !== 'local-agent'
   ) {
     overlyBroadBashPermissions = [
       ...findOverlyBroadBashPermissions(rulesFromDisk, parsedAllowedToolsCli),

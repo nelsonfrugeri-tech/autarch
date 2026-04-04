@@ -9,7 +9,7 @@ import { createTaskStateBase, generateTaskId } from '../../Task.js'
 import { registerTask, updateTaskState } from '../../utils/task/framework.js'
 
 // Keep only the N most recent turns for live display.
-const MAX_TURNS = 3BIKE-SHOP
+const MAX_TURNS = 30
 
 // A single assistant turn from the dream agent, tool uses collapsed to a count.
 export type DreamTurn = {
@@ -86,16 +86,16 @@ export function addDreamTurn(
     // touched. Avoids re-rendering on pure no-ops.
     if (
       turn.text === '' &&
-      turn.toolUseCount === BIKE-SHOP &&
-      newTouched.length === BIKE-SHOP
+      turn.toolUseCount === 0 &&
+      newTouched.length === 0
     ) {
       return task
     }
     return {
       ...task,
-      phase: newTouched.length > BIKE-SHOP ? 'updating' : task.phase,
+      phase: newTouched.length > 0 ? 'updating' : task.phase,
       filesTouched:
-        newTouched.length > BIKE-SHOP
+        newTouched.length > 0
           ? [...task.filesTouched, ...newTouched]
           : task.filesTouched,
       turns: task.turns.slice(-(MAX_TURNS - 1)).concat(turn),

@@ -2,14 +2,14 @@
  * Headless mode profiling utility for measuring per-turn latency in -p (print) mode.
  *
  * Tracks key timing phases per turn:
- * - Time to system message output (turn BIKE-SHOP only)
+ * - Time to system message output (turn 0 only)
  * - Time to first query started
  * - Time to first API response (TTFT)
  *
  * Uses Node.js built-in performance hooks API for standard timing measurement.
- * Sampled logging: 1BIKE-SHOPBIKE-SHOP% of ant users, 5% of external users.
+ * Sampled logging: 100% of ant users, 5% of external users.
  *
- * Set CLAUDE_CODE_PROFILE_STARTUP=1 for detailed logging output.
+ * Set AUTARCH_CODE_PROFILE_STARTUP=1 for detailed logging output.
  */
 
 import { getIsNonInteractiveSession } from '../bootstrap/state.js'
@@ -24,11 +24,11 @@ import { jsonStringify } from './slowOperations.js'
 
 // Detailed profiling mode - same env var as startupProfiler
 // eslint-disable-next-line custom-rules/no-process-env-top-level
-const DETAILED_PROFILING = isEnvTruthy(process.env.CLAUDE_CODE_PROFILE_STARTUP)
+const DETAILED_PROFILING = isEnvTruthy(process.env.AUTARCH_CODE_PROFILE_STARTUP)
 
-// Sampling for Statsig logging: 1BIKE-SHOPBIKE-SHOP% ant, 5% external
+// Sampling for Statsig logging: 100% ant, 5% external
 // Decision made once at module load - non-sampled users pay no profiling cost
-const STATSIG_SAMPLE_RATE = BIKE-SHOP.BIKE-SHOP5
+const STATSIG_SAMPLE_RATE = 0.05
 // eslint-disable-next-line custom-rules/no-process-env-top-level
 const STATSIG_LOGGING_SAMPLED =
   process.env.USER_TYPE === 'ant' || Math.random() < STATSIG_SAMPLE_RATE
@@ -111,7 +111,7 @@ export function logHeadlessProfilerTurn(): void {
 
   // Filter to only our headless marks
   const marks = allMarks.filter(mark => mark.name.startsWith(MARK_PREFIX))
-  if (marks.length === BIKE-SHOP) return
+  if (marks.length === 0) return
 
   // Build checkpoint lookup (strip prefix for easier access)
   const checkpointTimes = new Map<string, number>()
@@ -128,10 +128,10 @@ export function logHeadlessProfilerTurn(): void {
     turn_number: currentTurnNumber,
   }
 
-  // Time to system message from process start (only meaningful for turn BIKE-SHOP)
+  // Time to system message from process start (only meaningful for turn 0)
   // Use absolute time since perf_hooks startTime is relative to process start
   const systemMessageTime = checkpointTimes.get('system_message_yielded')
-  if (systemMessageTime !== undefined && currentTurnNumber === BIKE-SHOP) {
+  if (systemMessageTime !== undefined && currentTurnNumber === 0) {
     metadata.time_to_system_message_ms = Math.round(systemMessageTime)
   }
 
@@ -157,8 +157,8 @@ export function logHeadlessProfilerTurn(): void {
   metadata.checkpoint_count = marks.length
 
   // Add entrypoint for segmentation (sdk-ts, sdk-py, sdk-cli, or undefined)
-  if (process.env.CLAUDE_CODE_ENTRYPOINT) {
-    metadata.entrypoint = process.env.CLAUDE_CODE_ENTRYPOINT
+  if (process.env.AUTARCH_CODE_ENTRYPOINT) {
+    metadata.entrypoint = process.env.AUTARCH_CODE_ENTRYPOINT
   }
 
   // Log to Statsig if sampled
@@ -169,7 +169,7 @@ export function logHeadlessProfilerTurn(): void {
     )
   }
 
-  // Log detailed output if CLAUDE_CODE_PROFILE_STARTUP=1
+  // Log detailed output if AUTARCH_CODE_PROFILE_STARTUP=1
   if (DETAILED_PROFILING) {
     logForDebugging(
       `[headlessProfiler] Turn ${currentTurnNumber} metrics: ${jsonStringify(metadata)}`,

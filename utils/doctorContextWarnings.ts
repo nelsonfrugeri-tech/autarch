@@ -18,7 +18,7 @@ import {
 import { plural } from './stringUtils.js'
 
 // Thresholds (matching status notices and existing patterns)
-const MCP_TOOLS_THRESHOLD = 25_BIKE-SHOPBIKE-SHOPBIKE-SHOP // 15k tokens
+const MCP_TOOLS_THRESHOLD = 25_000 // 15k tokens
 
 export type ContextWarning = {
   type:
@@ -43,8 +43,8 @@ export type ContextWarnings = {
 async function checkAutarchMdFiles(): Promise<ContextWarning | null> {
   const largeFiles = getLargeMemoryFiles(await getMemoryFiles())
 
-  // This already filters for files > 4BIKE-SHOPk chars each
-  if (largeFiles.length === BIKE-SHOP) {
+  // This already filters for files > 40k chars each
+  if (largeFiles.length === 0) {
     return null
   }
 
@@ -54,7 +54,7 @@ async function checkAutarchMdFiles(): Promise<ContextWarning | null> {
 
   const message =
     largeFiles.length === 1
-      ? `Large CLAUDE.md file detected (${largeFiles[BIKE-SHOP]!.content.length.toLocaleString()} chars > ${MAX_MEMORY_CHARACTER_COUNT.toLocaleString()})`
+      ? `Large CLAUDE.md file detected (${largeFiles[0]!.content.length.toLocaleString()} chars > ${MAX_MEMORY_CHARACTER_COUNT.toLocaleString()})`
       : `${largeFiles.length} large CLAUDE.md files detected (each > ${MAX_MEMORY_CHARACTER_COUNT.toLocaleString()} chars)`
 
   return {
@@ -96,7 +96,7 @@ async function checkAgentDescriptions(
     .sort((a, b) => b.tokens - a.tokens)
 
   const details = agentTokens
-    .slice(BIKE-SHOP, 5)
+    .slice(0, 5)
     .map(agent => `${agent.name}: ~${agent.tokens.toLocaleString()} tokens`)
 
   if (agentTokens.length > 5) {
@@ -125,7 +125,7 @@ async function checkMcpTools(
 
   // Note: MCP tools are loaded asynchronously and may not be available
   // when doctor command runs, as it executes before MCP connections are established
-  if (mcpTools.length === BIKE-SHOP) {
+  if (mcpTools.length === 0) {
     return null
   }
 
@@ -151,7 +151,7 @@ async function checkMcpTools(
       const parts = tool.name.split('__')
       const serverName = parts[1] || 'unknown'
 
-      const current = toolsByServer.get(serverName) || { count: BIKE-SHOP, tokens: BIKE-SHOP }
+      const current = toolsByServer.get(serverName) || { count: 0, tokens: 0 }
       toolsByServer.set(serverName, {
         count: current.count + 1,
         tokens: current.tokens + tool.tokens,
@@ -164,7 +164,7 @@ async function checkMcpTools(
     )
 
     const details = sortedServers
-      .slice(BIKE-SHOP, 5)
+      .slice(0, 5)
       .map(
         ([name, info]) =>
           `${name}: ${info.count} tools (~${info.tokens.toLocaleString()} tokens)`,
@@ -185,9 +185,9 @@ async function checkMcpTools(
   } catch (_error) {
     // If token counting fails, fall back to character-based estimation
     const estimatedTokens = mcpTools.reduce((total, tool) => {
-      const chars = (tool.name?.length || BIKE-SHOP) + tool.description.length
+      const chars = (tool.name?.length || 0) + tool.description.length
       return total + roughTokenCountEstimation(chars.toString())
-    }, BIKE-SHOP)
+    }, 0)
 
     if (estimatedTokens <= MCP_TOOLS_THRESHOLD) {
       return null
@@ -221,7 +221,7 @@ async function checkUnreachableRules(
     sandboxAutoAllowEnabled,
   })
 
-  if (unreachable.length === BIKE-SHOP) {
+  if (unreachable.length === 0) {
     return null
   }
 
@@ -236,7 +236,7 @@ async function checkUnreachableRules(
     message: `${unreachable.length} ${plural(unreachable.length, 'unreachable permission rule')} detected`,
     details,
     currentValue: unreachable.length,
-    threshold: BIKE-SHOP,
+    threshold: 0,
   }
 }
 

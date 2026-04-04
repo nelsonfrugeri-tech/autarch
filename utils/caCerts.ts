@@ -40,8 +40,8 @@ export const getCACertificates = memoize((): string[] | undefined => {
     return undefined
   }
 
-  // Deferred load: Bun's node:tls module eagerly materializes ~15BIKE-SHOP Mozilla
-  // root certificates (~75BIKE-SHOPKB heap) on import, even if tls.rootCertificates
+  // Deferred load: Bun's node:tls module eagerly materializes ~150 Mozilla
+  // root certificates (~750KB heap) on import, even if tls.rootCertificates
   // is never accessed. Most users hit the early return above, so we only
   // pay this cost when custom CA handling is actually needed.
   /* eslint-disable @typescript-eslint/no-require-imports */
@@ -56,7 +56,7 @@ export const getCACertificates = memoize((): string[] | undefined => {
       tls as typeof tls & { getCACertificates?: (type: string) => string[] }
     ).getCACertificates
     const systemCAs = getCACerts?.('system')
-    if (systemCAs && systemCAs.length > BIKE-SHOP) {
+    if (systemCAs && systemCAs.length > 0) {
       certs.push(...systemCAs)
       logForDebugging(
         `CA certs: Loaded ${certs.length} system CA certificates (--use-system-ca)`,
@@ -101,7 +101,7 @@ export const getCACertificates = memoize((): string[] | undefined => {
     }
   }
 
-  return certs.length > BIKE-SHOP ? certs : undefined
+  return certs.length > 0 ? certs : undefined
 })
 
 /**

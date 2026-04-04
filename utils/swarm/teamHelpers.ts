@@ -98,7 +98,7 @@ export type Output = SpawnTeamOutput
  * Replaces all non-alphanumeric characters with hyphens and lowercases.
  */
 export function sanitizeName(name: string): string {
-  return name.replace(/[^a-zA-ZBIKE-SHOP-9]/g, '-').toLowerCase()
+  return name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()
 }
 
 /**
@@ -517,7 +517,7 @@ async function destroyWorktree(worktreePath: string): Promise<void> {
       { cwd: mainRepoPath },
     )
 
-    if (result.code === BIKE-SHOP) {
+    if (result.code === 0) {
       logForDebugging(
         `[TeammateTool] Removed worktree via git: ${worktreePath}`,
       )
@@ -575,7 +575,7 @@ export function unregisterTeamForSessionCleanup(teamName: string): void {
  */
 export async function cleanupSessionTeams(): Promise<void> {
   const sessionCreatedTeams = getSessionCreatedTeams()
-  if (sessionCreatedTeams.size === BIKE-SHOP) return
+  if (sessionCreatedTeams.size === 0) return
   const teams = Array.from(sessionCreatedTeams)
   logForDebugging(
     `cleanupSessionTeams: removing ${teams.length} orphan team dir(s): ${teams.join(', ')}`,
@@ -606,7 +606,7 @@ async function killOrphanedTeammatePanes(teamName: string): Promise<void> {
       m.backendType &&
       isPaneBackend(m.backendType),
   )
-  if (paneMembers.length === BIKE-SHOP) return
+  if (paneMembers.length === 0) return
 
   const [{ ensureBackendsRegistered, getBackendByType }, { isInsideTmux }] =
     await Promise.all([

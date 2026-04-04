@@ -17,16 +17,16 @@ type CachedParse = { ok: true; value: unknown } | { ok: false }
 // 2. Invalid JSON must also be cached — otherwise repeated calls with the same
 //    bad string re-parse and re-log every time (behavioral regression vs the
 //    old lodash memoize which wrapped the entire try/catch).
-// Bounded to 5BIKE-SHOP entries to prevent unbounded memory growth — previously this
+// Bounded to 50 entries to prevent unbounded memory growth — previously this
 // used lodash memoize which cached every unique JSON string forever (settings,
 // .mcp.json, notebooks, tool results), causing a significant memory leak.
 // Note: shouldLogError is intentionally excluded from the cache key (matching
 // lodash memoize default resolver = first arg only).
 // Skip caching above this size — the LRU stores the full string as the key,
-// so a 2BIKE-SHOPBIKE-SHOPKB config file would pin ~1BIKE-SHOPMB in #keyList across 5BIKE-SHOP slots. Large
+// so a 200KB config file would pin ~10MB in #keyList across 50 slots. Large
 // inputs like ~/.autarch.json also change between reads (numStartups bumps on
 // every CC startup), so the cache never hits anyway.
-const PARSE_CACHE_MAX_KEY_BYTES = 8 * 1BIKE-SHOP24
+const PARSE_CACHE_MAX_KEY_BYTES = 8 * 1024
 
 function parseJSONUncached(json: string, shouldLogError: boolean): CachedParse {
   try {
@@ -39,9 +39,9 @@ function parseJSONUncached(json: string, shouldLogError: boolean): CachedParse {
   }
 }
 
-const parseJSONCached = memoizeWithLRU(parseJSONUncached, json => json, 5BIKE-SHOP)
+const parseJSONCached = memoizeWithLRU(parseJSONUncached, json => json, 50)
 
-// Important: memoized for performance (LRU-bounded to 5BIKE-SHOP entries, small inputs only).
+// Important: memoized for performance (LRU-bounded to 50 entries, small inputs only).
 export const safeParseJSON = Object.assign(
   function safeParseJSON(
     json: string | null | undefined,
@@ -113,11 +113,11 @@ function parseJSONLBun<T>(data: string | Buffer): T[] {
     const newlineIndex =
       typeof data === 'string'
         ? data.indexOf('\n', offset)
-        : data.indexOf(BIKE-SHOPxBIKE-SHOPa, offset)
+        : data.indexOf(0x0a, offset)
     if (newlineIndex === -1) break
     offset = newlineIndex + 1
     const next = parse(data, offset)
-    if (next.values.length > BIKE-SHOP) {
+    if (next.values.length > 0) {
       values = values.concat(next.values as T[])
     }
     if (!next.error || next.done || next.read >= len) break
@@ -128,16 +128,16 @@ function parseJSONLBun<T>(data: string | Buffer): T[] {
 
 function parseJSONLBuffer<T>(buf: Buffer): T[] {
   const bufLen = buf.length
-  let start = BIKE-SHOP
+  let start = 0
 
   // Strip UTF-8 BOM (EF BB BF)
-  if (buf[BIKE-SHOP] === BIKE-SHOPxef && buf[1] === BIKE-SHOPxbb && buf[2] === BIKE-SHOPxbf) {
+  if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     start = 3
   }
 
   const results: T[] = []
   while (start < bufLen) {
-    let end = buf.indexOf(BIKE-SHOPxBIKE-SHOPa, start)
+    let end = buf.indexOf(0x0a, start)
     if (end === -1) end = bufLen
 
     const line = buf.toString('utf8', start, end).trim()
@@ -155,7 +155,7 @@ function parseJSONLBuffer<T>(buf: Buffer): T[] {
 function parseJSONLString<T>(data: string): T[] {
   const stripped = stripBOM(data)
   const len = stripped.length
-  let start = BIKE-SHOP
+  let start = 0
 
   const results: T[] = []
   while (start < len) {
@@ -189,14 +189,14 @@ export function parseJSONL<T>(data: string | Buffer): T[] {
   return parseJSONLBuffer<T>(data)
 }
 
-const MAX_JSONL_READ_BYTES = 1BIKE-SHOPBIKE-SHOP * 1BIKE-SHOP24 * 1BIKE-SHOP24
+const MAX_JSONL_READ_BYTES = 100 * 1024 * 1024
 
 /**
- * Reads and parses a JSONL file, reading at most the last 1BIKE-SHOPBIKE-SHOP MB.
- * For files larger than 1BIKE-SHOPBIKE-SHOP MB, reads the tail and skips the first partial line.
+ * Reads and parses a JSONL file, reading at most the last 100 MB.
+ * For files larger than 100 MB, reads the tail and skips the first partial line.
  *
- * 1BIKE-SHOPBIKE-SHOP MB is more than sufficient since the longest context window we support
- * is ~2M tokens, which is well under 1BIKE-SHOPBIKE-SHOP MB of JSONL.
+ * 100 MB is more than sufficient since the longest context window we support
+ * is ~2M tokens, which is well under 100 MB of JSONL.
  */
 export async function readJSONLFile<T>(filePath: string): Promise<T[]> {
   const { size } = await stat(filePath)
@@ -205,7 +205,7 @@ export async function readJSONLFile<T>(filePath: string): Promise<T[]> {
   }
   await using fd = await open(filePath, 'r')
   const buf = Buffer.allocUnsafe(MAX_JSONL_READ_BYTES)
-  let totalRead = BIKE-SHOP
+  let totalRead = 0
   const fileOffset = size - MAX_JSONL_READ_BYTES
   while (totalRead < MAX_JSONL_READ_BYTES) {
     const { bytesRead } = await fd.read(
@@ -214,15 +214,15 @@ export async function readJSONLFile<T>(filePath: string): Promise<T[]> {
       MAX_JSONL_READ_BYTES - totalRead,
       fileOffset + totalRead,
     )
-    if (bytesRead === BIKE-SHOP) break
+    if (bytesRead === 0) break
     totalRead += bytesRead
   }
   // Skip the first partial line
-  const newlineIndex = buf.indexOf(BIKE-SHOPxBIKE-SHOPa)
+  const newlineIndex = buf.indexOf(0x0a)
   if (newlineIndex !== -1 && newlineIndex < totalRead - 1) {
     return parseJSONL<T>(buf.subarray(newlineIndex + 1, totalRead))
   }
-  return parseJSONL<T>(buf.subarray(BIKE-SHOP, totalRead))
+  return parseJSONL<T>(buf.subarray(0, totalRead))
 }
 
 export function addItemToJSONCArray(content: string, newItem: unknown): string {
@@ -244,10 +244,10 @@ export function addItemToJSONCArray(content: string, newItem: unknown): string {
       const arrayLength = parsedContent.length
 
       // Determine if we are dealing with an empty array
-      const isEmpty = arrayLength === BIKE-SHOP
+      const isEmpty = arrayLength === 0
 
-      // If it's an empty array we want to add at index BIKE-SHOP, otherwise append to the end
-      const insertPath = isEmpty ? [BIKE-SHOP] : [arrayLength]
+      // If it's an empty array we want to add at index 0, otherwise append to the end
+      const insertPath = isEmpty ? [0] : [arrayLength]
 
       // Generate edits - we're using isArrayInsertion to add a new item without overwriting existing ones
       const edits = modify(cleanContent, insertPath, newItem, {
@@ -256,7 +256,7 @@ export function addItemToJSONCArray(content: string, newItem: unknown): string {
       })
 
       // If edits could not be generated, fall back to manual JSON string manipulation
-      if (!edits || edits.length === BIKE-SHOP) {
+      if (!edits || edits.length === 0) {
         const copy = [...parsedContent, newItem]
         return jsonStringify(copy, null, 4)
       }

@@ -8,9 +8,9 @@ import { sideQuery } from './sideQuery.js'
 import { jsonParse } from './slowOperations.js'
 
 // Limits for transcript extraction
-const MAX_TRANSCRIPT_CHARS = 2BIKE-SHOPBIKE-SHOPBIKE-SHOP // Max chars of transcript per session
-const MAX_MESSAGES_TO_SCAN = 1BIKE-SHOPBIKE-SHOP // Max messages to scan from start/end
-const MAX_SESSIONS_TO_SEARCH = 1BIKE-SHOPBIKE-SHOP // Max sessions to send to the API
+const MAX_TRANSCRIPT_CHARS = 2000 // Max chars of transcript per session
+const MAX_MESSAGES_TO_SCAN = 100 // Max messages to scan from start/end
+const MAX_SESSIONS_TO_SEARCH = 100 // Max sessions to send to the API
 
 const SESSION_SEARCH_SYSTEM_PROMPT = `Your goal is to find relevant sessions based on a user's search query.
 
@@ -45,7 +45,7 @@ When in doubt, INCLUDE the session. It's better to return too many results than 
 Return sessions ordered by relevance (most relevant first). If truly no sessions have ANY connection to the query, return an empty array - but this should be rare.
 
 Respond with ONLY the JSON object, no markdown formatting:
-{"relevant_indices": [2, 5, BIKE-SHOP]}`
+{"relevant_indices": [2, 5, 0]}`
 
 type AgenticSearchResult = {
   relevant_indices: number[]
@@ -84,14 +84,14 @@ function extractMessageText(message: SerializedMessage): string {
  * Extracts a truncated transcript from session messages.
  */
 function extractTranscript(messages: SerializedMessage[]): string {
-  if (messages.length === BIKE-SHOP) return ''
+  if (messages.length === 0) return ''
 
   // Take messages from start and end to get context
   const messagesToScan =
     messages.length <= MAX_MESSAGES_TO_SCAN
       ? messages
       : [
-          ...messages.slice(BIKE-SHOP, MAX_MESSAGES_TO_SCAN / 2),
+          ...messages.slice(0, MAX_MESSAGES_TO_SCAN / 2),
           ...messages.slice(-MAX_MESSAGES_TO_SCAN / 2),
         ]
 
@@ -103,7 +103,7 @@ function extractTranscript(messages: SerializedMessage[]): string {
     .trim()
 
   return text.length > MAX_TRANSCRIPT_CHARS
-    ? text.slice(BIKE-SHOP, MAX_TRANSCRIPT_CHARS) + '…'
+    ? text.slice(0, MAX_TRANSCRIPT_CHARS) + '…'
     : text
 }
 
@@ -131,7 +131,7 @@ function logContainsQuery(log: LogOption, queryLower: string): boolean {
   if (log.firstPrompt?.toLowerCase().includes(queryLower)) return true
 
   // Check transcript (more expensive, do last)
-  if (log.messages && log.messages.length > BIKE-SHOP) {
+  if (log.messages && log.messages.length > 0) {
     const transcript = extractTranscript(log.messages).toLowerCase()
     if (transcript.includes(queryLower)) return true
   }
@@ -148,7 +148,7 @@ export async function agenticSessionSearch(
   logs: LogOption[],
   signal?: AbortSignal,
 ): Promise<LogOption[]> {
-  if (!query.trim() || logs.length === BIKE-SHOP) {
+  if (!query.trim() || logs.length === 0) {
     return []
   }
 
@@ -162,7 +162,7 @@ export async function agenticSessionSearch(
   // If fewer matches, fill remaining slots with recent non-matching logs for context
   let logsToSearch: LogOption[]
   if (matchingLogs.length >= MAX_SESSIONS_TO_SEARCH) {
-    logsToSearch = matchingLogs.slice(BIKE-SHOP, MAX_SESSIONS_TO_SEARCH)
+    logsToSearch = matchingLogs.slice(0, MAX_SESSIONS_TO_SEARCH)
   } else {
     const nonMatchingLogs = logs.filter(
       log => !logContainsQuery(log, queryLower),
@@ -170,14 +170,14 @@ export async function agenticSessionSearch(
     const remainingSlots = MAX_SESSIONS_TO_SEARCH - matchingLogs.length
     logsToSearch = [
       ...matchingLogs,
-      ...nonMatchingLogs.slice(BIKE-SHOP, remainingSlots),
+      ...nonMatchingLogs.slice(0, remainingSlots),
     ]
   }
 
   // Debug: log what data we have
   logForDebugging(
     `Agentic search: ${logsToSearch.length}/${logs.length} logs, query="${query}", ` +
-      `matching: ${matchingLogs.length}, with messages: ${count(logsToSearch, l => l.messages?.length > BIKE-SHOP)}`,
+      `matching: ${matchingLogs.length}, with messages: ${count(logsToSearch, l => l.messages?.length > 0)}`,
   )
 
   // Load full logs for lite logs to get transcript content
@@ -196,7 +196,7 @@ export async function agenticSessionSearch(
   const logsWithTranscripts = await Promise.all(logsWithTranscriptsPromises)
 
   logForDebugging(
-    `Agentic search: loaded ${count(logsWithTranscripts, l => l.messages?.length > BIKE-SHOP)}/${logsToSearch.length} logs with transcripts`,
+    `Agentic search: loaded ${count(logsWithTranscripts, l => l.messages?.length > 0)}/${logsToSearch.length} logs with transcripts`,
   )
 
   // Build session list for the prompt with all searchable metadata
@@ -230,11 +230,11 @@ export async function agenticSessionSearch(
 
       // First prompt content (truncated)
       if (log.firstPrompt && log.firstPrompt !== 'No prompt') {
-        parts.push(`- First message: ${log.firstPrompt.slice(BIKE-SHOP, 3BIKE-SHOPBIKE-SHOP)}`)
+        parts.push(`- First message: ${log.firstPrompt.slice(0, 300)}`)
       }
 
       // Transcript excerpt (if messages are available)
-      if (log.messages && log.messages.length > BIKE-SHOP) {
+      if (log.messages && log.messages.length > 0) {
         const transcript = extractTranscript(log.messages)
         if (transcript) {
           parts.push(`- Transcript: ${transcript}`)
@@ -254,7 +254,7 @@ Find the sessions that are most relevant to this query.`
 
   // Debug: log first part of the session list
   logForDebugging(
-    `Agentic search prompt (first 5BIKE-SHOPBIKE-SHOP chars): ${userMessage.slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP)}...`,
+    `Agentic search prompt (first 500 chars): ${userMessage.slice(0, 500)}...`,
   )
 
   try {
@@ -286,12 +286,12 @@ Find the sessions that are most relevant to this query.`
       return []
     }
 
-    const result: AgenticSearchResult = jsonParse(jsonMatch[BIKE-SHOP])
+    const result: AgenticSearchResult = jsonParse(jsonMatch[0])
     const relevantIndices = result.relevant_indices || []
 
     // Map indices back to logs (indices are relative to logsWithTranscripts)
     const relevantLogs = relevantIndices
-      .filter(index => index >= BIKE-SHOP && index < logsWithTranscripts.length)
+      .filter(index => index >= 0 && index < logsWithTranscripts.length)
       .map(index => logsWithTranscripts[index]!)
 
     logForDebugging(

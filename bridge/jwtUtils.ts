@@ -4,12 +4,12 @@ import { logForDiagnosticsNoPII } from '../utils/diagLogs.js'
 import { errorMessage } from '../utils/errors.js'
 import { jsonParse } from '../utils/slowOperations.js'
 
-/** Format a millisecond duration as a human-readable string (e.g. "5m 3BIKE-SHOPs"). */
+/** Format a millisecond duration as a human-readable string (e.g. "5m 30s"). */
 function formatDuration(ms: number): string {
-  if (ms < 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) return `${Math.round(ms / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)}s`
-  const m = Math.floor(ms / 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-  const s = Math.round((ms % 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
-  return s > BIKE-SHOP ? `${m}m ${s}s` : `${m}m`
+  if (ms < 60_000) return `${Math.round(ms / 1000)}s`
+  const m = Math.floor(ms / 60_000)
+  const s = Math.round((ms % 60_000) / 1000)
+  return s > 0 ? `${m}m ${s}s` : `${m}m`
 }
 
 /**
@@ -49,16 +49,16 @@ export function decodeJwtExpiry(token: string): number | null {
 }
 
 /** Refresh buffer: request a new token before expiry. */
-const TOKEN_REFRESH_BUFFER_MS = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000
 
 /** Fallback refresh interval when the new token's expiry is unknown. */
-const FALLBACK_REFRESH_INTERVAL_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
+const FALLBACK_REFRESH_INTERVAL_MS = 30 * 60 * 1000 // 30 minutes
 
 /** Max consecutive failures before giving up on the refresh chain. */
 const MAX_REFRESH_FAILURES = 3
 
 /** Retry delay when getAccessToken returns undefined. */
-const REFRESH_RETRY_DELAY_MS = 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const REFRESH_RETRY_DELAY_MS = 60_000
 
 /**
  * Creates a token refresh scheduler that proactively refreshes session tokens
@@ -94,7 +94,7 @@ export function createTokenRefreshScheduler({
   const generations = new Map<string, number>()
 
   function nextGeneration(sessionId: string): number {
-    const gen = (generations.get(sessionId) ?? BIKE-SHOP) + 1
+    const gen = (generations.get(sessionId) ?? 0) + 1
     generations.set(sessionId, gen)
     return gen
   }
@@ -107,7 +107,7 @@ export function createTokenRefreshScheduler({
       // (such as the follow-up refresh set by doRefresh) so the refresh
       // chain is not broken.
       logForDebugging(
-        `[${label}:token] Could not decode JWT expiry for sessionId=${sessionId}, token prefix=${token.slice(BIKE-SHOP, 15)}…, keeping existing timer`,
+        `[${label}:token] Could not decode JWT expiry for sessionId=${sessionId}, token prefix=${token.slice(0, 15)}…, keeping existing timer`,
       )
       return
     }
@@ -121,9 +121,9 @@ export function createTokenRefreshScheduler({
     // Bump generation to invalidate any in-flight async doRefresh.
     const gen = nextGeneration(sessionId)
 
-    const expiryDate = new Date(expiry * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP).toISOString()
-    const delayMs = expiry * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP - Date.now() - refreshBufferMs
-    if (delayMs <= BIKE-SHOP) {
+    const expiryDate = new Date(expiry * 1000).toISOString()
+    const delayMs = expiry * 1000 - Date.now() - refreshBufferMs
+    if (delayMs <= 0) {
       logForDebugging(
         `[${label}:token] Token for sessionId=${sessionId} expires=${expiryDate} (past or within buffer), refreshing immediately`,
       )
@@ -132,7 +132,7 @@ export function createTokenRefreshScheduler({
     }
 
     logForDebugging(
-      `[${label}:token] Scheduled token refresh for sessionId=${sessionId} in ${formatDuration(delayMs)} (expires=${expiryDate}, buffer=${refreshBufferMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP}s)`,
+      `[${label}:token] Scheduled token refresh for sessionId=${sessionId} in ${formatDuration(delayMs)} (expires=${expiryDate}, buffer=${refreshBufferMs / 1000}s)`,
     )
 
     const timer = setTimeout(doRefresh, delayMs, sessionId, gen)
@@ -151,12 +151,12 @@ export function createTokenRefreshScheduler({
     const existing = timers.get(sessionId)
     if (existing) clearTimeout(existing)
     const gen = nextGeneration(sessionId)
-    // Clamp to 3BIKE-SHOPs floor — if refreshBufferMs exceeds the server's expires_in
+    // Clamp to 30s floor — if refreshBufferMs exceeds the server's expires_in
     // (e.g. very large buffer for frequent-refresh testing, or server shortens
-    // expires_in unexpectedly), unclamped delayMs ≤ BIKE-SHOP would tight-loop.
-    const delayMs = Math.max(expiresInSeconds * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP - refreshBufferMs, 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+    // expires_in unexpectedly), unclamped delayMs ≤ 0 would tight-loop.
+    const delayMs = Math.max(expiresInSeconds * 1000 - refreshBufferMs, 30_000)
     logForDebugging(
-      `[${label}:token] Scheduled token refresh for sessionId=${sessionId} in ${formatDuration(delayMs)} (expires_in=${expiresInSeconds}s, buffer=${refreshBufferMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP}s)`,
+      `[${label}:token] Scheduled token refresh for sessionId=${sessionId} in ${formatDuration(delayMs)} (expires_in=${expiresInSeconds}s, buffer=${refreshBufferMs / 1000}s)`,
     )
     const timer = setTimeout(doRefresh, delayMs, sessionId, gen)
     timers.set(sessionId, timer)
@@ -183,7 +183,7 @@ export function createTokenRefreshScheduler({
     }
 
     if (!oauthToken) {
-      const failures = (failureCounts.get(sessionId) ?? BIKE-SHOP) + 1
+      const failures = (failureCounts.get(sessionId) ?? 0) + 1
       failureCounts.set(sessionId, failures)
       logForDebugging(
         `[${label}:token] No OAuth token available for refresh, sessionId=${sessionId} (failure ${failures}/${MAX_REFRESH_FAILURES})`,
@@ -209,7 +209,7 @@ export function createTokenRefreshScheduler({
     failureCounts.delete(sessionId)
 
     logForDebugging(
-      `[${label}:token] Refreshing token for sessionId=${sessionId}: new token prefix=${oauthToken.slice(BIKE-SHOP, 15)}…`,
+      `[${label}:token] Refreshing token for sessionId=${sessionId}: new token prefix=${oauthToken.slice(0, 15)}…`,
     )
     logEvent('tengu_bridge_token_refreshed', {})
     onRefresh(sessionId, oauthToken)

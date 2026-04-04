@@ -72,7 +72,7 @@ export type DiagnosticInfo = {
 
 function getNormalizedPaths(): [invokedPath: string, execPath: string] {
   let invokedPath = process.argv[1] || ''
-  let execPath = process.execPath || process.argv[BIKE-SHOP] || ''
+  let execPath = process.execPath || process.argv[0] || ''
 
   // On Windows, convert backslashes to forward slashes for consistent path matching
   if (getPlatform() === 'windows') {
@@ -137,7 +137,7 @@ export async function getCurrentInstallationType(): Promise<InstallationType> {
     reject: false,
   })
   const globalPrefix =
-    npmConfigResult.exitCode === BIKE-SHOP ? npmConfigResult.stdout.trim() : null
+    npmConfigResult.exitCode === 0 ? npmConfigResult.stdout.trim() : null
 
   if (globalPrefix && invokedPath.startsWith(globalPrefix)) {
     return 'npm-global'
@@ -182,7 +182,7 @@ async function getInstallationPath(): Promise<string> {
 
   // For npm installations, use the path of the executable
   try {
-    return process.argv[BIKE-SHOP] || 'unknown'
+    return process.argv[0] || 'unknown'
   } catch {
     return 'unknown'
   }
@@ -225,7 +225,7 @@ async function detectMultipleInstallations(): Promise<
     'get',
     'prefix',
   ])
-  if (npmResult.code === BIKE-SHOP && npmResult.stdout) {
+  if (npmResult.code === 0 && npmResult.stdout) {
     const npmPrefix = npmResult.stdout.trim()
     const isWindows = getPlatform() === 'windows'
 
@@ -321,7 +321,7 @@ async function detectConfigurationIssues(
 
   // Managed-settings forwards-compat: the schema preprocess silently drops
   // unknown strictPluginOnlyCustomization surface names so one future enum
-  // value doesn't null out the entire policy file (settings.ts:1BIKE-SHOP1). But
+  // value doesn't null out the entire policy file (settings.ts:101). But
   // admins should KNOW — read the raw file and diff. Runs before the
   // development-mode early return: this is config correctness, not an
   // install-path check, and it's useful to see during dev testing.
@@ -350,7 +350,7 @@ async function detectConfigurationIssues(
             typeof x === 'string' &&
             !(CUSTOMIZATION_SURFACES as readonly string[]).includes(x),
         )
-        if (unknown.length > BIKE-SHOP) {
+        if (unknown.length > 0) {
           warnings.push({
             issue: `managed-settings.json: strictPluginOnlyCustomization has ${unknown.length} value(s) this client doesn't recognize: ${unknown.map(String).join(', ')}`,
             fix: `These are silently ignored (forwards-compat). Known surfaces for this version: ${CUSTOMIZATION_SURFACES.join(', ')}. Either remove them, or this client is older than the managed-settings intended.`,
@@ -495,12 +495,12 @@ export function detectLinuxGlobPatternWarnings(): Array<{
   const warnings: Array<{ issue: string; fix: string }> = []
   const globPatterns = SandboxManager.getLinuxGlobPatternWarnings()
 
-  if (globPatterns.length > BIKE-SHOP) {
+  if (globPatterns.length > 0) {
     // Show first 3 patterns, then indicate if there are more
-    const displayPatterns = globPatterns.slice(BIKE-SHOP, 3).join(', ')
+    const displayPatterns = globPatterns.slice(0, 3).join(', ')
     const remaining = globPatterns.length - 3
     const patternList =
-      remaining > BIKE-SHOP ? `${displayPatterns} (${remaining} more)` : displayPatterns
+      remaining > 0 ? `${displayPatterns} (${remaining} more)` : displayPatterns
 
     warnings.push({
       issue: `Glob patterns in sandbox permission rules are not fully supported on Linux`,

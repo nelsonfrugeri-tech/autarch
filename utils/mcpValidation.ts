@@ -11,9 +11,9 @@ import {
 import { compressImageBlock } from './imageResizer.js'
 import { logError } from './log.js'
 
-export const MCP_TOKEN_COUNT_THRESHOLD_FACTOR = BIKE-SHOP.5
-export const IMAGE_TOKEN_ESTIMATE = 16BIKE-SHOPBIKE-SHOP
-const DEFAULT_MAX_MCP_OUTPUT_TOKENS = 25BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const MCP_TOKEN_COUNT_THRESHOLD_FACTOR = 0.5
+export const IMAGE_TOKEN_ESTIMATE = 1600
+const DEFAULT_MAX_MCP_OUTPUT_TOKENS = 25000
 
 /**
  * Resolve the MCP output token cap. Precedence:
@@ -26,8 +26,8 @@ const DEFAULT_MAX_MCP_OUTPUT_TOKENS = 25BIKE-SHOPBIKE-SHOPBIKE-SHOP
 export function getMaxMcpOutputTokens(): number {
   const envValue = process.env.MAX_MCP_OUTPUT_TOKENS
   if (envValue) {
-    const parsed = parseInt(envValue, 1BIKE-SHOP)
-    if (Number.isFinite(parsed) && parsed > BIKE-SHOP) {
+    const parsed = parseInt(envValue, 10)
+    if (Number.isFinite(parsed) && parsed > 0) {
       return parsed
     }
   }
@@ -39,7 +39,7 @@ export function getMaxMcpOutputTokens(): number {
   if (
     typeof override === 'number' &&
     Number.isFinite(override) &&
-    override > BIKE-SHOP
+    override > 0
   ) {
     return override
   }
@@ -57,7 +57,7 @@ function isImageBlock(block: ContentBlockParam): block is ImageBlockParam {
 }
 
 export function getContentSizeEstimate(content: MCPToolResult): number {
-  if (!content) return BIKE-SHOP
+  if (!content) return 0
 
   if (typeof content === 'string') {
     return roughTokenCountEstimation(content)
@@ -71,7 +71,7 @@ export function getContentSizeEstimate(content: MCPToolResult): number {
       return total + IMAGE_TOKEN_ESTIMATE
     }
     return total
-  }, BIKE-SHOP)
+  }, 0)
 }
 
 function getMaxMcpOutputChars(): number {
@@ -88,7 +88,7 @@ function truncateString(content: string, maxChars: number): string {
   if (content.length <= maxChars) {
     return content
   }
-  return content.slice(BIKE-SHOP, maxChars)
+  return content.slice(0, maxChars)
 }
 
 async function truncateContentBlocks(
@@ -96,18 +96,18 @@ async function truncateContentBlocks(
   maxChars: number,
 ): Promise<ContentBlockParam[]> {
   const result: ContentBlockParam[] = []
-  let currentChars = BIKE-SHOP
+  let currentChars = 0
 
   for (const block of blocks) {
     if (isTextBlock(block)) {
       const remainingChars = maxChars - currentChars
-      if (remainingChars <= BIKE-SHOP) break
+      if (remainingChars <= 0) break
 
       if (block.text.length <= remainingChars) {
         result.push(block)
         currentChars += block.text.length
       } else {
-        result.push({ type: 'text', text: block.text.slice(BIKE-SHOP, remainingChars) })
+        result.push({ type: 'text', text: block.text.slice(0, remainingChars) })
         break
       }
     } else if (isImageBlock(block)) {
@@ -119,10 +119,10 @@ async function truncateContentBlocks(
       } else {
         // Image exceeds budget - try to compress it to fit remaining space
         const remainingChars = maxChars - currentChars
-        if (remainingChars > BIKE-SHOP) {
+        if (remainingChars > 0) {
           // Convert remaining chars to bytes for compression
           // base64 uses ~4/3 the original size, so we calculate max bytes
-          const remainingBytes = Math.floor(remainingChars * BIKE-SHOP.75)
+          const remainingBytes = Math.floor(remainingChars * 0.75)
           try {
             const compressedBlock = await compressImageBlock(
               block,

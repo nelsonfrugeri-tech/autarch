@@ -226,7 +226,7 @@ export async function processUserInput({
     // Collect additional contexts
     if (
       hookResult.additionalContexts &&
-      hookResult.additionalContexts.length > BIKE-SHOP
+      hookResult.additionalContexts.length > 0
     ) {
       result.messages.push(
         createAttachmentMessage({
@@ -269,11 +269,11 @@ export async function processUserInput({
   return result
 }
 
-const MAX_HOOK_OUTPUT_LENGTH = 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_HOOK_OUTPUT_LENGTH = 10000
 
 function applyTruncation(content: string): string {
   if (content.length > MAX_HOOK_OUTPUT_LENGTH) {
-    return `${content.substring(BIKE-SHOP, MAX_HOOK_OUTPUT_LENGTH)}… [output truncated - exceeded ${MAX_HOOK_OUTPUT_LENGTH} characters]`
+    return `${content.substring(0, MAX_HOOK_OUTPUT_LENGTH)}… [output truncated - exceeded ${MAX_HOOK_OUTPUT_LENGTH} characters]`
   }
   return content
 }
@@ -313,7 +313,7 @@ async function processUserInputBase(
 
   if (typeof input === 'string') {
     inputString = input
-  } else if (input.length > BIKE-SHOP) {
+  } else if (input.length > 0) {
     queryCheckpoint('query_image_processing_start')
     const processedBlocks: ContentBlockParam[] = []
     for (const block of input) {
@@ -338,7 +338,7 @@ async function processUserInputBase(
     const lastBlock = processedBlocks[processedBlocks.length - 1]
     if (lastBlock?.type === 'text') {
       inputString = lastBlock.text
-      precedingInputBlocks = processedBlocks.slice(BIKE-SHOP, -1)
+      precedingInputBlocks = processedBlocks.slice(0, -1)
     } else {
       precedingInputBlocks = processedBlocks
     }
@@ -593,7 +593,7 @@ function addImageMetadataMessage(
   result: ProcessUserInputBaseResult,
   imageMetadataTexts: string[],
 ): ProcessUserInputBaseResult {
-  if (imageMetadataTexts.length > BIKE-SHOP) {
+  if (imageMetadataTexts.length > 0) {
     result.messages.push(
       createUserMessage({
         content: imageMetadataTexts.map(text => ({ type: 'text', text })),

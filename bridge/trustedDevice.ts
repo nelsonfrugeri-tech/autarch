@@ -23,11 +23,11 @@ import { jsonStringify } from '../utils/slowOperations.js'
  * start flowing, server still no-ops), then flip server-side.
  *
  * Enrollment (POST /auth/trusted_devices) is gated server-side by
- * account_session.created_at < 1BIKE-SHOPmin, so it must happen during /login.
- * Token is persistent (9BIKE-SHOPd rolling expiry) and stored in keychain.
+ * account_session.created_at < 10min, so it must happen during /login.
+ * Token is persistent (90d rolling expiry) and stored in keychain.
  *
- * See bike-shops/bike-shop#274559 (spec), #31BIKE-SHOP375 (B1b tenant RPCs),
- * #295987 (B2 Python routes), #3BIKE-SHOP715BIKE-SHOP (C1' CCR v2 gate).
+ * See bike-shops/bike-shop#274559 (spec), #310375 (B1b tenant RPCs),
+ * #295987 (B2 Python routes), #30715 (C1' CCR v2 gate).
  */
 
 const TRUSTED_DEVICE_GATE = 'tengu_sessions_elevated_auth_enforcement'
@@ -36,7 +36,7 @@ function isGateEnabled(): boolean {
   return getFeatureValue_CACHED_MAY_BE_STALE(TRUSTED_DEVICE_GATE, false)
 }
 
-// Memoized — secureStorage.read() spawns a macOS `security` subprocess (~4BIKE-SHOPms).
+// Memoized — secureStorage.read() spawns a macOS `security` subprocess (~40ms).
 // bridgeApi.ts calls this from getHeaders() on every poll/heartbeat/ack.
 // Cache cleared after enrollment (below) and on logout (clearAuthRelatedCaches).
 //
@@ -44,7 +44,7 @@ function isGateEnabled(): boolean {
 // that a gate flip after GrowthBook refresh takes effect without a restart.
 const readStoredToken = memoize((): string | undefined => {
   // Env var takes precedence for testing/canary.
-  const envToken = process.env.CLAUDE_TRUSTED_DEVICE_TOKEN
+  const envToken = process.env.AUTARCH_TRUSTED_DEVICE_TOKEN
   if (envToken) {
     return envToken
   }
@@ -91,9 +91,9 @@ export function clearTrustedDeviceToken(): void {
  * to keychain. Best-effort — logs and returns on failure so callers
  * (post-login hooks) don't block the login flow.
  *
- * The server gates enrollment on account_session.created_at < 1BIKE-SHOPmin, so
+ * The server gates enrollment on account_session.created_at < 10min, so
  * this must be called immediately after a fresh /login. Calling it later
- * (e.g. lazy enrollment on /bridge 4BIKE-SHOP3) will fail with 4BIKE-SHOP3 stale_session.
+ * (e.g. lazy enrollment on /bridge 403) will fail with 403 stale_session.
  */
 export async function enrollTrustedDevice(): Promise<void> {
   try {
@@ -106,16 +106,16 @@ export async function enrollTrustedDevice(): Promise<void> {
       )
       return
     }
-    // If CLAUDE_TRUSTED_DEVICE_TOKEN is set (e.g. by an enterprise wrapper),
+    // If AUTARCH_TRUSTED_DEVICE_TOKEN is set (e.g. by an enterprise wrapper),
     // skip enrollment — the env var takes precedence in readStoredToken() so
     // any enrolled token would be shadowed and never used.
-    if (process.env.CLAUDE_TRUSTED_DEVICE_TOKEN) {
+    if (process.env.AUTARCH_TRUSTED_DEVICE_TOKEN) {
       logForDebugging(
-        '[trusted-device] CLAUDE_TRUSTED_DEVICE_TOKEN env var is set, skipping enrollment (env var takes precedence)',
+        '[trusted-device] AUTARCH_TRUSTED_DEVICE_TOKEN env var is set, skipping enrollment (env var takes precedence)',
       )
       return
     }
-    // Lazy require — utils/auth.ts transitively pulls ~13BIKE-SHOPBIKE-SHOP modules
+    // Lazy require — utils/auth.ts transitively pulls ~13MB modules
     // (config → file → permissions → sessionStorage → commands). Daemon callers
     // of getTrustedDeviceToken() don't need this; only /login does.
     /* eslint-disable @typescript-eslint/no-require-imports */
@@ -153,8 +153,8 @@ export async function enrollTrustedDevice(): Promise<void> {
             Authorization: `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
           },
-          timeout: 1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-          validateStatus: s => s < 5BIKE-SHOPBIKE-SHOP,
+          timeout: 10_000,
+          validateStatus: s => s < 500,
         },
       )
     } catch (err: unknown) {
@@ -164,9 +164,9 @@ export async function enrollTrustedDevice(): Promise<void> {
       return
     }
 
-    if (response.status !== 2BIKE-SHOPBIKE-SHOP && response.status !== 2BIKE-SHOP1) {
+    if (response.status !== 200 && response.status !== 201) {
       logForDebugging(
-        `[trusted-device] Enrollment failed ${response.status}: ${jsonStringify(response.data).slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+        `[trusted-device] Enrollment failed ${response.status}: ${jsonStringify(response.data).slice(0, 200)}`,
       )
       return
     }

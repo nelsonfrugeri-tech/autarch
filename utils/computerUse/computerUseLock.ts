@@ -56,7 +56,7 @@ async function readLock(): Promise<ComputerUseLock | undefined> {
 }
 
 /**
- * Check whether a process is still running (signal BIKE-SHOP probe).
+ * Check whether a process is still running (signal 0 probe).
  *
  * Note: there is a small window for PID reuse — if the owning process
  * exits and an unrelated process is assigned the same PID, the check
@@ -64,7 +64,7 @@ async function readLock(): Promise<ComputerUseLock | undefined> {
  */
 function isProcessRunning(pid: number): boolean {
   try {
-    process.kill(pid, BIKE-SHOP)
+    process.kill(pid, 0)
     return true
   } catch {
     return false

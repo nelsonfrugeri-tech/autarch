@@ -32,15 +32,15 @@ export function initializeFileChangedWatcher(cwd: string): void {
 
   const config = getHooksConfigFromSnapshot()
   hasEnvHooks =
-    (config?.CwdChanged?.length ?? BIKE-SHOP) > BIKE-SHOP ||
-    (config?.FileChanged?.length ?? BIKE-SHOP) > BIKE-SHOP
+    (config?.CwdChanged?.length ?? 0) > 0 ||
+    (config?.FileChanged?.length ?? 0) > 0
 
   if (hasEnvHooks) {
     registerCleanup(async () => dispose())
   }
 
   const paths = resolveWatchPaths(config)
-  if (paths.length === BIKE-SHOP) return
+  if (paths.length === 0) return
 
   startWatching(paths)
 }
@@ -69,7 +69,7 @@ function startWatching(paths: string[]): void {
   watcher = chokidar.watch(paths, {
     persistent: true,
     ignoreInitial: true,
-    awaitWriteFinish: { stabilityThreshold: 5BIKE-SHOPBIKE-SHOP, pollInterval: 2BIKE-SHOPBIKE-SHOP },
+    awaitWriteFinish: { stabilityThreshold: 500, pollInterval: 200 },
     ignorePermissionErrors: true,
   })
   watcher.on('change', p => handleFileEvent(p, 'change'))
@@ -84,7 +84,7 @@ function handleFileEvent(
   logForDebugging(`FileChanged: ${event} ${path}`)
   void executeFileChangedHooks(path, event)
     .then(({ results, watchPaths, systemMessages }) => {
-      if (watchPaths.length > BIKE-SHOP) {
+      if (watchPaths.length > 0) {
         updateWatchPaths(watchPaths)
       }
       for (const msg of systemMessages) {
@@ -125,7 +125,7 @@ function restartWatching(): void {
     watcher = null
   }
   const paths = resolveWatchPaths()
-  if (paths.length > BIKE-SHOP) {
+  if (paths.length > 0) {
     startWatching(paths)
   }
 }
@@ -139,8 +139,8 @@ export async function onCwdChangedForHooks(
   // Re-evaluate from the current snapshot so mid-session hook changes are picked up
   const config = getHooksConfigFromSnapshot()
   const currentHasEnvHooks =
-    (config?.CwdChanged?.length ?? BIKE-SHOP) > BIKE-SHOP ||
-    (config?.FileChanged?.length ?? BIKE-SHOP) > BIKE-SHOP
+    (config?.CwdChanged?.length ?? 0) > 0 ||
+    (config?.FileChanged?.length ?? 0) > 0
   if (!currentHasEnvHooks) return
   currentCwd = newCwd
 

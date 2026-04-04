@@ -11,7 +11,7 @@ import type { MarketplaceSource } from './schemas.js'
  *   - Standard: git@github.com:owner/repo.git
  *   - GitHub Enterprise SSH certificates: org-123456@github.com:owner/repo.git
  *   - Custom usernames: deploy@gitlab.com:group/project.git
- *   - Self-hosted: user@192.168.1BIKE-SHOP.123:path/to/repo
+ *   - Self-hosted: user@192.168.10.123:path/to/repo
  * - HTTP/HTTPS URLs
  * - GitHub shorthand (owner/repo)
  * - Local file paths (.json files)
@@ -30,7 +30,7 @@ export async function parseMarketplaceInput(
   // Supports: user@host:path, user@host:path.git, and with #ref suffix
   // Username can contain: alphanumeric, dots, underscores, hyphens
   const sshMatch = trimmed.match(
-    /^([a-zA-ZBIKE-SHOP-9._-]+@[^:]+:.+?(?:\.git)?)(#(.+))?$/,
+    /^([a-zA-Z0-9._-]+@[^:]+:.+?(?:\.git)?)(#(.+))?$/,
   )
   if (sshMatch?.[1]) {
     const url = sshMatch[1]
@@ -49,7 +49,7 @@ export async function parseMarketplaceInput(
     // repo, use the git source type so we clone rather than fetch-as-JSON.
     // The .git suffix is a GitHub/GitLab/Bitbucket convention. Azure DevOps
     // uses /_git/ in the path with NO suffix (appending .git breaks ADO:
-    // TF4BIKE-SHOP1BIKE-SHOP19 "repo does not exist"). Without this check, an ADO URL falls
+    // TF401019 "repo does not exist"). Without this check, an ADO URL falls
     // through to source:'url' below, which tries to fetch it as a raw
     // marketplace.json — the HTML response parses as "expected object,
     // received string". (gh-31256 / CC-299)

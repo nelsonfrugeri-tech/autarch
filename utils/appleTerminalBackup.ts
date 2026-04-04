@@ -45,7 +45,7 @@ export async function backupTerminalPreferences(): Promise<string | null> {
       terminalPlistPath,
     ])
 
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       return null
     }
 
@@ -104,7 +104,7 @@ export async function checkAndRestoreTerminalBackup(): Promise<RestoreResult> {
       backupPath,
     ])
 
-    if (code !== BIKE-SHOP) {
+    if (code !== 0) {
       return { status: 'failed', backupPath }
     }
 

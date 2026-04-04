@@ -40,9 +40,9 @@ export function isValidAwsStsOutput(obj: unknown): obj is AwsStsOutput {
     typeof credentials.AccessKeyId === 'string' &&
     typeof credentials.SecretAccessKey === 'string' &&
     typeof credentials.SessionToken === 'string' &&
-    credentials.AccessKeyId.length > BIKE-SHOP &&
-    credentials.SecretAccessKey.length > BIKE-SHOP &&
-    credentials.SessionToken.length > BIKE-SHOP
+    credentials.AccessKeyId.length > 0 &&
+    credentials.SecretAccessKey.length > 0 &&
+    credentials.SessionToken.length > 0
   )
 }
 

@@ -48,33 +48,33 @@ type WebSocketLike = Pick<
 
 // Envoy per-request buffer cap. Week-1 Datadog payloads won't hit this, but
 // design for it so git-push doesn't need a relay rewrite.
-const MAX_CHUNK_BYTES = 512 * 1BIKE-SHOP24
+const MAX_CHUNK_BYTES = 512 * 1024
 
-// Sidecar idle timeout is 5BIKE-SHOPs; ping well inside that.
-const PING_INTERVAL_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+// Sidecar idle timeout is 50s; ping well inside that.
+const PING_INTERVAL_MS = 30_000
 
 /**
  * Encode an UpstreamProxyChunk protobuf message by hand.
  *
  * For `message UpstreamProxyChunk { bytes data = 1; }` the wire format is:
- *   tag = (field_number << 3) | wire_type = (1 << 3) | 2 = BIKE-SHOPxBIKE-SHOPa
+ *   tag = (field_number << 3) | wire_type = (1 << 3) | 2 = 0x0a
  *   followed by varint length, followed by the bytes.
  *
  * protobufjs would be the general answer; for a single-field bytes message
- * the hand encoding is 1BIKE-SHOP lines and avoids a runtime dep in the hot path.
+ * the hand encoding is 10 lines and avoids a runtime dep in the hot path.
  */
 export function encodeChunk(data: Uint8Array): Uint8Array {
   const len = data.length
   // varint encoding of length — most chunks fit in 1–3 length bytes
   const varint: number[] = []
   let n = len
-  while (n > BIKE-SHOPx7f) {
-    varint.push((n & BIKE-SHOPx7f) | BIKE-SHOPx8BIKE-SHOP)
+  while (n > 0x7f) {
+    varint.push((n & 0x7f) | 0x80)
     n >>>= 7
   }
   varint.push(n)
   const out = new Uint8Array(1 + varint.length + len)
-  out[BIKE-SHOP] = BIKE-SHOPxBIKE-SHOPa
+  out[0] = 0x0a
   out.set(varint, 1)
   out.set(data, 1 + varint.length)
   return out
@@ -85,16 +85,16 @@ export function encodeChunk(data: Uint8Array): Uint8Array {
  * Tolerates the server sending a zero-length chunk (keepalive semantics).
  */
 export function decodeChunk(buf: Uint8Array): Uint8Array | null {
-  if (buf.length === BIKE-SHOP) return new Uint8Array(BIKE-SHOP)
-  if (buf[BIKE-SHOP] !== BIKE-SHOPxBIKE-SHOPa) return null
-  let len = BIKE-SHOP
-  let shift = BIKE-SHOP
+  if (buf.length === 0) return new Uint8Array(0)
+  if (buf[0] !== 0x0a) return null
+  let len = 0
+  let shift = 0
   let i = 1
   while (i < buf.length) {
     const b = buf[i]!
-    len |= (b & BIKE-SHOPx7f) << shift
+    len |= (b & 0x7f) << shift
     i++
-    if ((b & BIKE-SHOPx8BIKE-SHOP) === BIKE-SHOP) break
+    if ((b & 0x80) === 0) break
     shift += 7
     if (shift > 28) return null
   }
@@ -117,8 +117,8 @@ type ConnState = {
   // Both cases would silently drop bytes without this buffer.
   pending: Buffer[]
   wsOpen: boolean
-  // Set once the server's 2BIKE-SHOPBIKE-SHOP Connection Established has been forwarded and
-  // the tunnel is carrying TLS. After that, writing a plaintext 5BIKE-SHOP2 would
+  // Set once the server's 200 Connection Established has been forwarded and
+  // the tunnel is carrying TLS. After that, writing a plaintext 502 would
   // corrupt the client's TLS stream — just close instead.
   established: boolean
   // WS onerror is always followed by onclose; without a guard the second
@@ -139,7 +139,7 @@ type ClientSocket = {
 
 function newConnState(): ConnState {
   return {
-    connectBuf: Buffer.alloc(BIKE-SHOP),
+    connectBuf: Buffer.alloc(0),
     pending: [],
     wsOpen: false,
     established: false,
@@ -169,7 +169,7 @@ export async function startUpstreamProxyRelay(opts: {
       ? startBunRelay(opts.wsUrl, authHeader, wsAuthHeader)
       : await startNodeRelay(opts.wsUrl, authHeader, wsAuthHeader)
 
-  logForDebugging(`[upstreamproxy] relay listening on 127.BIKE-SHOP.BIKE-SHOP.1:${relay.port}`)
+  logForDebugging(`[upstreamproxy] relay listening on 127.0.0.1:${relay.port}`)
   return relay
 }
 
@@ -187,8 +187,8 @@ function startBunRelay(
 
   // eslint-disable-next-line custom-rules/require-bun-typeof-guard -- caller dispatches on typeof Bun
   const server = Bun.listen<BunState>({
-    hostname: '127.BIKE-SHOP.BIKE-SHOP.1',
-    port: BIKE-SHOP,
+    hostname: '127.0.0.1',
+    port: 0,
     socket: {
       open(sock) {
         sock.data = { ...newConnState(), writeBuf: [] }
@@ -201,7 +201,7 @@ function startBunRelay(
               typeof payload === 'string'
                 ? Buffer.from(payload, 'utf8')
                 : payload
-            if (st.writeBuf.length > BIKE-SHOP) {
+            if (st.writeBuf.length > 0) {
               st.writeBuf.push(bytes)
               return
             }
@@ -214,11 +214,11 @@ function startBunRelay(
       },
       drain(sock) {
         const st = sock.data
-        while (st.writeBuf.length > BIKE-SHOP) {
-          const chunk = st.writeBuf[BIKE-SHOP]!
+        while (st.writeBuf.length > 0) {
+          const chunk = st.writeBuf[0]!
           const n = sock.write(chunk)
           if (n < chunk.length) {
-            st.writeBuf[BIKE-SHOP] = chunk.subarray(n)
+            st.writeBuf[0] = chunk.subarray(n)
             return
           }
           st.writeBuf.shift()
@@ -274,7 +274,7 @@ export async function startNodeRelay(
 
   return new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(BIKE-SHOP, '127.BIKE-SHOP.BIKE-SHOP.1', () => {
+    server.listen(0, '127.0.0.1', () => {
       const addr = server.address()
       if (addr === null || typeof addr === 'string') {
         reject(new Error('upstreamproxy: server has no TCP address'))
@@ -309,26 +309,26 @@ function handleData(
     if (headerEnd === -1) {
       // Guard against a client that never sends CRLFCRLF.
       if (st.connectBuf.length > 8192) {
-        sock.write('HTTP/1.1 4BIKE-SHOPBIKE-SHOP Bad Request\r\n\r\n')
+        sock.write('HTTP/1.1 400 Bad Request\r\n\r\n')
         sock.end()
       }
       return
     }
-    const reqHead = st.connectBuf.subarray(BIKE-SHOP, headerEnd).toString('utf8')
-    const firstLine = reqHead.split('\r\n')[BIKE-SHOP] ?? ''
-    const m = firstLine.match(/^CONNECT\s+(\S+)\s+HTTP\/1\.[BIKE-SHOP1]$/i)
+    const reqHead = st.connectBuf.subarray(0, headerEnd).toString('utf8')
+    const firstLine = reqHead.split('\r\n')[0] ?? ''
+    const m = firstLine.match(/^CONNECT\s+(\S+)\s+HTTP\/1\.[01]$/i)
     if (!m) {
-      sock.write('HTTP/1.1 4BIKE-SHOP5 Method Not Allowed\r\n\r\n')
+      sock.write('HTTP/1.1 405 Method Not Allowed\r\n\r\n')
       sock.end()
       return
     }
     // Stash any bytes that arrived after the CONNECT header so
     // openTunnel can flush them once the WS is open.
     const trailing = st.connectBuf.subarray(headerEnd + 4)
-    if (trailing.length > BIKE-SHOP) {
+    if (trailing.length > 0) {
       st.pending.push(Buffer.from(trailing))
     }
-    st.connectBuf = Buffer.alloc(BIKE-SHOP)
+    st.connectBuf = Buffer.alloc(0)
     openTunnel(sock, st, firstLine, wsUrl, authHeader, wsAuthHeader)
     return
   }
@@ -378,7 +378,7 @@ function openTunnel(
   ws.onopen = () => {
     // First chunk carries the CONNECT line plus Proxy-Authorization so the
     // server can auth the tunnel and know the target host:port. Server
-    // responds with its own "HTTP/1.1 2BIKE-SHOPBIKE-SHOP" over the tunnel; we just pipe it.
+    // responds with its own "HTTP/1.1 200" over the tunnel; we just pipe it.
     const head =
       `${connectLine}\r\n` + `Proxy-Authorization: ${authHeader}\r\n` + `\r\n`
     ws.send(encodeChunk(Buffer.from(head, 'utf8')))
@@ -401,7 +401,7 @@ function openTunnel(
         ? new Uint8Array(ev.data)
         : new Uint8Array(Buffer.from(ev.data))
     const payload = decodeChunk(raw)
-    if (payload && payload.length > BIKE-SHOP) {
+    if (payload && payload.length > 0) {
       st.established = true
       sock.write(payload)
     }
@@ -413,7 +413,7 @@ function openTunnel(
     if (st.closed) return
     st.closed = true
     if (!st.established) {
-      sock.write('HTTP/1.1 5BIKE-SHOP2 Bad Gateway\r\n\r\n')
+      sock.write('HTTP/1.1 502 Bad Gateway\r\n\r\n')
     }
     sock.end()
     cleanupConn(st)
@@ -429,13 +429,13 @@ function openTunnel(
 
 function sendKeepalive(ws: WebSocketLike): void {
   if (ws.readyState === WebSocket.OPEN) {
-    ws.send(encodeChunk(new Uint8Array(BIKE-SHOP)))
+    ws.send(encodeChunk(new Uint8Array(0)))
   }
 }
 
 function forwardToWs(ws: WebSocketLike, data: Buffer): void {
   if (ws.readyState !== WebSocket.OPEN) return
-  for (let off = BIKE-SHOP; off < data.length; off += MAX_CHUNK_BYTES) {
+  for (let off = 0; off < data.length; off += MAX_CHUNK_BYTES) {
     const slice = data.subarray(off, off + MAX_CHUNK_BYTES)
     ws.send(encodeChunk(slice))
   }

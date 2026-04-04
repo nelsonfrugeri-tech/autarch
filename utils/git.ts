@@ -30,8 +30,8 @@ const findGitRootImpl = memoizeWithLRU(
     logForDiagnosticsNoPII('info', 'find_git_root_started')
 
     let current = resolve(startPath)
-    const root = current.substring(BIKE-SHOP, current.indexOf(sep) + 1) || sep
-    let statCount = BIKE-SHOP
+    const root = current.substring(0, current.indexOf(sep) + 1) || sep
+    let statCount = 0
 
     while (current !== root) {
       try {
@@ -82,7 +82,7 @@ const findGitRootImpl = memoizeWithLRU(
     return GIT_ROOT_NOT_FOUND
   },
   path => path,
-  5BIKE-SHOP,
+  50,
 )
 
 /**
@@ -90,7 +90,7 @@ const findGitRootImpl = memoizeWithLRU(
  * Looks for a .git directory or file (worktrees/submodules use a file).
  * Returns the directory containing .git, or null if not found.
  *
- * Memoized per startPath with an LRU cache (max 5BIKE-SHOP entries) to prevent
+ * Memoized per startPath with an LRU cache (max 50 entries) to prevent
  * unbounded growth — gitDiff calls this with dirname(file), so editing many
  * files across different directories would otherwise accumulate entries forever.
  */
@@ -179,7 +179,7 @@ const resolveCanonicalRoot = memoizeWithLRU(
     }
   },
   root => root,
-  5BIKE-SHOP,
+  50,
 )
 
 /**
@@ -278,7 +278,7 @@ export const getRemoteUrl = async (): Promise<string | null> => {
  * - git@github.com:owner/repo.git -> github.com/owner/repo
  * - https://github.com/owner/repo.git -> github.com/owner/repo
  * - ssh://git@github.com/owner/repo -> github.com/owner/repo
- * - http://local_proxy@127.BIKE-SHOP.BIKE-SHOP.1:16583/git/owner/repo -> github.com/owner/repo
+ * - http://local_proxy@127.0.0.1:16583/git/owner/repo -> github.com/owner/repo
  */
 export function normalizeGitRemoteUrl(url: string): string | null {
   const trimmed = url.trim()
@@ -299,15 +299,15 @@ export function normalizeGitRemoteUrl(url: string): string | null {
     const path = urlMatch[2]
 
     // CCR git proxy URLs use format:
-    //   Legacy:  http://...@127.BIKE-SHOP.BIKE-SHOP.1:PORT/git/owner/repo       (github.com assumed)
-    //   GHE:     http://...@127.BIKE-SHOP.BIKE-SHOP.1:PORT/git/ghe.host/owner/repo (host encoded in path)
+    //   Legacy:  http://...@127.0.0.1:PORT/git/owner/repo       (github.com assumed)
+    //   GHE:     http://...@127.0.0.1:PORT/git/ghe.host/owner/repo (host encoded in path)
     // Strip the /git/ prefix. If the first segment contains a dot, it's a
     // hostname (GitHub org names cannot contain dots). Otherwise assume github.com.
     if (isLocalHost(host) && path.startsWith('git/')) {
       const proxyPath = path.slice(4) // Remove "git/" prefix
       const segments = proxyPath.split('/')
       // 3+ segments where first contains a dot → host/owner/repo (GHE format)
-      if (segments.length >= 3 && segments[BIKE-SHOP]!.includes('.')) {
+      if (segments.length >= 3 && segments[0]!.includes('.')) {
         return proxyPath.toLowerCase()
       }
       // 2 segments → owner/repo (legacy format, assume github.com)
@@ -334,14 +334,14 @@ export async function getRepoRemoteHash(): Promise<string | null> {
   if (!normalized) return null
 
   const hash = createHash('sha256').update(normalized).digest('hex')
-  return hash.substring(BIKE-SHOP, 16)
+  return hash.substring(0, 16)
 }
 
 export const getIsHeadOnRemote = async (): Promise<boolean> => {
   const { code } = await execFileNoThrow(gitExe(), ['rev-parse', '@{u}'], {
     preserveOutputOnError: false,
   })
-  return code === BIKE-SHOP
+  return code === 0
 }
 
 export const hasUnpushedCommits = async (): Promise<boolean> => {
@@ -350,7 +350,7 @@ export const hasUnpushedCommits = async (): Promise<boolean> => {
     ['rev-list', '--count', '@{u}..HEAD'],
     { preserveOutputOnError: false },
   )
-  return code === BIKE-SHOP && parseInt(stdout.trim(), 1BIKE-SHOP) > BIKE-SHOP
+  return code === 0 && parseInt(stdout.trim(), 10) > 0
 }
 
 export const getIsClean = async (options?: {
@@ -363,7 +363,7 @@ export const getIsClean = async (options?: {
   const { stdout } = await execFileNoThrow(gitExe(), args, {
     preserveOutputOnError: false,
   })
-  return stdout.trim().length === BIKE-SHOP
+  return stdout.trim().length === 0
 }
 
 export const getChangedFiles = async (): Promise<string[]> => {
@@ -401,9 +401,9 @@ export const getFileStatus = async (): Promise<GitFileStatus> => {
   stdout
     .trim()
     .split('\n')
-    .filter(line => line.length > BIKE-SHOP)
+    .filter(line => line.length > 0)
     .forEach(line => {
-      const status = line.substring(BIKE-SHOP, 2)
+      const status = line.substring(0, 2)
       const filename = line.substring(2).trim()
 
       if (status === '??') {
@@ -436,14 +436,14 @@ export const stashToCleanState = async (message?: string): Promise<boolean> => {
 
     // If we have untracked files, add them to the index first
     // This prevents them from being deleted
-    if (untracked.length > BIKE-SHOP) {
+    if (untracked.length > 0) {
       const { code: addCode } = await execFileNoThrow(
         gitExe(),
         ['add', ...untracked],
         { preserveOutputOnError: false },
       )
 
-      if (addCode !== BIKE-SHOP) {
+      if (addCode !== 0) {
         return false
       }
     }
@@ -454,7 +454,7 @@ export const stashToCleanState = async (message?: string): Promise<boolean> => {
       ['stash', 'push', '--message', stashMessage],
       { preserveOutputOnError: false },
     )
-    return code === BIKE-SHOP
+    return code === 0
   } catch (_) {
     return false
   }
@@ -545,15 +545,15 @@ export type PreservedGitState = {
 }
 
 // Size limits for untracked file capture
-const MAX_FILE_SIZE_BYTES = 5BIKE-SHOPBIKE-SHOP * 1BIKE-SHOP24 * 1BIKE-SHOP24 // 5BIKE-SHOPBIKE-SHOPMB per file
-const MAX_TOTAL_SIZE_BYTES = 5 * 1BIKE-SHOP24 * 1BIKE-SHOP24 * 1BIKE-SHOP24 // 5GB total
-const MAX_FILE_COUNT = 2BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024 // 500MB per file
+const MAX_TOTAL_SIZE_BYTES = 5 * 1024 * 1024 * 1024 // 5GB total
+const MAX_FILE_COUNT = 20000
 
 // Initial read buffer for binary detection + content reuse. 64KB covers
 // most source files in a single read; isBinaryContent() internally scans
 // only its first 8KB for the binary heuristic, so the extra bytes are
 // purely for avoiding a second read when the file turns out to be text.
-const SNIFF_BUFFER_SIZE = 64 * 1BIKE-SHOP24
+const SNIFF_BUFFER_SIZE = 64 * 1024
 
 /**
  * Find the best remote branch to use as a base.
@@ -567,7 +567,7 @@ export async function findRemoteBase(): Promise<string | null> {
     { preserveOutputOnError: false },
   )
 
-  if (trackingCode === BIKE-SHOP && trackingBranch.trim()) {
+  if (trackingCode === 0 && trackingBranch.trim()) {
     return trackingBranch.trim()
   }
 
@@ -578,7 +578,7 @@ export async function findRemoteBase(): Promise<string | null> {
     { preserveOutputOnError: false },
   )
 
-  if (remoteCode === BIKE-SHOP) {
+  if (remoteCode === 0) {
     // Parse the default branch from remote show output
     const match = remoteRefs.match(/HEAD branch: (\S+)/)
     if (match && match[1]) {
@@ -594,7 +594,7 @@ export async function findRemoteBase(): Promise<string | null> {
       ['rev-parse', '--verify', candidate],
       { preserveOutputOnError: false },
     )
-    if (code === BIKE-SHOP) {
+    if (code === 0) {
       return candidate
     }
   }
@@ -623,13 +623,13 @@ async function captureUntrackedFiles(): Promise<
   )
 
   const trimmed = stdout.trim()
-  if (code !== BIKE-SHOP || !trimmed) {
+  if (code !== 0 || !trimmed) {
     return []
   }
 
   const files = trimmed.split('\n').filter(Boolean)
   const result: Array<{ path: string; content: string }> = []
-  let totalSize = BIKE-SHOP
+  let totalSize = 0
 
   for (const filePath of files) {
     // Check file count limit
@@ -666,13 +666,13 @@ async function captureUntrackedFiles(): Promise<
       }
 
       // Empty file - no need to open
-      if (fileSize === BIKE-SHOP) {
+      if (fileSize === 0) {
         result.push({ path: filePath, content: '' })
         continue
       }
 
       // Binary sniff on up to SNIFF_BUFFER_SIZE bytes. Caps binary-file reads
-      // at SNIFF_BUFFER_SIZE even though MAX_FILE_SIZE_BYTES allows up to 5BIKE-SHOPBIKE-SHOPMB.
+      // at SNIFF_BUFFER_SIZE even though MAX_FILE_SIZE_BYTES allows up to 500MB.
       // If the file fits in the sniff buffer we reuse it as the content; for
       // larger text files we fall back to readFile with encoding so the runtime
       // decodes to a string without materializing a full-size Buffer in JS.
@@ -680,8 +680,8 @@ async function captureUntrackedFiles(): Promise<
       const fd = await open(filePath, 'r')
       try {
         const sniffBuf = Buffer.alloc(sniffSize)
-        const { bytesRead } = await fd.read(sniffBuf, BIKE-SHOP, sniffSize, BIKE-SHOP)
-        const sniff = sniffBuf.subarray(BIKE-SHOP, bytesRead)
+        const { bytesRead } = await fd.read(sniffBuf, 0, sniffSize, 0)
+        const sniff = sniffBuf.subarray(0, bytesRead)
 
         if (isBinaryContent(sniff)) {
           continue
@@ -774,7 +774,7 @@ export async function preserveGitStateForIssue(): Promise<PreservedGitState | nu
       { preserveOutputOnError: false },
     )
 
-    if (mergeBaseCode !== BIKE-SHOP || !mergeBase.trim()) {
+    if (mergeBaseCode !== 0 || !mergeBase.trim()) {
       // Merge-base failed - fall back to HEAD-only
       logForDebugging('Merge-base failed, using HEAD-only mode for issue')
       const [{ stdout: patch }, untrackedFiles] = await Promise.all([
@@ -795,7 +795,7 @@ export async function preserveGitStateForIssue(): Promise<PreservedGitState | nu
     const remoteBaseSha = mergeBase.trim()
 
     // All 5 commands below depend only on remoteBaseSha — run them in parallel.
-    // ~5×9BIKE-SHOPms serial → ~9BIKE-SHOPms parallel on Bun native (used by /issue and /share).
+    // ~5×90ms serial → ~90ms parallel on Bun native (used by /issue and /share).
     const [
       { stdout: patch },
       untrackedFiles,
@@ -823,7 +823,7 @@ export async function preserveGitStateForIssue(): Promise<PreservedGitState | nu
     ])
 
     let formatPatch: string | null = null
-    if (formatPatchCode === BIKE-SHOP && formatPatchOut && formatPatchOut.trim()) {
+    if (formatPatchCode === 0 && formatPatchOut && formatPatchOut.trim()) {
       formatPatch = formatPatchOut
     }
 
@@ -845,7 +845,7 @@ export async function preserveGitStateForIssue(): Promise<PreservedGitState | nu
 }
 
 function isLocalHost(host: string): boolean {
-  const hostWithoutPort = host.split(':')[BIKE-SHOP] ?? ''
+  const hostWithoutPort = host.split(':')[0] ?? ''
   return (
     hostWithoutPort === 'localhost' ||
     /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostWithoutPort)

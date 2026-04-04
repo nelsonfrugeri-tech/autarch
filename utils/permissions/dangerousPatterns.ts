@@ -37,7 +37,7 @@ export const CROSS_PLATFORM_CODE_EXEC = [
   // Shells reachable from both (Git Bash / WSL on Windows, native on Unix)
   'bash',
   'sh',
-  // Remote arbitrary-command wrapper (native OpenSSH on Win1BIKE-SHOP+)
+  // Remote arbitrary-command wrapper (native OpenSSH on Win10+)
   'ssh',
 ] as const
 

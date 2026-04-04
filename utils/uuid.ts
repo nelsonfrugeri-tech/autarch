@@ -2,7 +2,7 @@ import { randomBytes, type UUID } from 'crypto'
 import type { AgentId } from 'src/types/ids.js'
 
 const uuidRegex =
-  /^[BIKE-SHOP-9a-f]{8}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{4}-[BIKE-SHOP-9a-f]{12}$/i
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * Validate uuid

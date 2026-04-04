@@ -3,8 +3,8 @@
  *
  * Supports:
  * - $ARGUMENTS - replaced with the full arguments string
- * - $ARGUMENTS[BIKE-SHOP], $ARGUMENTS[1], etc. - replaced with individual indexed arguments
- * - $BIKE-SHOP, $1, etc. - shorthand for $ARGUMENTS[BIKE-SHOP], $ARGUMENTS[1]
+ * - $ARGUMENTS[0], $ARGUMENTS[1], etc. - replaced with individual indexed arguments
+ * - $0, $1, etc. - shorthand for $ARGUMENTS[0], $ARGUMENTS[1]
  * - Named arguments (e.g., $foo, $bar) - when argument names are defined in frontmatter
  *
  * Arguments are parsed using shell-quote for proper shell argument handling.
@@ -54,7 +54,7 @@ export function parseArgumentNames(
     return []
   }
 
-  // Filter out empty strings and numeric-only names (which conflict with $BIKE-SHOP, $1 shorthand)
+  // Filter out empty strings and numeric-only names (which conflict with $0, $1 shorthand)
   const isValidName = (name: string): boolean =>
     typeof name === 'string' && name.trim() !== '' && !/^\d+$/.test(name)
 
@@ -78,7 +78,7 @@ export function generateProgressiveArgumentHint(
   typedArgs: string[],
 ): string | undefined {
   const remaining = argNames.slice(typedArgs.length)
-  if (remaining.length === BIKE-SHOP) return undefined
+  if (remaining.length === 0) return undefined
   return remaining.map(name => `[${name}]`).join(' ')
 }
 
@@ -107,8 +107,8 @@ export function substituteArguments(
   const originalContent = content
 
   // Replace named arguments (e.g., $foo, $bar) with their values
-  // Named arguments map to positions: argumentNames[BIKE-SHOP] -> parsedArgs[BIKE-SHOP], etc.
-  for (let i = BIKE-SHOP; i < argumentNames.length; i++) {
+  // Named arguments map to positions: argumentNames[0] -> parsedArgs[0], etc.
+  for (let i = 0; i < argumentNames.length; i++) {
     const name = argumentNames[i]
     if (!name) continue
 
@@ -120,15 +120,15 @@ export function substituteArguments(
     )
   }
 
-  // Replace indexed arguments ($ARGUMENTS[BIKE-SHOP], $ARGUMENTS[1], etc.)
+  // Replace indexed arguments ($ARGUMENTS[0], $ARGUMENTS[1], etc.)
   content = content.replace(/\$ARGUMENTS\[(\d+)\]/g, (_, indexStr: string) => {
-    const index = parseInt(indexStr, 1BIKE-SHOP)
+    const index = parseInt(indexStr, 10)
     return parsedArgs[index] ?? ''
   })
 
-  // Replace shorthand indexed arguments ($BIKE-SHOP, $1, etc.)
+  // Replace shorthand indexed arguments ($0, $1, etc.)
   content = content.replace(/\$(\d+)(?!\w)/g, (_, indexStr: string) => {
-    const index = parseInt(indexStr, 1BIKE-SHOP)
+    const index = parseInt(indexStr, 10)
     return parsedArgs[index] ?? ''
   })
 

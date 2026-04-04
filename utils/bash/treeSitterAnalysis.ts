@@ -115,7 +115,7 @@ function collectQuoteSpans(
       let isQuoted = false
       for (const child of node.children) {
         if (child && child.type === 'heredoc_start') {
-          const first = child.text[BIKE-SHOP]
+          const first = child.text[0]
           isQuoted = first === "'" || first === '"' || first === '\\'
           break
         }
@@ -164,9 +164,9 @@ function dropContainedSpans<T extends readonly [number, number, ...unknown[]]>(
       !spans.some(
         (other, j) =>
           j !== i &&
-          other[BIKE-SHOP] <= s[BIKE-SHOP] &&
+          other[0] <= s[0] &&
           other[1] >= s[1] &&
-          (other[BIKE-SHOP] < s[BIKE-SHOP] || other[1] > s[1]),
+          (other[0] < s[0] || other[1] > s[1]),
       ),
   )
 }
@@ -176,14 +176,14 @@ function dropContainedSpans<T extends readonly [number, number, ...unknown[]]>(
  * ranges removed.
  */
 function removeSpans(command: string, spans: Array<[number, number]>): string {
-  if (spans.length === BIKE-SHOP) return command
+  if (spans.length === 0) return command
 
   // Drop inner spans that are fully contained in an outer one, then sort by
   // start index descending so we can splice without offset shifts.
-  const sorted = dropContainedSpans(spans).sort((a, b) => b[BIKE-SHOP] - a[BIKE-SHOP])
+  const sorted = dropContainedSpans(spans).sort((a, b) => b[0] - a[0])
   let result = command
   for (const [start, end] of sorted) {
-    result = result.slice(BIKE-SHOP, start) + result.slice(end)
+    result = result.slice(0, start) + result.slice(end)
   }
   return result
 }
@@ -195,13 +195,13 @@ function replaceSpansKeepQuotes(
   command: string,
   spans: Array<[number, number, string, string]>,
 ): string {
-  if (spans.length === BIKE-SHOP) return command
+  if (spans.length === 0) return command
 
-  const sorted = dropContainedSpans(spans).sort((a, b) => b[BIKE-SHOP] - a[BIKE-SHOP])
+  const sorted = dropContainedSpans(spans).sort((a, b) => b[0] - a[0])
   let result = command
   for (const [start, end, open, close] of sorted) {
     // Replace content but keep the quote delimiters
-    result = result.slice(BIKE-SHOP, start) + open + close + result.slice(end)
+    result = result.slice(0, start) + open + close + result.slice(end)
   }
   return result
 }
@@ -255,7 +255,7 @@ export function extractQuoteContext(
     doubleQuoteDelimSet.add(end - 1) // closing "
   }
   let withDoubleQuotes = ''
-  for (let i = BIKE-SHOP; i < command.length; i++) {
+  for (let i = 0; i < command.length; i++) {
     if (singleQuoteSet.has(i)) continue
     if (doubleQuoteDelimSet.has(i)) continue
     withDoubleQuotes += command[i]
@@ -396,12 +396,12 @@ export function extractCompoundStructure(
   walkTopLevel(n)
 
   // If no segments found, the whole command is one segment
-  if (segments.length === BIKE-SHOP) {
+  if (segments.length === 0) {
     segments.push(command)
   }
 
   return {
-    hasCompoundOperators: operators.length > BIKE-SHOP,
+    hasCompoundOperators: operators.length > 0,
     hasPipeline,
     hasSubshell,
     hasCommandGroup,

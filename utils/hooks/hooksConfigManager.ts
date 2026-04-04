@@ -29,7 +29,7 @@ export const getHookEventMetadata = memoize(
       PreToolUse: {
         summary: 'Before tool execution',
         description:
-          'Input to command is JSON of tool call arguments.\nExit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to model and block tool call\nOther exit codes - show stderr to user only but continue with tool call',
+          'Input to command is JSON of tool call arguments.\nExit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to model and block tool call\nOther exit codes - show stderr to user only but continue with tool call',
         matcherMetadata: {
           fieldToMatch: 'tool_name',
           values: toolNames,
@@ -38,7 +38,7 @@ export const getHookEventMetadata = memoize(
       PostToolUse: {
         summary: 'After tool execution',
         description:
-          'Input to command is JSON with fields "inputs" (tool call arguments) and "response" (tool call response).\nExit code BIKE-SHOP - stdout shown in transcript mode (ctrl+o)\nExit code 2 - show stderr to model immediately\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with fields "inputs" (tool call arguments) and "response" (tool call response).\nExit code 0 - stdout shown in transcript mode (ctrl+o)\nExit code 2 - show stderr to model immediately\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'tool_name',
           values: toolNames,
@@ -47,7 +47,7 @@ export const getHookEventMetadata = memoize(
       PostToolUseFailure: {
         summary: 'After tool execution fails',
         description:
-          'Input to command is JSON with tool_name, tool_input, tool_use_id, error, error_type, is_interrupt, and is_timeout.\nExit code BIKE-SHOP - stdout shown in transcript mode (ctrl+o)\nExit code 2 - show stderr to model immediately\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with tool_name, tool_input, tool_use_id, error, error_type, is_interrupt, and is_timeout.\nExit code 0 - stdout shown in transcript mode (ctrl+o)\nExit code 2 - show stderr to model immediately\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'tool_name',
           values: toolNames,
@@ -56,7 +56,7 @@ export const getHookEventMetadata = memoize(
       PermissionDenied: {
         summary: 'After auto mode classifier denies a tool call',
         description:
-          'Input to command is JSON with tool_name, tool_input, tool_use_id, and reason.\nReturn {"hookSpecificOutput":{"hookEventName":"PermissionDenied","retry":true}} to tell the model it may retry.\nExit code BIKE-SHOP - stdout shown in transcript mode (ctrl+o)\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with tool_name, tool_input, tool_use_id, and reason.\nReturn {"hookSpecificOutput":{"hookEventName":"PermissionDenied","retry":true}} to tell the model it may retry.\nExit code 0 - stdout shown in transcript mode (ctrl+o)\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'tool_name',
           values: toolNames,
@@ -65,7 +65,7 @@ export const getHookEventMetadata = memoize(
       Notification: {
         summary: 'When notifications are sent',
         description:
-          'Input to command is JSON with notification message and type.\nExit code BIKE-SHOP - stdout/stderr not shown\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with notification message and type.\nExit code 0 - stdout/stderr not shown\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'notification_type',
           values: [
@@ -81,12 +81,12 @@ export const getHookEventMetadata = memoize(
       UserPromptSubmit: {
         summary: 'When the user submits a prompt',
         description:
-          'Input to command is JSON with original user prompt text.\nExit code BIKE-SHOP - stdout shown to Autarch\nExit code 2 - block processing, erase original prompt, and show stderr to user only\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with original user prompt text.\nExit code 0 - stdout shown to Autarch\nExit code 2 - block processing, erase original prompt, and show stderr to user only\nOther exit codes - show stderr to user only',
       },
       SessionStart: {
         summary: 'When a new session is started',
         description:
-          'Input to command is JSON with session start source.\nExit code BIKE-SHOP - stdout shown to Autarch\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with session start source.\nExit code 0 - stdout shown to Autarch\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'source',
           values: ['startup', 'resume', 'clear', 'compact'],
@@ -95,7 +95,7 @@ export const getHookEventMetadata = memoize(
       Stop: {
         summary: 'Right before Autarch concludes its response',
         description:
-          'Exit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to model and continue conversation\nOther exit codes - show stderr to user only',
+          'Exit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to model and continue conversation\nOther exit codes - show stderr to user only',
       },
       StopFailure: {
         summary: 'When the turn ends due to an API error',
@@ -117,7 +117,7 @@ export const getHookEventMetadata = memoize(
       SubagentStart: {
         summary: 'When a subagent (Agent tool call) is started',
         description:
-          'Input to command is JSON with agent_id and agent_type.\nExit code BIKE-SHOP - stdout shown to subagent\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with agent_id and agent_type.\nExit code 0 - stdout shown to subagent\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'agent_type',
           values: [], // Will be populated with available agent types
@@ -127,7 +127,7 @@ export const getHookEventMetadata = memoize(
         summary:
           'Right before a subagent (Agent tool call) concludes its response',
         description:
-          'Input to command is JSON with agent_id, agent_type, and agent_transcript_path.\nExit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to subagent and continue having it run\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with agent_id, agent_type, and agent_transcript_path.\nExit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to subagent and continue having it run\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'agent_type',
           values: [], // Will be populated with available agent types
@@ -136,7 +136,7 @@ export const getHookEventMetadata = memoize(
       PreCompact: {
         summary: 'Before conversation compaction',
         description:
-          'Input to command is JSON with compaction details.\nExit code BIKE-SHOP - stdout appended as custom compact instructions\nExit code 2 - block compaction\nOther exit codes - show stderr to user only but continue with compaction',
+          'Input to command is JSON with compaction details.\nExit code 0 - stdout appended as custom compact instructions\nExit code 2 - block compaction\nOther exit codes - show stderr to user only but continue with compaction',
         matcherMetadata: {
           fieldToMatch: 'trigger',
           values: ['manual', 'auto'],
@@ -145,7 +145,7 @@ export const getHookEventMetadata = memoize(
       PostCompact: {
         summary: 'After conversation compaction',
         description:
-          'Input to command is JSON with compaction details and the summary.\nExit code BIKE-SHOP - stdout shown to user\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with compaction details and the summary.\nExit code 0 - stdout shown to user\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'trigger',
           values: ['manual', 'auto'],
@@ -154,7 +154,7 @@ export const getHookEventMetadata = memoize(
       SessionEnd: {
         summary: 'When a session is ending',
         description:
-          'Input to command is JSON with session end reason.\nExit code BIKE-SHOP - command completes successfully\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with session end reason.\nExit code 0 - command completes successfully\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'reason',
           values: ['clear', 'logout', 'prompt_input_exit', 'other'],
@@ -163,7 +163,7 @@ export const getHookEventMetadata = memoize(
       PermissionRequest: {
         summary: 'When a permission dialog is displayed',
         description:
-          'Input to command is JSON with tool_name, tool_input, and tool_use_id.\nOutput JSON with hookSpecificOutput containing decision to allow or deny.\nExit code BIKE-SHOP - use hook decision if provided\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with tool_name, tool_input, and tool_use_id.\nOutput JSON with hookSpecificOutput containing decision to allow or deny.\nExit code 0 - use hook decision if provided\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'tool_name',
           values: toolNames,
@@ -172,7 +172,7 @@ export const getHookEventMetadata = memoize(
       Setup: {
         summary: 'Repo setup hooks for init and maintenance',
         description:
-          'Input to command is JSON with trigger (init or maintenance).\nExit code BIKE-SHOP - stdout shown to Autarch\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with trigger (init or maintenance).\nExit code 0 - stdout shown to Autarch\nBlocking errors are ignored\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'trigger',
           values: ['init', 'maintenance'],
@@ -181,22 +181,22 @@ export const getHookEventMetadata = memoize(
       TeammateIdle: {
         summary: 'When a teammate is about to go idle',
         description:
-          'Input to command is JSON with teammate_name and team_name.\nExit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to teammate and prevent idle (teammate continues working)\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with teammate_name and team_name.\nExit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to teammate and prevent idle (teammate continues working)\nOther exit codes - show stderr to user only',
       },
       TaskCreated: {
         summary: 'When a task is being created',
         description:
-          'Input to command is JSON with task_id, task_subject, task_description, teammate_name, and team_name.\nExit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to model and prevent task creation\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with task_id, task_subject, task_description, teammate_name, and team_name.\nExit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to model and prevent task creation\nOther exit codes - show stderr to user only',
       },
       TaskCompleted: {
         summary: 'When a task is being marked as completed',
         description:
-          'Input to command is JSON with task_id, task_subject, task_description, teammate_name, and team_name.\nExit code BIKE-SHOP - stdout/stderr not shown\nExit code 2 - show stderr to model and prevent task completion\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with task_id, task_subject, task_description, teammate_name, and team_name.\nExit code 0 - stdout/stderr not shown\nExit code 2 - show stderr to model and prevent task completion\nOther exit codes - show stderr to user only',
       },
       Elicitation: {
         summary: 'When an MCP server requests user input (elicitation)',
         description:
-          'Input to command is JSON with mcp_server_name, message, and requested_schema.\nOutput JSON with hookSpecificOutput containing action (accept/decline/cancel) and optional content.\nExit code BIKE-SHOP - use hook response if provided\nExit code 2 - deny the elicitation\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with mcp_server_name, message, and requested_schema.\nOutput JSON with hookSpecificOutput containing action (accept/decline/cancel) and optional content.\nExit code 0 - use hook response if provided\nExit code 2 - deny the elicitation\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'mcp_server_name',
           values: [],
@@ -205,7 +205,7 @@ export const getHookEventMetadata = memoize(
       ElicitationResult: {
         summary: 'After a user responds to an MCP elicitation',
         description:
-          'Input to command is JSON with mcp_server_name, action, content, mode, and elicitation_id.\nOutput JSON with hookSpecificOutput containing optional action and content to override the response.\nExit code BIKE-SHOP - use hook response if provided\nExit code 2 - block the response (action becomes decline)\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with mcp_server_name, action, content, mode, and elicitation_id.\nOutput JSON with hookSpecificOutput containing optional action and content to override the response.\nExit code 0 - use hook response if provided\nExit code 2 - block the response (action becomes decline)\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'mcp_server_name',
           values: [],
@@ -214,7 +214,7 @@ export const getHookEventMetadata = memoize(
       ConfigChange: {
         summary: 'When configuration files change during a session',
         description:
-          'Input to command is JSON with source (user_settings, project_settings, local_settings, policy_settings, skills) and file_path.\nExit code BIKE-SHOP - allow the change\nExit code 2 - block the change from being applied to the session\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with source (user_settings, project_settings, local_settings, policy_settings, skills) and file_path.\nExit code 0 - allow the change\nExit code 2 - block the change from being applied to the session\nOther exit codes - show stderr to user only',
         matcherMetadata: {
           fieldToMatch: 'source',
           values: [
@@ -229,7 +229,7 @@ export const getHookEventMetadata = memoize(
       InstructionsLoaded: {
         summary: 'When an instruction file (CLAUDE.md or rule) is loaded',
         description:
-          'Input to command is JSON with file_path, memory_type (User, Project, Local, Managed), load_reason (session_start, nested_traversal, path_glob_match, include, compact), globs (optional — the paths: frontmatter patterns that matched), trigger_file_path (optional — the file Autarch touched that caused the load), and parent_file_path (optional — the file that @-included this one).\nExit code BIKE-SHOP - command completes successfully\nOther exit codes - show stderr to user only\nThis hook is observability-only and does not support blocking.',
+          'Input to command is JSON with file_path, memory_type (User, Project, Local, Managed), load_reason (session_start, nested_traversal, path_glob_match, include, compact), globs (optional — the paths: frontmatter patterns that matched), trigger_file_path (optional — the file Autarch touched that caused the load), and parent_file_path (optional — the file that @-included this one).\nExit code 0 - command completes successfully\nOther exit codes - show stderr to user only\nThis hook is observability-only and does not support blocking.',
         matcherMetadata: {
           fieldToMatch: 'load_reason',
           values: [
@@ -244,22 +244,22 @@ export const getHookEventMetadata = memoize(
       WorktreeCreate: {
         summary: 'Create an isolated worktree for VCS-agnostic isolation',
         description:
-          'Input to command is JSON with name (suggested worktree slug).\nStdout should contain the absolute path to the created worktree directory.\nExit code BIKE-SHOP - worktree created successfully\nOther exit codes - worktree creation failed',
+          'Input to command is JSON with name (suggested worktree slug).\nStdout should contain the absolute path to the created worktree directory.\nExit code 0 - worktree created successfully\nOther exit codes - worktree creation failed',
       },
       WorktreeRemove: {
         summary: 'Remove a previously created worktree',
         description:
-          'Input to command is JSON with worktree_path (absolute path to worktree).\nExit code BIKE-SHOP - worktree removed successfully\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with worktree_path (absolute path to worktree).\nExit code 0 - worktree removed successfully\nOther exit codes - show stderr to user only',
       },
       CwdChanged: {
         summary: 'After the working directory changes',
         description:
-          'Input to command is JSON with old_cwd and new_cwd.\nCLAUDE_ENV_FILE is set — write bash exports there to apply env to subsequent BashTool commands.\nHook output can include hookSpecificOutput.watchPaths (array of absolute paths) to register with the FileChanged watcher.\nExit code BIKE-SHOP - command completes successfully\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with old_cwd and new_cwd.\nAUTARCH_ENV_FILE is set — write bash exports there to apply env to subsequent BashTool commands.\nHook output can include hookSpecificOutput.watchPaths (array of absolute paths) to register with the FileChanged watcher.\nExit code 0 - command completes successfully\nOther exit codes - show stderr to user only',
       },
       FileChanged: {
         summary: 'When a watched file changes',
         description:
-          'Input to command is JSON with file_path and event (change, add, unlink).\nCLAUDE_ENV_FILE is set — write bash exports there to apply env to subsequent BashTool commands.\nThe matcher field specifies filenames to watch in the current directory (e.g. ".envrc|.env").\nHook output can include hookSpecificOutput.watchPaths (array of absolute paths) to dynamically update the watch list.\nExit code BIKE-SHOP - command completes successfully\nOther exit codes - show stderr to user only',
+          'Input to command is JSON with file_path and event (change, add, unlink).\nAUTARCH_ENV_FILE is set — write bash exports there to apply env to subsequent BashTool commands.\nThe matcher field specifies filenames to watch in the current directory (e.g. ".envrc|.env").\nHook output can include hookSpecificOutput.watchPaths (array of absolute paths) to dynamically update the watch list.\nExit code 0 - command completes successfully\nOther exit codes - show stderr to user only',
       },
     }
   },

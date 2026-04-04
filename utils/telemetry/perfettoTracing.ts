@@ -13,8 +13,8 @@
  * - User input waiting time
  *
  * Usage:
- * 1. Enable via CLAUDE_CODE_PERFETTO_TRACE=1 or CLAUDE_CODE_PERFETTO_TRACE=<path>
- * 2. Optionally set CLAUDE_CODE_PERFETTO_WRITE_INTERVAL_S=<positive integer> to write the
+ * 1. Enable via AUTARCH_CODE_PERFETTO_TRACE=1 or AUTARCH_CODE_PERFETTO_TRACE=<path>
+ * 2. Optionally set AUTARCH_CODE_PERFETTO_WRITE_INTERVAL_S=<positive integer> to write the
  *    trace file periodically (default: write only on exit).
  * 3. Run Autarch Code normally
  * 4. Trace file is written to ~/.autarch/traces/trace-<session-id>.json
@@ -41,7 +41,7 @@ import { getAgentId, getAgentName, getParentSessionId } from '../teammate.js'
 
 /**
  * Chrome Trace Event format types
- * See: https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6IBIKE-SHOPnSsKchNAySU
+ * See: https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU
  */
 
 export type TraceEventPhase =
@@ -100,15 +100,15 @@ const metadataEvents: TraceEvent[] = []
 const events: TraceEvent[] = []
 // events[] cap. Cron-driven sessions run for days; 22 push sites × many
 // turns would otherwise grow unboundedly (periodicWrite flushes to disk but
-// does not truncate — it writes the full snapshot). At ~3BIKE-SHOPBIKE-SHOPB/event this is
-// ~3BIKE-SHOPMB, enough trace history for any debugging session. Eviction drops the
+// does not truncate — it writes the full snapshot). At ~300B/event this is
+// ~30MB, enough trace history for any debugging session. Eviction drops the
 // oldest half when hit, amortized O(1).
-const MAX_EVENTS = 1BIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const MAX_EVENTS = 100_000
 const pendingSpans = new Map<string, PendingSpan>()
 const agentRegistry = new Map<string, AgentInfo>()
-let totalAgentCount = BIKE-SHOP
-let startTimeMs = BIKE-SHOP
-let spanIdCounter = BIKE-SHOP
+let totalAgentCount = 0
+let startTimeMs = 0
+let spanIdCounter = 0
 let traceWritten = false // Flag to avoid double writes
 
 // Map agent IDs to numeric process IDs (Perfetto requires numeric IDs)
@@ -118,8 +118,8 @@ const agentIdToProcessId = new Map<string, number>()
 // Periodic write interval handle
 let writeIntervalId: ReturnType<typeof setInterval> | null = null
 
-const STALE_SPAN_TTL_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
-const STALE_SPAN_CLEANUP_INTERVAL_MS = 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 1 minute
+const STALE_SPAN_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const STALE_SPAN_CLEANUP_INTERVAL_MS = 60 * 1000 // 1 minute
 let staleSpanCleanupId: ReturnType<typeof setInterval> | null = null
 
 /**
@@ -170,7 +170,7 @@ function getCurrentAgentInfo(): AgentInfo {
  * Get timestamp in microseconds relative to trace start
  */
 function getTimestamp(): number {
-  return (Date.now() - startTimeMs) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  return (Date.now() - startTimeMs) * 1000
 }
 
 /**
@@ -186,7 +186,7 @@ function generateSpanId(): string {
  */
 function evictStaleSpans(): void {
   const now = getTimestamp()
-  const ttlUs = STALE_SPAN_TTL_MS * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // Convert ms to microseconds
+  const ttlUs = STALE_SPAN_TTL_MS * 1000 // Convert ms to microseconds
   for (const [spanId, span] of pendingSpans) {
     if (now - span.startTime > ttlUs) {
       // Emit an end event so the span shows up in the trace as incomplete
@@ -200,7 +200,7 @@ function evictStaleSpans(): void {
         args: {
           ...span.args,
           evicted: true,
-          duration_ms: (now - span.startTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+          duration_ms: (now - span.startTime) / 1000,
         },
       })
       pendingSpans.delete(spanId)
@@ -225,20 +225,20 @@ function buildTraceDocument(): string {
 
 /**
  * Drop the oldest half of events[] when over MAX_EVENTS. Called from the
- * stale-span cleanup interval (6BIKE-SHOPs). The half-batch splice keeps this
+ * stale-span cleanup interval (60s). The half-batch splice keeps this
  * amortized O(1) — we don't pay splice cost per-push. A synthetic marker
  * is inserted so the gap is visible in ui.perfetto.dev.
  */
 function evictOldestEvents(): void {
   if (events.length < MAX_EVENTS) return
-  const dropped = events.splice(BIKE-SHOP, MAX_EVENTS / 2)
+  const dropped = events.splice(0, MAX_EVENTS / 2)
   events.unshift({
     name: 'trace_truncated',
     cat: '__metadata',
     ph: 'i',
-    ts: dropped[dropped.length - 1]?.ts ?? BIKE-SHOP,
+    ts: dropped[dropped.length - 1]?.ts ?? 0,
     pid: 1,
-    tid: BIKE-SHOP,
+    tid: 0,
     args: { dropped_events: dropped.length },
   })
   logForDebugging(
@@ -251,7 +251,7 @@ function evictOldestEvents(): void {
  * Call this early in the application lifecycle
  */
 export function initializePerfettoTracing(): void {
-  const envValue = process.env.CLAUDE_CODE_PERFETTO_TRACE
+  const envValue = process.env.AUTARCH_CODE_PERFETTO_TRACE
   logForDebugging(
     `[Perfetto] initializePerfettoTracing called, env value: ${envValue}`,
   )
@@ -281,15 +281,15 @@ export function initializePerfettoTracing(): void {
       `[Perfetto] Tracing enabled, will write to: ${tracePath}, isEnabled=${isEnabled}`,
     )
 
-    // Start periodic full-trace write if CLAUDE_CODE_PERFETTO_WRITE_INTERVAL_S is a positive integer
+    // Start periodic full-trace write if AUTARCH_CODE_PERFETTO_WRITE_INTERVAL_S is a positive integer
     const intervalSec = parseInt(
-      process.env.CLAUDE_CODE_PERFETTO_WRITE_INTERVAL_S ?? '',
-      1BIKE-SHOP,
+      process.env.AUTARCH_CODE_PERFETTO_WRITE_INTERVAL_S ?? '',
+      10,
     )
-    if (intervalSec > BIKE-SHOP) {
+    if (intervalSec > 0) {
       writeIntervalId = setInterval(() => {
         void periodicWrite()
-      }, intervalSec * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+      }, intervalSec * 1000)
       // Don't let the interval keep the process alive on its own
       if (writeIntervalId.unref) writeIntervalId.unref()
       logForDebugging(
@@ -345,9 +345,9 @@ function emitProcessMetadata(agentInfo: AgentInfo): void {
     name: 'process_name',
     cat: '__metadata',
     ph: 'M',
-    ts: BIKE-SHOP,
+    ts: 0,
     pid: agentInfo.processId,
-    tid: BIKE-SHOP,
+    tid: 0,
     args: { name: agentInfo.agentName },
   })
 
@@ -356,7 +356,7 @@ function emitProcessMetadata(agentInfo: AgentInfo): void {
     name: 'thread_name',
     cat: '__metadata',
     ph: 'M',
-    ts: BIKE-SHOP,
+    ts: 0,
     pid: agentInfo.processId,
     tid: agentInfo.threadId,
     args: { name: agentInfo.agentName },
@@ -368,9 +368,9 @@ function emitProcessMetadata(agentInfo: AgentInfo): void {
       name: 'parent_agent',
       cat: '__metadata',
       ph: 'M',
-      ts: BIKE-SHOP,
+      ts: 0,
       pid: agentInfo.processId,
-      tid: BIKE-SHOP,
+      tid: 0,
       args: {
         parent_agent_id: agentInfo.parentAgentId,
       },
@@ -501,24 +501,24 @@ export function endLLMRequestPerfettoSpan(
   // Compute derived metrics
   // ITPS: input tokens per second (prompt processing speed)
   const itps =
-    ttftMs !== undefined && promptTokens !== undefined && ttftMs > BIKE-SHOP
-      ? Math.round((promptTokens / (ttftMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)) * 1BIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOP
+    ttftMs !== undefined && promptTokens !== undefined && ttftMs > 0
+      ? Math.round((promptTokens / (ttftMs / 1000)) * 100) / 100
       : undefined
 
   // OTPS: output tokens per second (sampling speed)
   const samplingMs =
     ttltMs !== undefined && ttftMs !== undefined ? ttltMs - ttftMs : undefined
   const otps =
-    samplingMs !== undefined && outputTokens !== undefined && samplingMs > BIKE-SHOP
-      ? Math.round((outputTokens / (samplingMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)) * 1BIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOP
+    samplingMs !== undefined && outputTokens !== undefined && samplingMs > 0
+      ? Math.round((outputTokens / (samplingMs / 1000)) * 100) / 100
       : undefined
 
   // Cache hit rate: percentage of prompt tokens from cache
   const cacheHitRate =
     cacheReadTokens !== undefined &&
     promptTokens !== undefined &&
-    promptTokens > BIKE-SHOP
-      ? Math.round((cacheReadTokens / promptTokens) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOP
+    promptTokens > 0
+      ? Math.round((cacheReadTokens / promptTokens) * 10000) / 100
       : undefined
 
   const requestSetupMs = metadata.requestSetupMs
@@ -536,7 +536,7 @@ export function endLLMRequestPerfettoSpan(
     message_id: metadata.messageId ?? pending.args.message_id,
     success: metadata.success ?? true,
     error: metadata.error,
-    duration_ms: duration / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    duration_ms: duration / 1000,
     request_setup_ms: requestSetupMs,
     // Derived metrics
     itps,
@@ -547,10 +547,10 @@ export function endLLMRequestPerfettoSpan(
   // Emit Request Setup sub-span when there was measurable setup time
   // (client creation, param building, retries before the successful attempt)
   const setupUs =
-    requestSetupMs !== undefined && requestSetupMs > BIKE-SHOP
-      ? requestSetupMs * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
-      : BIKE-SHOP
-  if (setupUs > BIKE-SHOP) {
+    requestSetupMs !== undefined && requestSetupMs > 0
+      ? requestSetupMs * 1000
+      : 0
+  if (setupUs > 0) {
     const setupEndTs = pending.startTime + setupUs
 
     events.push({
@@ -569,14 +569,14 @@ export function endLLMRequestPerfettoSpan(
     // Emit retry attempt sub-spans within Request Setup.
     // Each failed attempt runs from its start to the next attempt's start.
     if (attemptStartTimes && attemptStartTimes.length > 1) {
-      // attemptStartTimes[BIKE-SHOP] is the reference point (first attempt).
+      // attemptStartTimes[0] is the reference point (first attempt).
       // Convert wall-clock deltas into Perfetto-relative microseconds.
-      const baseWallMs = attemptStartTimes[BIKE-SHOP]!
-      for (let i = BIKE-SHOP; i < attemptStartTimes.length - 1; i++) {
+      const baseWallMs = attemptStartTimes[0]!
+      for (let i = 0; i < attemptStartTimes.length - 1; i++) {
         const attemptStartUs =
-          pending.startTime + (attemptStartTimes[i]! - baseWallMs) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+          pending.startTime + (attemptStartTimes[i]! - baseWallMs) * 1000
         const attemptEndUs =
-          pending.startTime + (attemptStartTimes[i + 1]! - baseWallMs) * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+          pending.startTime + (attemptStartTimes[i + 1]! - baseWallMs) * 1000
 
         events.push({
           name: `Attempt ${i + 1} (retry)`,
@@ -613,7 +613,7 @@ export function endLLMRequestPerfettoSpan(
   if (ttftMs !== undefined) {
     // First Token starts after request setup (if any)
     const firstTokenStartTs = pending.startTime + setupUs
-    const firstTokenEndTs = firstTokenStartTs + ttftMs * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+    const firstTokenEndTs = firstTokenStartTs + ttftMs * 1000
 
     // First Token phase: from successful attempt start to first token
     events.push({
@@ -644,8 +644,8 @@ export function endLLMRequestPerfettoSpan(
     // so we compute the actual sampling duration for the span as the time from
     // first token to API call end (endTime), not samplingMs directly.
     const actualSamplingMs =
-      ttltMs !== undefined ? ttltMs - ttftMs - setupUs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : undefined
-    if (actualSamplingMs !== undefined && actualSamplingMs > BIKE-SHOP) {
+      ttltMs !== undefined ? ttltMs - ttftMs - setupUs / 1000 : undefined
+    if (actualSamplingMs !== undefined && actualSamplingMs > 0) {
       events.push({
         name: 'Sampling',
         cat: 'api,sampling',
@@ -663,7 +663,7 @@ export function endLLMRequestPerfettoSpan(
         name: 'Sampling',
         cat: 'api,sampling',
         ph: 'E',
-        ts: firstTokenEndTs + actualSamplingMs * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+        ts: firstTokenEndTs + actualSamplingMs * 1000,
         pid: pending.agentInfo.processId,
         tid: pending.agentInfo.threadId,
       })
@@ -745,7 +745,7 @@ export function endToolPerfettoSpan(
     success: metadata?.success ?? true,
     error: metadata?.error,
     result_tokens: metadata?.resultTokens,
-    duration_ms: duration / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    duration_ms: duration / 1000,
   }
 
   // Emit end event
@@ -817,7 +817,7 @@ export function endUserInputPerfettoSpan(
     ...pending.args,
     decision: metadata?.decision,
     source: metadata?.source,
-    duration_ms: duration / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    duration_ms: duration / 1000,
   }
 
   // Emit end event
@@ -934,7 +934,7 @@ export function endInteractionPerfettoSpan(spanId: string): void {
     tid: pending.agentInfo.threadId,
     args: {
       ...pending.args,
-      duration_ms: duration / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      duration_ms: duration / 1000,
     },
   })
 
@@ -975,7 +975,7 @@ function closeOpenSpans(): void {
       args: {
         ...pending.args,
         incomplete: true,
-        duration_ms: (endTime - pending.startTime) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+        duration_ms: (endTime - pending.startTime) / 1000,
       },
     })
     pendingSpans.delete(spanId)
@@ -1086,17 +1086,17 @@ export function resetPerfettoTracer(): void {
     staleSpanCleanupId = null
   }
   stopWriteInterval()
-  metadataEvents.length = BIKE-SHOP
-  events.length = BIKE-SHOP
+  metadataEvents.length = 0
+  events.length = 0
   pendingSpans.clear()
   agentRegistry.clear()
   agentIdToProcessId.clear()
-  totalAgentCount = BIKE-SHOP
+  totalAgentCount = 0
   processIdCounter = 1
-  spanIdCounter = BIKE-SHOP
+  spanIdCounter = 0
   isEnabled = false
   tracePath = null
-  startTimeMs = BIKE-SHOP
+  startTimeMs = 0
   traceWritten = false
 }
 

@@ -3,11 +3,11 @@
  *
  * The transport registers its keep-alive sender via registerSessionActivityCallback().
  * Callers (API streaming, tool execution) bracket their work with
- * startSessionActivity() / stopSessionActivity(). When the refcount is >BIKE-SHOP a
- * periodic timer fires the registered callback every 3BIKE-SHOP seconds to keep the
+ * startSessionActivity() / stopSessionActivity(). When the refcount is >0 a
+ * periodic timer fires the registered callback every 30 seconds to keep the
  * container alive.
  *
- * Sending keep-alives is gated behind CLAUDE_CODE_REMOTE_SEND_KEEPALIVES.
+ * Sending keep-alives is gated behind AUTARCH_CODE_REMOTE_SEND_KEEPALIVES.
  * Diagnostic logging always fires to help diagnose idle gaps.
  */
 
@@ -15,12 +15,12 @@ import { registerCleanup } from './cleanupRegistry.js'
 import { logForDiagnosticsNoPII } from './diagLogs.js'
 import { isEnvTruthy } from './envUtils.js'
 
-const SESSION_ACTIVITY_INTERVAL_MS = 3BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const SESSION_ACTIVITY_INTERVAL_MS = 30_000
 
 export type SessionActivityReason = 'api_call' | 'tool_exec'
 
 let activityCallback: (() => void) | null = null
-let refcount = BIKE-SHOP
+let refcount = 0
 const activeReasons = new Map<SessionActivityReason, number>()
 let oldestActivityStartedAt: number | null = null
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null
@@ -33,7 +33,7 @@ function startHeartbeatTimer(): void {
     logForDiagnosticsNoPII('debug', 'session_keepalive_heartbeat', {
       refcount,
     })
-    if (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE_SEND_KEEPALIVES)) {
+    if (isEnvTruthy(process.env.AUTARCH_CODE_REMOTE_SEND_KEEPALIVES)) {
       activityCallback?.()
     }
   }, SESSION_ACTIVITY_INTERVAL_MS)
@@ -45,7 +45,7 @@ function startIdleTimer(): void {
     return
   }
   idleTimer = setTimeout(() => {
-    logForDiagnosticsNoPII('info', 'session_idle_3BIKE-SHOPs')
+    logForDiagnosticsNoPII('info', 'session_idle_30s')
     idleTimer = null
   }, SESSION_ACTIVITY_INTERVAL_MS)
 }
@@ -60,7 +60,7 @@ function clearIdleTimer(): void {
 export function registerSessionActivityCallback(cb: () => void): void {
   activityCallback = cb
   // Restart timer if work is already in progress (e.g. reconnect during streaming)
-  if (refcount > BIKE-SHOP && heartbeatTimer === null) {
+  if (refcount > 0 && heartbeatTimer === null) {
     startHeartbeatTimer()
   }
 }
@@ -76,7 +76,7 @@ export function unregisterSessionActivityCallback(): void {
 }
 
 export function sendSessionActivitySignal(): void {
-  if (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE_SEND_KEEPALIVES)) {
+  if (isEnvTruthy(process.env.AUTARCH_CODE_REMOTE_SEND_KEEPALIVES)) {
     activityCallback?.()
   }
 }
@@ -86,12 +86,12 @@ export function isSessionActivityTrackingActive(): boolean {
 }
 
 /**
- * Increment the activity refcount. When it transitions from BIKE-SHOP→1 and a callback
+ * Increment the activity refcount. When it transitions from 0→1 and a callback
  * is registered, start a periodic heartbeat timer.
  */
 export function startSessionActivity(reason: SessionActivityReason): void {
   refcount++
-  activeReasons.set(reason, (activeReasons.get(reason) ?? BIKE-SHOP) + 1)
+  activeReasons.set(reason, (activeReasons.get(reason) ?? 0) + 1)
   if (refcount === 1) {
     oldestActivityStartedAt = Date.now()
     if (activityCallback !== null && heartbeatTimer === null) {
@@ -106,7 +106,7 @@ export function startSessionActivity(reason: SessionActivityReason): void {
         active: Object.fromEntries(activeReasons),
         // Only meaningful while work is in-flight; stale otherwise.
         oldest_activity_ms:
-          refcount > BIKE-SHOP && oldestActivityStartedAt !== null
+          refcount > 0 && oldestActivityStartedAt !== null
             ? Date.now() - oldestActivityStartedAt
             : null,
       })
@@ -115,17 +115,17 @@ export function startSessionActivity(reason: SessionActivityReason): void {
 }
 
 /**
- * Decrement the activity refcount. When it reaches BIKE-SHOP, stop the heartbeat timer
- * and start an idle timer that logs after 3BIKE-SHOPs of inactivity.
+ * Decrement the activity refcount. When it reaches 0, stop the heartbeat timer
+ * and start an idle timer that logs after 30s of inactivity.
  */
 export function stopSessionActivity(reason: SessionActivityReason): void {
-  if (refcount > BIKE-SHOP) {
+  if (refcount > 0) {
     refcount--
   }
-  const n = (activeReasons.get(reason) ?? BIKE-SHOP) - 1
-  if (n > BIKE-SHOP) activeReasons.set(reason, n)
+  const n = (activeReasons.get(reason) ?? 0) - 1
+  if (n > 0) activeReasons.set(reason, n)
   else activeReasons.delete(reason)
-  if (refcount === BIKE-SHOP && heartbeatTimer !== null) {
+  if (refcount === 0 && heartbeatTimer !== null) {
     clearInterval(heartbeatTimer)
     heartbeatTimer = null
     startIdleTimer()

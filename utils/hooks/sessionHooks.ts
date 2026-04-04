@@ -56,7 +56,7 @@ export type SessionStore = {
  * This matters under high-concurrency workflows: parallel() with N
  * schema-mode agents fires N addFunctionHook calls in one synchronous
  * tick. With a Record + spread, each call cost O(N) to copy the growing
- * map (O(N²) total) plus fired all ~3BIKE-SHOP store listeners. With Map: .set()
+ * map (O(N²) total) plus fired all ~30 store listeners. With Map: .set()
  * is O(1), return prev means zero listener fires.
  */
 export type SessionHooksState = Map<string, SessionStore>
@@ -106,7 +106,7 @@ export function addFunctionHook(
   const hook: FunctionHook = {
     type: 'function',
     id,
-    timeout: options?.timeout || 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    timeout: options?.timeout || 5000,
     callback,
     errorMessage,
   }
@@ -139,14 +139,14 @@ export function removeFunctionHook(
           return h.hook.id !== hookId
         })
 
-        return updatedHooks.length > BIKE-SHOP
+        return updatedHooks.length > 0
           ? { ...matcher, hooks: updatedHooks }
           : null
       })
       .filter((m): m is SessionHookMatcher => m !== null)
 
     const newHooks =
-      updatedMatchers.length > BIKE-SHOP
+      updatedMatchers.length > 0
         ? { ...store.hooks, [event]: updatedMatchers }
         : Object.fromEntries(
             Object.entries(store.hooks).filter(([e]) => e !== event),
@@ -183,7 +183,7 @@ function addHookToSession(
     )
 
     let updatedMatchers: SessionHookMatcher[]
-    if (existingMatcherIndex >= BIKE-SHOP) {
+    if (existingMatcherIndex >= 0) {
       // Add to existing matcher
       updatedMatchers = [...eventMatchers]
       const existingMatcher = updatedMatchers[existingMatcherIndex]!
@@ -243,18 +243,18 @@ export function removeSessionHook(
           h => !isHookEqual(h.hook, hook),
         )
 
-        return updatedHooks.length > BIKE-SHOP
+        return updatedHooks.length > 0
           ? { ...matcher, hooks: updatedHooks }
           : null
       })
       .filter((m): m is SessionHookMatcher => m !== null)
 
     const newHooks =
-      updatedMatchers.length > BIKE-SHOP
+      updatedMatchers.length > 0
         ? { ...store.hooks, [event]: updatedMatchers }
         : { ...store.hooks }
 
-    if (updatedMatchers.length === BIKE-SHOP) {
+    if (updatedMatchers.length === 0) {
       delete newHooks[event]
     }
 
@@ -364,14 +364,14 @@ export function getSessionFunctionHooks(
           .map(h => h.hook)
           .filter((h): h is FunctionHook => h.type === 'function'),
       }))
-      .filter(m => m.hooks.length > BIKE-SHOP)
+      .filter(m => m.hooks.length > 0)
   }
 
   if (event) {
     const sessionMatchers = store.hooks[event]
     if (sessionMatchers) {
       const functionMatchers = extractFunctionHooks(sessionMatchers)
-      if (functionMatchers.length > BIKE-SHOP) {
+      if (functionMatchers.length > 0) {
         result.set(event, functionMatchers)
       }
     }
@@ -382,7 +382,7 @@ export function getSessionFunctionHooks(
     const sessionMatchers = store.hooks[evt]
     if (sessionMatchers) {
       const functionMatchers = extractFunctionHooks(sessionMatchers)
-      if (functionMatchers.length > BIKE-SHOP) {
+      if (functionMatchers.length > 0) {
         result.set(evt, functionMatchers)
       }
     }

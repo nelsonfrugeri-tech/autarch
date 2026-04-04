@@ -5,7 +5,7 @@ import type { PaneBackend } from './backends/types.js'
 
 // Track color assignments for teammates (persisted per session)
 const teammateColorAssignments = new Map<string, AgentColorName>()
-let colorIndex = BIKE-SHOP
+let colorIndex = 0
 
 /**
  * Gets the appropriate backend for the current environment.
@@ -47,7 +47,7 @@ export function getTeammateColor(
  */
 export function clearTeammateColors(): void {
   teammateColorAssignments.clear()
-  colorIndex = BIKE-SHOP
+  colorIndex = 0
 }
 
 /**
@@ -65,7 +65,7 @@ export async function isInsideTmux(): Promise<boolean> {
  *
  * When running INSIDE tmux:
  * - Uses TmuxBackend to split the current window
- * - Leader stays on left (3BIKE-SHOP%), teammates on right (7BIKE-SHOP%)
+ * - Leader stays on left (30%), teammates on right (70%)
  *
  * When running in iTerm2 (not in tmux) with it2 CLI:
  * - Uses ITermBackend for native iTerm2 split panes

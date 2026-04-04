@@ -13,10 +13,10 @@ import { jsonParse, jsonStringify } from '../utils/slowOperations.js'
 
 /**
  * Upper bound on worktree fanout. git worktree list is naturally bounded
- * (5BIKE-SHOP is a LOT), but this caps the parallel stat() burst and guards against
+ * (50 is a LOT), but this caps the parallel stat() burst and guards against
  * pathological setups. Above this, --continue falls back to current-dir-only.
  */
-const MAX_WORKTREE_FANOUT = 5BIKE-SHOP
+const MAX_WORKTREE_FANOUT = 50
 
 /**
  * Crash-recovery pointer for Remote Control sessions.
@@ -25,7 +25,7 @@ const MAX_WORKTREE_FANOUT = 5BIKE-SHOP
  * refreshed during the session, and cleared on clean shutdown. If the
  * process dies unclean (crash, kill -9, terminal closed), the pointer
  * persists. On next startup, `autarch remote-control` detects it and offers
- * to resume via the --session-id flow from #2BIKE-SHOP46BIKE-SHOP.
+ * to resume via the --session-id flow from #20460.
  *
  * Staleness is checked against the file's mtime (not an embedded timestamp)
  * so that a periodic re-write with the same content serves as a refresh —
@@ -37,7 +37,7 @@ const MAX_WORKTREE_FANOUT = 5BIKE-SHOP
  * concurrent bridges in different repos don't clobber each other.
  */
 
-export const BRIDGE_POINTER_TTL_MS = 4 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+export const BRIDGE_POINTER_TTL_MS = 4 * 60 * 60 * 1000
 
 const BridgePointerSchema = lazySchema(() =>
   z.object({
@@ -102,7 +102,7 @@ export async function readBridgePointer(
     return null
   }
 
-  const ageMs = Math.max(BIKE-SHOP, Date.now() - mtimeMs)
+  const ageMs = Math.max(0, Date.now() - mtimeMs)
   if (ageMs > BRIDGE_POINTER_TTL_MS) {
     logForDebugging(`[bridge:pointer] stale (>4h mtime), clearing: ${path}`)
     await clearBridgePointer(dir)
@@ -154,7 +154,7 @@ export async function readBridgePointerAcrossWorktrees(
   const candidates = worktrees.filter(wt => sanitizePath(wt) !== dirKey)
 
   // Parallel stat+read. Each readBridgePointer is a stat() that ENOENTs
-  // for worktrees with no pointer (cheap) plus a ~1BIKE-SHOPBIKE-SHOP-byte read for the
+  // for worktrees with no pointer (cheap) plus a ~100-byte read for the
   // rare ones that have one. Promise.all → latency ≈ slowest single stat.
   const results = await Promise.all(
     candidates.map(async wt => {

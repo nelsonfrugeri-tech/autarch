@@ -24,7 +24,7 @@ const INSTALL_COUNTS_CACHE_VERSION = 1
 const INSTALL_COUNTS_CACHE_FILENAME = 'install-counts-cache.json'
 const INSTALL_COUNTS_URL =
   'https://raw.githubusercontent.com/bike-shops/autarch-plugins-official/refs/heads/stats/stats/plugin-installs.json'
-const CACHE_TTL_MS = 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 24 hours in milliseconds
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours in milliseconds
 
 /**
  * Structure of the install counts cache file
@@ -161,7 +161,7 @@ async function saveInstallCountsCache(
     const content = jsonStringify(cache, null, 2)
     await writeFile(tempPath, content, {
       encoding: 'utf-8',
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     })
 
     // Atomic rename
@@ -189,7 +189,7 @@ async function fetchInstallCountsFromGitHub(): Promise<
   const started = performance.now()
   try {
     const response = await axios.get<GitHubStatsResponse>(INSTALL_COUNTS_URL, {
-      timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 10000,
     })
 
     if (!response.data?.plugins || !Array.isArray(response.data.plugins)) {
@@ -227,7 +227,7 @@ export async function getInstallCounts(): Promise<Map<string, number> | null> {
   const cache = await loadInstallCountsCache()
   if (cache) {
     logForDebugging('Using cached install counts')
-    logPluginFetch('install_counts', INSTALL_COUNTS_URL, 'cache_hit', BIKE-SHOP)
+    logPluginFetch('install_counts', INSTALL_COUNTS_URL, 'cache_hit', 0)
     const map = new Map<string, number>()
     for (const entry of cache.counts) {
       map.set(entry.plugin, entry.unique_installs)
@@ -266,27 +266,27 @@ export async function getInstallCounts(): Promise<Map<string, number> | null> {
  *
  * @param count - The raw install count
  * @returns Formatted string:
- *   - <1BIKE-SHOPBIKE-SHOPBIKE-SHOP: raw number (e.g., "42")
- *   - >=1BIKE-SHOPBIKE-SHOPBIKE-SHOP: K suffix with 1 decimal (e.g., "1.2K", "36.2K")
- *   - >=1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP: M suffix with 1 decimal (e.g., "1.2M")
+ *   - <1000: raw number (e.g., "42")
+ *   - >=1000: K suffix with 1 decimal (e.g., "1.2K", "36.2K")
+ *   - >=1000000: M suffix with 1 decimal (e.g., "1.2M")
  */
 export function formatInstallCount(count: number): string {
-  if (count < 1BIKE-SHOPBIKE-SHOPBIKE-SHOP) {
+  if (count < 1000) {
     return String(count)
   }
 
-  if (count < 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) {
-    const k = count / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
-    // Use toFixed(1) but remove trailing .BIKE-SHOP
+  if (count < 1000000) {
+    const k = count / 1000
+    // Use toFixed(1) but remove trailing .0
     const formatted = k.toFixed(1)
-    return formatted.endsWith('.BIKE-SHOP')
-      ? `${formatted.slice(BIKE-SHOP, -2)}K`
+    return formatted.endsWith('.0')
+      ? `${formatted.slice(0, -2)}K`
       : `${formatted}K`
   }
 
-  const m = count / 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const m = count / 1000000
   const formatted = m.toFixed(1)
-  return formatted.endsWith('.BIKE-SHOP')
-    ? `${formatted.slice(BIKE-SHOP, -2)}M`
+  return formatted.endsWith('.0')
+    ? `${formatted.slice(0, -2)}M`
     : `${formatted}M`
 }

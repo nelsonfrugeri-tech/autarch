@@ -67,12 +67,12 @@ const MANUAL_COMPACT_BUFFER_NAME = 'Compact buffer'
 
 /**
  * Fixed token overhead added by the API when tools are present.
- * The API adds a tool prompt preamble (~5BIKE-SHOPBIKE-SHOP tokens) once per API call when tools are present.
+ * The API adds a tool prompt preamble (~500 tokens) once per API call when tools are present.
  * When we count tools individually via the token counting API, each call includes this overhead,
  * leading to N × overhead instead of 1 × overhead for N tools.
  * We subtract this overhead from per-tool counts to show accurate tool content sizes.
  */
-export const TOOL_TOKEN_COUNT_OVERHEAD = 5BIKE-SHOPBIKE-SHOP
+export const TOOL_TOKEN_COUNT_OVERHEAD = 500
 
 async function countTokensWithFallback(
   messages: Bike Shop.Beta.Messages.BetaMessageParam[],
@@ -122,7 +122,7 @@ interface GridSquare {
   categoryName: string
   tokens: number
   percentage: number
-  squareFullness: number // BIKE-SHOP-1 representing how full this individual square is
+  squareFullness: number // 0-1 representing how full this individual square is
 }
 
 interface MemoryFile {
@@ -248,13 +248,13 @@ export async function countToolDefinitionTokens(
     ),
   )
   const result = await countTokensWithFallback([], toolSchemas)
-  if (result === null || result === BIKE-SHOP) {
+  if (result === null || result === 0) {
     const toolNames = tools.map(t => t.name).join(', ')
     logForDebugging(
-      `countToolDefinitionTokens returned ${result} for ${tools.length} tools: ${toolNames.slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)}${toolNames.length > 1BIKE-SHOPBIKE-SHOP ? '...' : ''}`,
+      `countToolDefinitionTokens returned ${result} for ${tools.length} tools: ${toolNames.slice(0, 100)}${toolNames.length > 100 ? '...' : ''}`,
     )
   }
-  return result ?? BIKE-SHOP
+  return result ?? 0
 }
 
 /** Extract a human-readable name from a system prompt section's content */
@@ -265,8 +265,8 @@ function extractSectionName(content: string): string {
     return headingMatch[1]!.trim()
   }
   // Fall back to a truncated preview of the first non-empty line
-  const firstLine = content.split('\n').find(l => l.trim().length > BIKE-SHOP) ?? ''
-  return firstLine.length > 4BIKE-SHOP ? firstLine.slice(BIKE-SHOP, 4BIKE-SHOP) + '…' : firstLine
+  const firstLine = content.split('\n').find(l => l.trim().length > 0) ?? ''
+  return firstLine.length > 40 ? firstLine.slice(0, 40) + '…' : firstLine
 }
 
 async function countSystemTokens(
@@ -284,16 +284,16 @@ async function countSystemTokens(
     ...effectiveSystemPrompt
       .filter(
         content =>
-          content.length > BIKE-SHOP && content !== SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
+          content.length > 0 && content !== SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
       )
       .map(content => ({ name: extractSectionName(content), content })),
     ...Object.entries(systemContext)
-      .filter(([, content]) => content.length > BIKE-SHOP)
+      .filter(([, content]) => content.length > 0)
       .map(([name, content]) => ({ name, content })),
   ]
 
   if (namedEntries.length < 1) {
-    return { systemPromptTokens: BIKE-SHOP, systemPromptSections: [] }
+    return { systemPromptTokens: 0, systemPromptSections: [] }
   }
 
   const systemTokenCounts = await Promise.all(
@@ -305,13 +305,13 @@ async function countSystemTokens(
   const systemPromptSections: SystemPromptSectionDetail[] = namedEntries.map(
     (entry, i) => ({
       name: entry.name,
-      tokens: systemTokenCounts[i] || BIKE-SHOP,
+      tokens: systemTokenCounts[i] || 0,
     }),
   )
 
   const systemPromptTokens = systemTokenCounts.reduce(
-    (sum: number, tokens) => sum + (tokens || BIKE-SHOP),
-    BIKE-SHOP,
+    (sum: number, tokens) => sum + (tokens || 0),
+    0,
   )
 
   return { systemPromptTokens, systemPromptSections }
@@ -322,18 +322,18 @@ async function countMemoryFileTokens(): Promise<{
   autarchMdTokens: number
 }> {
   // Simple mode disables CLAUDE.md loading, so don't report tokens for them
-  if (isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE)) {
-    return { memoryFileDetails: [], autarchMdTokens: BIKE-SHOP }
+  if (isEnvTruthy(process.env.AUTARCH_CODE_SIMPLE)) {
+    return { memoryFileDetails: [], autarchMdTokens: 0 }
   }
 
   const memoryFilesData = filterInjectedMemoryFiles(await getMemoryFiles())
   const memoryFileDetails: MemoryFile[] = []
-  let autarchMdTokens = BIKE-SHOP
+  let autarchMdTokens = 0
 
   if (memoryFilesData.length < 1) {
     return {
       memoryFileDetails: [],
-      autarchMdTokens: BIKE-SHOP,
+      autarchMdTokens: 0,
     }
   }
 
@@ -344,7 +344,7 @@ async function countMemoryFileTokens(): Promise<{
         [],
       )
 
-      return { file, tokens: tokens || BIKE-SHOP }
+      return { file, tokens: tokens || 0 }
     }),
   )
 
@@ -375,9 +375,9 @@ async function countBuiltInToolTokens(
   const builtInTools = tools.filter(tool => !tool.isMcp)
   if (builtInTools.length < 1) {
     return {
-      builtInToolTokens: BIKE-SHOP,
+      builtInToolTokens: 0,
       deferredBuiltinDetails: [],
-      deferredBuiltinTokens: BIKE-SHOP,
+      deferredBuiltinTokens: 0,
       systemToolDetails: [],
     }
   }
@@ -399,14 +399,14 @@ async function countBuiltInToolTokens(
 
   // Count always-loaded tools
   const alwaysLoadedTokens =
-    alwaysLoadedTools.length > BIKE-SHOP
+    alwaysLoadedTools.length > 0
       ? await countToolDefinitionTokens(
           alwaysLoadedTools,
           getToolPermissionContext,
           agentInfo,
           model,
         )
-      : BIKE-SHOP
+      : 0
 
   // Build per-tool breakdown for always-loaded tools (ant-only, proportional
   // split of the bulk count based on rough schema size estimation). Excludes
@@ -416,13 +416,13 @@ async function countBuiltInToolTokens(
     const toolsForBreakdown = alwaysLoadedTools.filter(
       t => !toolMatchesName(t, SKILL_TOOL_NAME),
     )
-    if (toolsForBreakdown.length > BIKE-SHOP) {
+    if (toolsForBreakdown.length > 0) {
       const estimates = toolsForBreakdown.map(t =>
         roughTokenCountEstimation(jsonStringify(t.inputSchema ?? {})),
       )
-      const estimateTotal = estimates.reduce((s, e) => s + e, BIKE-SHOP) || 1
+      const estimateTotal = estimates.reduce((s, e) => s + e, 0) || 1
       const distributable = Math.max(
-        BIKE-SHOP,
+        0,
         alwaysLoadedTokens - TOOL_TOKEN_COUNT_OVERHEAD,
       )
       systemToolDetails = toolsForBreakdown
@@ -436,10 +436,10 @@ async function countBuiltInToolTokens(
 
   // Count deferred builtin tools individually for details
   const deferredBuiltinDetails: DeferredBuiltinTool[] = []
-  let loadedDeferredTokens = BIKE-SHOP
-  let totalDeferredTokens = BIKE-SHOP
+  let loadedDeferredTokens = 0
+  let totalDeferredTokens = 0
 
-  if (deferredBuiltinTools.length > BIKE-SHOP && isDeferred) {
+  if (deferredBuiltinTools.length > 0 && isDeferred) {
     // Find which deferred tools have been used in messages
     const loadedToolNames = new Set<string>()
     if (messages) {
@@ -475,8 +475,8 @@ async function countBuiltInToolTokens(
 
     for (const [i, tool] of deferredBuiltinTools.entries()) {
       const tokens = Math.max(
-        BIKE-SHOP,
-        (tokensByTool[i] || BIKE-SHOP) - TOOL_TOKEN_COUNT_OVERHEAD,
+        0,
+        (tokensByTool[i] || 0) - TOOL_TOKEN_COUNT_OVERHEAD,
       )
       const isLoaded = loadedToolNames.has(tool.name)
       deferredBuiltinDetails.push({
@@ -489,7 +489,7 @@ async function countBuiltInToolTokens(
         loadedDeferredTokens += tokens
       }
     }
-  } else if (deferredBuiltinTools.length > BIKE-SHOP) {
+  } else if (deferredBuiltinTools.length > 0) {
     // Tool search not enabled - count deferred tools as regular
     const deferredTokens = await countToolDefinitionTokens(
       deferredBuiltinTools,
@@ -500,7 +500,7 @@ async function countBuiltInToolTokens(
     return {
       builtInToolTokens: alwaysLoadedTokens + deferredTokens,
       deferredBuiltinDetails: [],
-      deferredBuiltinTokens: BIKE-SHOP,
+      deferredBuiltinTokens: 0,
       systemToolDetails,
     }
   }
@@ -531,8 +531,8 @@ async function countSlashCommandTokens(
   const slashCommandTool = findSkillTool(tools)
   if (!slashCommandTool) {
     return {
-      slashCommandTokens: BIKE-SHOP,
-      commandInfo: { totalCommands: BIKE-SHOP, includedCommands: BIKE-SHOP },
+      slashCommandTokens: 0,
+      commandInfo: { totalCommands: 0, includedCommands: 0 },
     }
   }
 
@@ -569,8 +569,8 @@ async function countSkillTokens(
     const slashCommandTool = findSkillTool(tools)
     if (!slashCommandTool) {
       return {
-        skillTokens: BIKE-SHOP,
-        skillInfo: { totalSkills: BIKE-SHOP, includedSkills: BIKE-SHOP, skillFrontmatter: [] },
+        skillTokens: 0,
+        skillInfo: { totalSkills: 0, includedSkills: 0, skillFrontmatter: [] },
       }
     }
 
@@ -607,8 +607,8 @@ async function countSkillTokens(
 
     // Return zero values rather than failing the entire context analysis
     return {
-      skillTokens: BIKE-SHOP,
-      skillInfo: { totalSkills: BIKE-SHOP, includedSkills: BIKE-SHOP, skillFrontmatter: [] },
+      skillTokens: 0,
+      skillInfo: { totalSkills: 0, includedSkills: 0, skillFrontmatter: [] },
     }
   }
 }
@@ -636,8 +636,8 @@ export async function countMcpToolTokens(
   )
   // Subtract the single overhead since we made one bulk call
   const totalTokens = Math.max(
-    BIKE-SHOP,
-    (totalTokensRaw || BIKE-SHOP) - TOOL_TOKEN_COUNT_OVERHEAD,
+    0,
+    (totalTokensRaw || 0) - TOOL_TOKEN_COUNT_OVERHEAD,
   )
 
   // Estimate per-tool proportions for display using local estimation.
@@ -659,7 +659,7 @@ export async function countMcpToolTokens(
       ),
     ),
   )
-  const estimateTotal = estimates.reduce((s, e) => s + e, BIKE-SHOP) || 1
+  const estimateTotal = estimates.reduce((s, e) => s + e, 0) || 1
   const mcpToolTokensByTool = estimates.map(e =>
     Math.round((e / estimateTotal) * totalTokens),
   )
@@ -709,8 +709,8 @@ export async function countMcpToolTokens(
   }
 
   // Calculate loaded vs deferred tokens
-  let loadedTokens = BIKE-SHOP
-  let deferredTokens = BIKE-SHOP
+  let loadedTokens = 0
+  let deferredTokens = 0
   for (const detail of mcpToolDetails) {
     if (detail.isLoaded) {
       loadedTokens += detail.tokens
@@ -739,7 +739,7 @@ async function countCustomAgentTokens(agentDefinitions: {
     a => a.source !== 'built-in',
   )
   const agentDetails: Agent[] = []
-  let agentTokens = BIKE-SHOP
+  let agentTokens = 0
 
   const tokenCounts = await Promise.all(
     customAgents.map(agent =>
@@ -756,12 +756,12 @@ async function countCustomAgentTokens(agentDefinitions: {
   )
 
   for (const [i, agent] of customAgents.entries()) {
-    const tokens = tokenCounts[i] || BIKE-SHOP
-    agentTokens += tokens || BIKE-SHOP
+    const tokens = tokenCounts[i] || 0
+    agentTokens += tokens || 0
     agentDetails.push({
       agentType: agent.agentType,
       source: agent.source,
-      tokens: tokens || BIKE-SHOP,
+      tokens: tokens || 0,
     })
   }
   return { agentTokens, agentDetails }
@@ -793,7 +793,7 @@ function processAssistantMessage(
       const toolName = ('name' in block ? block.name : undefined) || 'unknown'
       breakdown.toolCallsByType.set(
         toolName,
-        (breakdown.toolCallsByType.get(toolName) || BIKE-SHOP) + blockTokens,
+        (breakdown.toolCallsByType.get(toolName) || 0) + blockTokens,
       )
     } else {
       // Text blocks or other non-tool content
@@ -827,7 +827,7 @@ function processUserMessage(
         (toolUseId ? toolUseIdToName.get(toolUseId) : undefined) || 'unknown'
       breakdown.toolResultsByType.set(
         toolName,
-        (breakdown.toolResultsByType.get(toolName) || BIKE-SHOP) + blockTokens,
+        (breakdown.toolResultsByType.get(toolName) || 0) + blockTokens,
       )
     } else {
       // Text blocks or other non-tool content
@@ -846,7 +846,7 @@ function processAttachment(
   const attachType = msg.attachment.type || 'unknown'
   breakdown.attachmentsByType.set(
     attachType,
-    (breakdown.attachmentsByType.get(attachType) || BIKE-SHOP) + tokens,
+    (breakdown.attachmentsByType.get(attachType) || 0) + tokens,
   )
 }
 
@@ -857,12 +857,12 @@ async function approximateMessageTokens(
 
   // Initialize tracking
   const breakdown: MessageBreakdown = {
-    totalTokens: BIKE-SHOP,
-    toolCallTokens: BIKE-SHOP,
-    toolResultTokens: BIKE-SHOP,
-    attachmentTokens: BIKE-SHOP,
-    assistantMessageTokens: BIKE-SHOP,
-    userMessageTokens: BIKE-SHOP,
+    totalTokens: 0,
+    toolCallTokens: 0,
+    toolResultTokens: 0,
+    attachmentTokens: 0,
+    assistantMessageTokens: 0,
+    userMessageTokens: 0,
     toolCallsByType: new Map<string, number>(),
     toolResultsByType: new Map<string, number>(),
     attachmentsByType: new Map<string, number>(),
@@ -911,7 +911,7 @@ async function approximateMessageTokens(
     [],
   )
 
-  breakdown.totalTokens = approximateMessageTokens ?? BIKE-SHOP
+  breakdown.totalTokens = approximateMessageTokens ?? 0
   return breakdown
 }
 
@@ -993,7 +993,7 @@ export async function analyzeContextUsage(
   // rather than skillResult.skillTokens which includes tool schema overhead
   const skillFrontmatterTokens = skillInfo.skillFrontmatter.reduce(
     (sum, skill) => sum + skill.tokens,
-    BIKE-SHOP,
+    0,
   )
 
   const messageTokens = messageBreakdown.totalTokens
@@ -1008,7 +1008,7 @@ export async function analyzeContextUsage(
   const cats: ContextCategory[] = []
 
   // System prompt is always shown first (fixed overhead)
-  if (systemPromptTokens > BIKE-SHOP) {
+  if (systemPromptTokens > 0) {
     cats.push({
       name: 'System prompt',
       tokens: systemPromptTokens,
@@ -1019,7 +1019,7 @@ export async function analyzeContextUsage(
   // Built-in tools right after system prompt (skills shown separately below)
   // Ant users get a per-tool breakdown via systemToolDetails
   const systemToolsTokens = builtInToolTokens - skillFrontmatterTokens
-  if (systemToolsTokens > BIKE-SHOP) {
+  if (systemToolsTokens > 0) {
     cats.push({
       name:
         process.env.USER_TYPE === 'ant'
@@ -1031,7 +1031,7 @@ export async function analyzeContextUsage(
   }
 
   // MCP tools after system tools
-  if (mcpToolTokens > BIKE-SHOP) {
+  if (mcpToolTokens > 0) {
     cats.push({
       name: 'MCP tools',
       tokens: mcpToolTokens,
@@ -1041,7 +1041,7 @@ export async function analyzeContextUsage(
 
   // Show deferred MCP tools (when tool search is enabled)
   // These don't count toward context usage but we show them for visibility
-  if (deferredToolTokens > BIKE-SHOP) {
+  if (deferredToolTokens > 0) {
     cats.push({
       name: 'MCP tools (deferred)',
       tokens: deferredToolTokens,
@@ -1051,7 +1051,7 @@ export async function analyzeContextUsage(
   }
 
   // Show deferred builtin tools (when tool search is enabled)
-  if (deferredBuiltinTokens > BIKE-SHOP) {
+  if (deferredBuiltinTokens > 0) {
     cats.push({
       name: 'System tools (deferred)',
       tokens: deferredBuiltinTokens,
@@ -1061,7 +1061,7 @@ export async function analyzeContextUsage(
   }
 
   // Custom agents after MCP tools
-  if (agentTokens > BIKE-SHOP) {
+  if (agentTokens > 0) {
     cats.push({
       name: 'Custom agents',
       tokens: agentTokens,
@@ -1070,7 +1070,7 @@ export async function analyzeContextUsage(
   }
 
   // Memory files after custom agents
-  if (autarchMdTokens > BIKE-SHOP) {
+  if (autarchMdTokens > 0) {
     cats.push({
       name: 'Memory files',
       tokens: autarchMdTokens,
@@ -1079,7 +1079,7 @@ export async function analyzeContextUsage(
   }
 
   // Skills after memory files
-  if (skillFrontmatterTokens > BIKE-SHOP) {
+  if (skillFrontmatterTokens > 0) {
     cats.push({
       name: 'Skills',
       tokens: skillFrontmatterTokens,
@@ -1087,7 +1087,7 @@ export async function analyzeContextUsage(
     })
   }
 
-  if (messageTokens !== null && messageTokens > BIKE-SHOP) {
+  if (messageTokens !== null && messageTokens > 0) {
     cats.push({
       name: 'Messages',
       tokens: messageTokens,
@@ -1098,8 +1098,8 @@ export async function analyzeContextUsage(
   // Calculate actual content usage (before adding reserved buffers)
   // Exclude deferred categories from the usage calculation
   const actualUsage = cats.reduce(
-    (sum, cat) => sum + (cat.isDeferred ? BIKE-SHOP : cat.tokens),
-    BIKE-SHOP,
+    (sum, cat) => sum + (cat.isDeferred ? 0 : cat.tokens),
+    0,
   )
 
   // Reserved space after messages (not counted in actualUsage shown to user).
@@ -1109,7 +1109,7 @@ export async function analyzeContextUsage(
   // external builds. Same for context-collapse (marble_origami) — collapse
   // owns the threshold ladder and autocompact is suppressed in
   // shouldAutoCompact, so the 33k buffer shown here would be a lie too.
-  let reservedTokens = BIKE-SHOP
+  let reservedTokens = 0
   let skipReservedBuffer = false
   if (feature('REACTIVE_COMPACT')) {
     if (getFeatureValue_CACHED_MAY_BE_STALE('tengu_cobalt_raccoon', false)) {
@@ -1147,7 +1147,7 @@ export async function analyzeContextUsage(
   }
 
   // Calculate free space (subtract both actual usage and reserved buffer)
-  const freeTokens = Math.max(BIKE-SHOP, contextWindow - actualUsage - reservedTokens)
+  const freeTokens = Math.max(0, contextWindow - actualUsage - reservedTokens)
 
   cats.push({
     name: 'Free space',
@@ -1174,18 +1174,18 @@ export async function analyzeContextUsage(
   const finalTotalTokens = totalFromAPI ?? totalIncludingReserved
 
   // Pre-calculate grid based on model context window and terminal width
-  // For narrow screens (< 8BIKE-SHOP cols), use 5x5 for 2BIKE-SHOPBIKE-SHOPk models, 5x1BIKE-SHOP for 1M+ models
-  // For normal screens, use 1BIKE-SHOPx1BIKE-SHOP for 2BIKE-SHOPBIKE-SHOPk models, 2BIKE-SHOPx1BIKE-SHOP for 1M+ models
-  const isNarrowScreen = terminalWidth && terminalWidth < 8BIKE-SHOP
+  // For narrow screens (< 80 cols), use 5x5 for 200k models, 5x10 for 1M+ models
+  // For normal screens, use 10x10 for 200k models, 20x10 for 1M+ models
+  const isNarrowScreen = terminalWidth && terminalWidth < 80
   const GRID_WIDTH =
-    contextWindow >= 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
+    contextWindow >= 1000000
       ? isNarrowScreen
         ? 5
-        : 2BIKE-SHOP
+        : 20
       : isNarrowScreen
         ? 5
-        : 1BIKE-SHOP
-  const GRID_HEIGHT = contextWindow >= 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP ? 1BIKE-SHOP : isNarrowScreen ? 5 : 1BIKE-SHOP
+        : 10
+  const GRID_HEIGHT = contextWindow >= 1000000 ? 10 : isNarrowScreen ? 5 : 10
   const TOTAL_SQUARES = GRID_WIDTH * GRID_HEIGHT
 
   // Filter out deferred categories - they don't take up actual context space
@@ -1199,22 +1199,22 @@ export async function analyzeContextUsage(
       cat.name === 'Free space'
         ? Math.round((cat.tokens / contextWindow) * TOTAL_SQUARES)
         : Math.max(1, Math.round((cat.tokens / contextWindow) * TOTAL_SQUARES)),
-    percentageOfTotal: Math.round((cat.tokens / contextWindow) * 1BIKE-SHOPBIKE-SHOP),
+    percentageOfTotal: Math.round((cat.tokens / contextWindow) * 100),
   }))
 
   // Helper function to create grid squares for a category
   function createCategorySquares(
-    category: (typeof categorySquares)[BIKE-SHOP],
+    category: (typeof categorySquares)[0],
   ): GridSquare[] {
     const squares: GridSquare[] = []
     const exactSquares = (category.tokens / contextWindow) * TOTAL_SQUARES
     const wholeSquares = Math.floor(exactSquares)
     const fractionalPart = exactSquares - wholeSquares
 
-    for (let i = BIKE-SHOP; i < category.squares; i++) {
-      // Determine fullness: full squares get 1.BIKE-SHOP, partial square gets fractional amount
-      let squareFullness = 1.BIKE-SHOP
-      if (i === wholeSquares && fractionalPart > BIKE-SHOP) {
+    for (let i = 0; i < category.squares; i++) {
+      // Determine fullness: full squares get 1.0, partial square gets fractional amount
+      let squareFullness = 1.0
+      if (i === wholeSquares && fractionalPart > 0) {
         // This is the partial square
         squareFullness = fractionalPart
       }
@@ -1259,7 +1259,7 @@ export async function analyzeContextUsage(
   }
 
   // Calculate how many squares are needed for reserved
-  const reservedSquareCount = reservedCategory ? reservedCategory.squares : BIKE-SHOP
+  const reservedSquareCount = reservedCategory ? reservedCategory.squares : 0
 
   // Fill with free space, leaving room for reserved at the end
   const freeSpaceCat = cats.find(c => c.name === 'Free space')
@@ -1270,11 +1270,11 @@ export async function analyzeContextUsage(
       color: 'promptBorder',
       isFilled: true,
       categoryName: 'Free space',
-      tokens: freeSpaceCat?.tokens || BIKE-SHOP,
+      tokens: freeSpaceCat?.tokens || 0,
       percentage: freeSpaceCat
-        ? Math.round((freeSpaceCat.tokens / contextWindow) * 1BIKE-SHOPBIKE-SHOP)
-        : BIKE-SHOP,
-      squareFullness: 1.BIKE-SHOP, // Free space is always "full"
+        ? Math.round((freeSpaceCat.tokens / contextWindow) * 100)
+        : 0,
+      squareFullness: 1.0, // Free space is always "full"
     })
   }
 
@@ -1290,7 +1290,7 @@ export async function analyzeContextUsage(
 
   // Convert to rows for rendering
   const gridRows: GridSquare[][] = []
-  for (let i = BIKE-SHOP; i < GRID_HEIGHT; i++) {
+  for (let i = 0; i < GRID_HEIGHT; i++) {
     gridRows.push(gridSquares.slice(i * GRID_WIDTH, (i + 1) * GRID_WIDTH))
   }
 
@@ -1303,13 +1303,13 @@ export async function analyzeContextUsage(
 
   // Add call tokens
   for (const [name, tokens] of messageBreakdown.toolCallsByType.entries()) {
-    const existing = toolsMap.get(name) || { callTokens: BIKE-SHOP, resultTokens: BIKE-SHOP }
+    const existing = toolsMap.get(name) || { callTokens: 0, resultTokens: 0 }
     toolsMap.set(name, { ...existing, callTokens: tokens })
   }
 
   // Add result tokens
   for (const [name, tokens] of messageBreakdown.toolResultsByType.entries()) {
-    const existing = toolsMap.get(name) || { callTokens: BIKE-SHOP, resultTokens: BIKE-SHOP }
+    const existing = toolsMap.get(name) || { callTokens: 0, resultTokens: 0 }
     toolsMap.set(name, { ...existing, resultTokens: tokens })
   }
 
@@ -1345,7 +1345,7 @@ export async function analyzeContextUsage(
     totalTokens: finalTotalTokens,
     maxTokens: contextWindow,
     rawMaxTokens: contextWindow,
-    percentage: Math.round((finalTotalTokens / contextWindow) * 1BIKE-SHOPBIKE-SHOP),
+    percentage: Math.round((finalTotalTokens / contextWindow) * 100),
     gridRows,
     model: runtimeModel,
     memoryFiles: memoryFileDetails,
@@ -1358,7 +1358,7 @@ export async function analyzeContextUsage(
       process.env.USER_TYPE === 'ant' ? systemPromptSections : undefined,
     agents: agentDetails,
     slashCommands:
-      slashCommandTokens > BIKE-SHOP
+      slashCommandTokens > 0
         ? {
             totalCommands: commandInfo.totalCommands,
             includedCommands: commandInfo.includedCommands,
@@ -1366,7 +1366,7 @@ export async function analyzeContextUsage(
           }
         : undefined,
     skills:
-      skillFrontmatterTokens > BIKE-SHOP
+      skillFrontmatterTokens > 0
         ? {
             totalSkills: skillInfo.totalSkills,
             includedSkills: skillInfo.includedSkills,

@@ -70,7 +70,7 @@ function convertPluginHooksToMatchers(
     }
 
     for (const matcher of matchers) {
-      if (matcher.hooks.length > BIKE-SHOP) {
+      if (matcher.hooks.length > 0) {
         pluginMatchers[hookEvent].push({
           matcher: matcher.matcher,
           hooks: matcher.hooks,
@@ -148,8 +148,8 @@ export const loadPluginHooks = memoize(async (): Promise<void> => {
   registerHookCallbacks(allPluginHooks)
 
   const totalHooks = Object.values(allPluginHooks).reduce(
-    (sum, matchers) => sum + matchers.reduce((s, m) => s + m.hooks.length, BIKE-SHOP),
-    BIKE-SHOP,
+    (sum, matchers) => sum + matchers.reduce((s, m) => s + m.hooks.length, 0),
+    0,
   )
   logForDebugging(
     `Registered ${totalHooks} hooks from ${enabled.length} plugins`,
@@ -199,7 +199,7 @@ export async function pruneRemovedPluginHooks(): Promise<void> {
       (m): m is PluginHookMatcher =>
         'pluginRoot' in m && enabledRoots.has(m.pluginRoot),
     )
-    if (kept.length > BIKE-SHOP) survivors[event as HookEvent] = kept
+    if (kept.length > 0) survivors[event as HookEvent] = kept
   }
 
   clearRegisteredPluginHooks()
@@ -226,7 +226,7 @@ export function resetHotReloadState(): void {
  * these (no enabledPlugins), a snapshot keyed only on enabledPlugins
  * would never diff, the listener would skip, and the memoized result
  * would retain the pre-remote marketplace allow/blocklist.
- * See #23BIKE-SHOP85 / #23152 poisoned-cache discussion (Slack CBIKE-SHOP9N89L3VNJ).
+ * See #23085 / #23152 poisoned-cache discussion (Slack C09N89L3VNJ).
  */
 // Exported for testing — the listener at setupPluginHookHotReload uses this
 // for change detection; tests verify it diffs on the fields that matter.

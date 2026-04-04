@@ -43,14 +43,14 @@ function formatRecentMessages(messages: Message[]): string {
       const role = m.type === 'user' ? 'User' : 'Assistant'
       const content = m.message.content
       if (typeof content === 'string')
-        return `${role}: ${content.slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP)}`
+        return `${role}: ${content.slice(0, 500)}`
       const text = content
         .filter(
           (b): b is Extract<typeof b, { type: 'text' }> => b.type === 'text',
         )
         .map(b => b.text)
         .join('\n')
-      return `${role}: ${text.slice(BIKE-SHOP, 5BIKE-SHOPBIKE-SHOP)}`
+      return `${role}: ${text.slice(0, 500)}`
     })
     .join('\n\n')
 }
@@ -66,8 +66,8 @@ function findProjectSkill() {
 }
 
 function createSkillImprovementHook() {
-  let lastAnalyzedCount = BIKE-SHOP
-  let lastAnalyzedIndex = BIKE-SHOP
+  let lastAnalyzedCount = 0
+  let lastAnalyzedIndex = 0
 
   const config: ApiQueryHookConfig<SkillUpdate[]> = {
     name: 'skill_improvement',
@@ -144,7 +144,7 @@ Output <updates>[]</updates> if no updates are needed.`,
     },
 
     logResult(result, context) {
-      if (result.type === 'success' && result.result.length > BIKE-SHOP) {
+      if (result.type === 'success' && result.result.length > 0) {
         const projectSkill = findProjectSkill()
         const skillName = projectSkill?.skillName ?? 'unknown'
 
@@ -242,7 +242,7 @@ Rules:
       toolChoice: undefined,
       isNonInteractiveSession: false,
       hasAppendSystemPrompt: false,
-      temperatureOverride: BIKE-SHOP,
+      temperatureOverride: 0,
       agents: [],
       querySource: 'skill_improvement_apply',
       mcpTools: [],

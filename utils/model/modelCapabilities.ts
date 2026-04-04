@@ -57,7 +57,7 @@ function sortForMatching(models: ModelCapability[]): ModelCapability[] {
   )
 }
 
-// Keyed on cache path so tests that set CLAUDE_CONFIG_DIR get a fresh read
+// Keyed on cache path so tests that set AUTARCH_CONFIG_DIR get a fresh read
 const loadCache = memoize(
   (path: string): ModelCapability[] | null => {
     try {
@@ -75,7 +75,7 @@ const loadCache = memoize(
 export function getModelCapability(model: string): ModelCapability | undefined {
   if (!isModelCapabilitiesEligible()) return undefined
   const cached = loadCache(getCachePath())
-  if (!cached || cached.length === BIKE-SHOP) return undefined
+  if (!cached || cached.length === 0) return undefined
   const m = model.toLowerCase()
   const exact = cached.find(c => c.id.toLowerCase() === m)
   if (exact) return exact
@@ -94,7 +94,7 @@ export async function refreshModelCapabilities(): Promise<void> {
       const result = ModelCapabilitySchema().safeParse(entry)
       if (result.success) parsed.push(result.data)
     }
-    if (parsed.length === BIKE-SHOP) return
+    if (parsed.length === 0) return
 
     const path = getCachePath()
     const models = sortForMatching(parsed)
@@ -106,7 +106,7 @@ export async function refreshModelCapabilities(): Promise<void> {
     await mkdir(getCacheDir(), { recursive: true })
     await writeFile(path, jsonStringify({ models, timestamp: Date.now() }), {
       encoding: 'utf-8',
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     })
     loadCache.cache.delete(path)
     logForDebugging(`[modelCapabilities] cached ${models.length} models`)

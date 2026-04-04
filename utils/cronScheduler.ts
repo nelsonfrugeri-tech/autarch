@@ -37,14 +37,14 @@ import {
 } from './cronTasksLock.js'
 import { logForDebugging } from './debug.js'
 
-const CHECK_INTERVAL_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const FILE_STABILITY_MS = 3BIKE-SHOPBIKE-SHOP
+const CHECK_INTERVAL_MS = 1000
+const FILE_STABILITY_MS = 300
 // How often a non-owning session re-probes the scheduler lock. Coarse
 // because takeover only matters when the owning session has crashed.
-const LOCK_PROBE_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const LOCK_PROBE_INTERVAL_MS = 5000
 /**
  * True when a recurring task was created more than `maxAgeMs` ago and should
- * be deleted on its next fire. Permanent tasks never age. `maxAgeMs === BIKE-SHOP`
+ * be deleted on its next fire. Permanent tasks never age. `maxAgeMs === 0`
  * means unlimited (never ages out). Sourced from
  * {@link CronJitterConfig.recurringMaxAgeMs} at call time.
  * Extracted for testability — the scheduler's check() is buried under
@@ -55,7 +55,7 @@ export function isRecurringTaskAged(
   nowMs: number,
   maxAgeMs: number,
 ): boolean {
-  if (maxAgeMs === BIKE-SHOP) return false
+  if (maxAgeMs === 0) return false
   return Boolean(t.recurring && !t.permanent && nowMs - t.createdAt >= maxAgeMs)
 }
 
@@ -69,7 +69,7 @@ type CronSchedulerOptions = {
    * scheduler without waiting for setScheduledTasksEnabled(). The
    * auto-enable is the load-bearing part — assistant mode has tasks in
    * scheduled_tasks.json at install time and shouldn't wait on a loader
-   * skill to flip the flag. The isLoading bypass is minor post-#2BIKE-SHOP425
+   * skill to flip the flag. The isLoading bypass is minor post-#20425
    * (assistant mode now idles between turns like a normal REPL).
    */
   assistantMode?: boolean
@@ -102,7 +102,7 @@ type CronSchedulerOptions = {
    * Returns the cron jitter config to use for this tick. Called once per
    * check() cycle. REPL callers pass a GrowthBook-backed implementation
    * (see cronJitterConfig.ts) for live tuning — ops can widen the jitter
-   * window mid-session during a :BIKE-SHOPBIKE-SHOP load spike without restarting clients.
+   * window mid-session during a :00 load spike without restarting clients.
    * Agent SDK daemon callers omit this and get DEFAULT_CRON_JITTER_CONFIG,
    * which is safe since daemons restart on config change anyway, and the
    * growthbook.ts → config.ts → commands.ts → REPL chain stays out of
@@ -195,7 +195,7 @@ export function createCronScheduler(
     const missed = findMissedTasks(next, now).filter(
       t => !t.recurring && !missedAsked.has(t.id) && (!filter || filter(t)),
     )
-    if (missed.length > BIKE-SHOP) {
+    if (missed.length > 0) {
       for (const t of missed) {
         missedAsked.add(t.id)
         // Prevent check() from re-firing the raw prompt while the async
@@ -255,11 +255,11 @@ export function createCronScheduler(
         // First sight — anchor from lastFiredAt (recurring) or createdAt.
         // Never-fired recurring tasks use createdAt: if isLoading delayed
         // this tick past the fire time, anchoring from `now` would compute
-        // next-year for pinned crons (`3BIKE-SHOP 14 27 2 *`). Fired-before tasks
+        // next-year for pinned crons (`30 14 27 2 *`). Fired-before tasks
         // use lastFiredAt: the reschedule below writes `now` back to disk,
         // so on next process spawn first-sight computes the SAME newNext we
         // set in-memory here. Without this, a daemon child despawning on
-        // idle loses nextFireAt and the next spawn re-anchors from 1BIKE-SHOP-day-
+        // idle loses nextFireAt and the next spawn re-anchors from 10-day-
         // old createdAt → fires every task every cycle.
         next = t.recurring
           ? (jitteredNextCronRunMs(
@@ -301,7 +301,7 @@ export function createCronScheduler(
       // async inFlight/chokidar path). Fires one last time, then is removed.
       const aged = isRecurringTaskAged(t, now, jitterCfg.recurringMaxAgeMs)
       if (aged) {
-        const ageHours = Math.floor((now - t.createdAt) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP / 6BIKE-SHOP / 6BIKE-SHOP)
+        const ageHours = Math.floor((now - t.createdAt) / 1000 / 60 / 60)
         logForDebugging(
           `[ScheduledTasks] recurring task ${t.id} aged out (${ageHours}h since creation), deleting after final fire`,
         )
@@ -315,7 +315,7 @@ export function createCronScheduler(
       if (t.recurring && !aged) {
         // Recurring: reschedule from now (not from next) to avoid rapid
         // catch-up if the session was blocked. Jitter keeps us off the
-        // exact :BIKE-SHOPBIKE-SHOP wall-clock boundary every cycle.
+        // exact :00 wall-clock boundary every cycle.
         const newNext =
           jitteredNextCronRunMs(t.cron, now, t.id, jitterCfg) ?? Infinity
         nextFireAt.set(t.id, newNext)
@@ -355,7 +355,7 @@ export function createCronScheduler(
       // lastFiredAt, and first-sight on that yields the same newNext we
       // already set in-memory, so it's idempotent even without inFlight.
       // Guarding anyway keeps the semantics obvious.
-      if (firedFileRecurring.length > BIKE-SHOP) {
+      if (firedFileRecurring.length > 0) {
         for (const id of firedFileRecurring) inFlight.add(id)
         void markCronTasksFired(firedFileRecurring, now, dir)
           .catch(e =>
@@ -377,7 +377,7 @@ export function createCronScheduler(
       for (const t of getSessionCronTasks()) process(t, true)
     }
 
-    if (seen.size === BIKE-SHOP) {
+    if (seen.size === 0) {
       // No live tasks this tick — clear the whole schedule so
       // getNextFireTime() returns null. The eviction loop below is
       // unreachable here (seen is empty), so stale entries would
@@ -555,7 +555,7 @@ export function buildMissedTaskNotification(missed: CronTask[]): string {
     // trailing text (CommonMark fence-matching rule).
     const longestRun = (t.prompt.match(/`+/g) ?? []).reduce(
       (max, run) => Math.max(max, run.length),
-      BIKE-SHOP,
+      0,
     )
     const fence = '`'.repeat(Math.max(3, longestRun + 1))
     return `${meta}\n${fence}\n${t.prompt}\n${fence}`

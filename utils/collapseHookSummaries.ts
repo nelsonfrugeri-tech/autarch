@@ -22,7 +22,7 @@ export function collapseHookSummaries(
   messages: RenderableMessage[],
 ): RenderableMessage[] {
   const result: RenderableMessage[] = []
-  let i = BIKE-SHOP
+  let i = 0
 
   while (i < messages.length) {
     const msg = messages[i]!
@@ -40,13 +40,13 @@ export function collapseHookSummaries(
       } else {
         result.push({
           ...msg,
-          hookCount: group.reduce((sum, m) => sum + m.hookCount, BIKE-SHOP),
+          hookCount: group.reduce((sum, m) => sum + m.hookCount, 0),
           hookInfos: group.flatMap(m => m.hookInfos),
           hookErrors: group.flatMap(m => m.hookErrors),
           preventedContinuation: group.some(m => m.preventedContinuation),
           hasOutput: group.some(m => m.hasOutput),
           // Parallel tool calls' hooks overlap; max is closest to wall-clock.
-          totalDurationMs: Math.max(...group.map(m => m.totalDurationMs ?? BIKE-SHOP)),
+          totalDurationMs: Math.max(...group.map(m => m.totalDurationMs ?? 0)),
         })
       }
     } else {

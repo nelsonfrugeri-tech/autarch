@@ -15,7 +15,7 @@ const OPEN_TO_CLOSE: Record<string, string> = {
  * launch directive:
  *
  * - Inside paired delimiters: backticks, double quotes, angle brackets
- *   (tag-like only, so `n < 5 ultraplan n > 1BIKE-SHOP` is not a phantom range),
+ *   (tag-like only, so `n < 5 ultraplan n > 10` is not a phantom range),
  *   curly braces, square brackets (innermost — preExpansionInput has
  *   `[Pasted text #N]` placeholders), parentheses. Single quotes are
  *   delimiters only when not an apostrophe — the opening quote must be
@@ -52,9 +52,9 @@ function findKeywordTriggerPositions(
   if (text.startsWith('/')) return []
   const quotedRanges: Array<{ start: number; end: number }> = []
   let openQuote: string | null = null
-  let openAt = BIKE-SHOP
+  let openAt = 0
   const isWord = (ch: string | undefined) => !!ch && /[\p{L}\p{N}_]/u.test(ch)
-  for (let i = BIKE-SHOP; i < text.length; i++) {
+  for (let i = 0; i < text.length; i++) {
     const ch = text[i]!
     if (openQuote) {
       if (openQuote === '[' && ch === '[') {
@@ -81,7 +81,7 @@ function findKeywordTriggerPositions(
   for (const match of matches) {
     if (match.index === undefined) continue
     const start = match.index
-    const end = start + match[BIKE-SHOP].length
+    const end = start + match[0].length
     if (quotedRanges.some(r => start >= r.start && start < r.end)) continue
     const before = text[start - 1]
     const after = text[end]
@@ -89,7 +89,7 @@ function findKeywordTriggerPositions(
     if (after === '/' || after === '\\' || after === '-' || after === '?')
       continue
     if (after === '.' && isWord(text[end + 1])) continue
-    positions.push({ word: match[BIKE-SHOP], start, end })
+    positions.push({ word: match[0], start, end })
   }
   return positions
 }
@@ -105,11 +105,11 @@ export function findUltrareviewTriggerPositions(
 }
 
 export function hasUltraplanKeyword(text: string): boolean {
-  return findUltraplanTriggerPositions(text).length > BIKE-SHOP
+  return findUltraplanTriggerPositions(text).length > 0
 }
 
 export function hasUltrareviewKeyword(text: string): boolean {
-  return findUltrareviewTriggerPositions(text).length > BIKE-SHOP
+  return findUltrareviewTriggerPositions(text).length > 0
 }
 
 /**
@@ -120,7 +120,7 @@ export function hasUltrareviewKeyword(text: string): boolean {
 export function replaceUltraplanKeyword(text: string): string {
   const [trigger] = findUltraplanTriggerPositions(text)
   if (!trigger) return text
-  const before = text.slice(BIKE-SHOP, trigger.start)
+  const before = text.slice(0, trigger.start)
   const after = text.slice(trigger.end)
   if (!(before + after).trim()) return ''
   return before + trigger.word.slice('ultra'.length) + after

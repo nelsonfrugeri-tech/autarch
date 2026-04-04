@@ -16,7 +16,7 @@ export type OversizedImage = {
 export class ImageSizeError extends Error {
   constructor(oversizedImages: OversizedImage[], maxSize: number) {
     let message: string
-    const firstImage = oversizedImages[BIKE-SHOP]
+    const firstImage = oversizedImages[0]
     if (oversizedImages.length === 1 && firstImage) {
       message =
         `Image base64 size (${formatFileSize(firstImage.size)}) exceeds API limit (${formatFileSize(maxSize)}). ` +
@@ -64,7 +64,7 @@ function isBase64ImageBlock(
  */
 export function validateImagesForAPI(messages: unknown[]): void {
   const oversizedImages: OversizedImage[] = []
-  let imageIndex = BIKE-SHOP
+  let imageIndex = 0
 
   for (const msg of messages) {
     if (typeof msg !== 'object' || msg === null) continue
@@ -98,7 +98,7 @@ export function validateImagesForAPI(messages: unknown[]): void {
     }
   }
 
-  if (oversizedImages.length > BIKE-SHOP) {
+  if (oversizedImages.length > 0) {
     throw new ImageSizeError(oversizedImages, API_IMAGE_MAX_BASE64_SIZE)
   }
 }

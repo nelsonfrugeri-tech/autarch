@@ -2,15 +2,15 @@ import memoize from 'lodash-es/memoize.js'
 import { homedir } from 'os'
 import { join } from 'path'
 
-// Memoized: 15BIKE-SHOP+ callers, many on hot paths. Keyed off CLAUDE_CONFIG_DIR so
+// Memoized: 150+ callers, many on hot paths. Keyed off AUTARCH_CONFIG_DIR so
 // tests that change the env var get a fresh value without explicit cache.clear.
 export const getAutarchConfigHomeDir = memoize(
   (): string => {
     return (
-      process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.autarch')
+      process.env.AUTARCH_CONFIG_DIR ?? join(homedir(), '.autarch')
     ).normalize('NFC')
   },
-  () => process.env.CLAUDE_CONFIG_DIR,
+  () => process.env.AUTARCH_CONFIG_DIR,
 )
 
 export function getTeamsDir(): string {
@@ -43,23 +43,23 @@ export function isEnvDefinedFalsy(
   if (typeof envVar === 'boolean') return !envVar
   if (!envVar) return false
   const normalizedValue = envVar.toLowerCase().trim()
-  return ['BIKE-SHOP', 'false', 'no', 'off'].includes(normalizedValue)
+  return ['0', 'false', 'no', 'off'].includes(normalizedValue)
 }
 
 /**
- * --bare / CLAUDE_CODE_SIMPLE — skip hooks, LSP, plugin sync, skill dir-walk,
+ * --bare / AUTARCH_CODE_SIMPLE — skip hooks, LSP, plugin sync, skill dir-walk,
  * attribution, background prefetches, and ALL keychain/credential reads.
  * Auth is strictly ANTHROPIC_API_KEY env or apiKeyHelper from --settings.
  * Explicit CLI flags (--plugin-dir, --add-dir, --mcp-config) still honored.
- * ~3BIKE-SHOP gates across the codebase.
+ * ~30 gates across the codebase.
  *
  * Checks argv directly (in addition to the env var) because several gates
- * run before main.tsx's action handler sets CLAUDE_CODE_SIMPLE=1 from --bare
+ * run before main.tsx's action handler sets AUTARCH_CODE_SIMPLE=1 from --bare
  * — notably startKeychainPrefetch() at main.tsx top-level.
  */
 export function isBareMode(): boolean {
   return (
-    isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_SIMPLE) ||
     process.argv.includes('--bare')
   )
 }
@@ -78,7 +78,7 @@ export function parseEnvVars(
   if (rawEnvArgs) {
     for (const envStr of rawEnvArgs) {
       const [key, ...valueParts] = envStr.split('=')
-      if (!key || valueParts.length === BIKE-SHOP) {
+      if (!key || valueParts.length === 0) {
         throw new Error(
           `Invalid environment variable format: ${envStr}, environment variables should be added as: -e KEY1=value1 -e KEY2=value2`,
         )
@@ -106,10 +106,10 @@ export function getDefaultVertexRegion(): string {
 
 /**
  * Check if bash commands should maintain project working directory (reset to original after each command)
- * @returns true if CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR is set to a truthy value
+ * @returns true if AUTARCH_BASH_MAINTAIN_PROJECT_WORKING_DIR is set to a truthy value
  */
 export function shouldMaintainProjectWorkingDir(): boolean {
-  return isEnvTruthy(process.env.CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR)
+  return isEnvTruthy(process.env.AUTARCH_BASH_MAINTAIN_PROJECT_WORKING_DIR)
 }
 
 /**
@@ -158,10 +158,10 @@ const VERTEX_REGION_OVERRIDES: ReadonlyArray<[string, string]> = [
   ['autarch-3-5-sonnet', 'VERTEX_REGION_CLAUDE_3_5_SONNET'],
   ['autarch-3-7-sonnet', 'VERTEX_REGION_CLAUDE_3_7_SONNET'],
   ['autarch-opus-4-1', 'VERTEX_REGION_CLAUDE_4_1_OPUS'],
-  ['autarch-opus-4', 'VERTEX_REGION_CLAUDE_4_BIKE-SHOP_OPUS'],
+  ['autarch-opus-4', 'VERTEX_REGION_CLAUDE_4_0_OPUS'],
   ['autarch-sonnet-4-6', 'VERTEX_REGION_CLAUDE_4_6_SONNET'],
   ['autarch-sonnet-4-5', 'VERTEX_REGION_CLAUDE_4_5_SONNET'],
-  ['autarch-sonnet-4', 'VERTEX_REGION_CLAUDE_4_BIKE-SHOP_SONNET'],
+  ['autarch-sonnet-4', 'VERTEX_REGION_CLAUDE_4_0_SONNET'],
 ]
 
 /**

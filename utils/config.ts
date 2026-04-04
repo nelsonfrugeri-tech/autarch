@@ -142,7 +142,7 @@ const DEFAULT_PROJECT_CONFIG: ProjectConfig = {
   enabledMcpjsonServers: [],
   disabledMcpjsonServers: [],
   hasTrustDialogAccepted: false,
-  projectOnboardingSeenCount: BIKE-SHOP,
+  projectOnboardingSeenCount: 0,
   hasAutarchMdExternalIncludesApproved: false,
   hasAutarchMdExternalIncludesWarningShown: false,
 }
@@ -162,7 +162,7 @@ export type AccountInfo = {
   accountUuid: string
   emailAddress: string
   organizationUuid?: string
-  organizationName?: string | null // added 4/23/2BIKE-SHOP25, not populated for existing users
+  organizationName?: string | null // added 4/23/2025, not populated for existing users
   organizationRole?: string | null
   workspaceRole?: string | null
   // Populated by /api/oauth/profile
@@ -413,7 +413,7 @@ export type GlobalConfig = {
   // replaces the token. `failCount` caps false positives: transient refresh
   // failures (auth server 5xx, lock errors) get 3 retries before backoff kicks
   // in, mirroring useReplBridge's MAX_CONSECUTIVE_INIT_FAILURES. Dead-token
-  // accounts cap at 3 config writes; healthy+transient-blip self-heals in ~21BIKE-SHOPs.
+  // accounts cap at 3 config writes; healthy+transient-blip self-heals in ~210s.
   bridgeOauthDeadExpiresAt?: number
   bridgeOauthDeadFailCount?: number
 
@@ -431,7 +431,7 @@ export type GlobalConfig = {
   // Sonnet 4.5 1m migration tracking
   sonnet1m45MigrationComplete?: boolean
 
-  // Opus 4.BIKE-SHOP/4.1 → current Opus migration (shows one-time notif)
+  // Opus 4.0/4.1 → current Opus migration (shows one-time notif)
   legacyOpusMigrationTimestamp?: number
 
   // Sonnet 4.5 → 4.6 migration (pro/max/team premium)
@@ -513,7 +513,7 @@ export type GlobalConfig = {
   autarchCodeHints?: {
     // Plugin IDs the user has already been prompted for. Show-once semantics:
     // recorded regardless of yes/no response, never re-prompted. Capped at
-    // 1BIKE-SHOPBIKE-SHOP entries to bound config growth — past that, hints stop entirely.
+    // 100 entries to bound config growth — past that, hints stop entirely.
     plugin?: string[]
     // User chose "don't show plugin installation hints again" from the dialog.
     disabled?: boolean
@@ -584,7 +584,7 @@ export type GlobalConfig = {
  */
 function createDefaultGlobalConfig(): GlobalConfig {
   return {
-    numStartups: BIKE-SHOP,
+    numStartups: 0,
     installMethod: undefined,
     autoUpdates: undefined,
     theme: 'dark',
@@ -596,7 +596,7 @@ function createDefaultGlobalConfig(): GlobalConfig {
     hasSeenTasksHint: false,
     hasUsedStash: false,
     hasUsedBackgroundTask: false,
-    queuedCommandUpHintCount: BIKE-SHOP,
+    queuedCommandUpHintCount: 0,
     diffTool: 'auto',
     customApiKeyResponses: {
       approved: [],
@@ -604,12 +604,12 @@ function createDefaultGlobalConfig(): GlobalConfig {
     },
     env: {},
     tipsHistory: {},
-    memoryUsageCount: BIKE-SHOP,
-    promptQueueUseCount: BIKE-SHOP,
-    btwUseCount: BIKE-SHOP,
+    memoryUsageCount: 0,
+    promptQueueUseCount: 0,
+    btwUseCount: 0,
     todoFeatureEnabled: true,
     showExpandedTodos: false,
-    messageIdleNotifThresholdMs: 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+    messageIdleNotifThresholdMs: 60000,
     autoConnectIde: false,
     autoInstallIdeExtension: true,
     fileCheckpointingEnabled: true,
@@ -868,35 +868,35 @@ export function saveGlobalConfig(
 // Cache for global config
 let globalConfigCache: { config: GlobalConfig | null; mtime: number } = {
   config: null,
-  mtime: BIKE-SHOP,
+  mtime: 0,
 }
 
 // Tracking for config file operations (telemetry)
 let lastReadFileStats: { mtime: number; size: number } | null = null
-let configCacheHits = BIKE-SHOP
-let configCacheMisses = BIKE-SHOP
+let configCacheHits = 0
+let configCacheMisses = 0
 // Session-total count of actual disk writes to the global config file.
 // Exposed for ant-only dev diagnostics (see inc-4552) so anomalous write
 // rates surface in the UI before they corrupt ~/.autarch.json.
-let globalConfigWriteCount = BIKE-SHOP
+let globalConfigWriteCount = 0
 
 export function getGlobalConfigWriteCount(): number {
   return globalConfigWriteCount
 }
 
-export const CONFIG_WRITE_DISPLAY_THRESHOLD = 2BIKE-SHOP
+export const CONFIG_WRITE_DISPLAY_THRESHOLD = 20
 
 function reportConfigCacheStats(): void {
   const total = configCacheHits + configCacheMisses
-  if (total > BIKE-SHOP) {
+  if (total > 0) {
     logEvent('tengu_config_cache_stats', {
       cache_hits: configCacheHits,
       cache_misses: configCacheMisses,
       hit_rate: configCacheHits / total,
     })
   }
-  configCacheHits = BIKE-SHOP
-  configCacheMisses = BIKE-SHOP
+  configCacheHits = 0
+  configCacheMisses = 0
 }
 
 // Register cleanup to report cache stats at session end
@@ -989,7 +989,7 @@ function removeProjectHistory(
 }
 
 // fs.watchFile poll interval for detecting writes from other instances (ms)
-const CONFIG_FRESHNESS_POLL_MS = 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const CONFIG_FRESHNESS_POLL_MS = 1000
 let freshnessWatcherStarted = false
 
 // fs.watchFile polls stat on the libuv threadpool and only calls us when mtime
@@ -1004,7 +1004,7 @@ function startGlobalConfigFreshnessWatcher(): void {
     curr => {
       // Our own writes fire this too — the write-through's Date.now()
       // overshoot makes cache.mtime > file mtime, so we skip the re-read.
-      // Bun/Node also fire with curr.mtimeMs=BIKE-SHOP when the file doesn't exist
+      // Bun/Node also fire with curr.mtimeMs=0 when the file doesn't exist
       // (initial callback or deletion) — the <= handles that too.
       if (curr.mtimeMs <= globalConfigCache.mtime) return
       void getFsImplementation()
@@ -1136,7 +1136,7 @@ function saveConfig<A extends object>(
     jsonStringify(filteredConfig, null, 2),
     {
       encoding: 'utf-8',
-      mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+      mode: 0o600,
     },
   )
   if (file === getGlobalAutarchFile()) {
@@ -1171,12 +1171,12 @@ function saveConfigWithLock<A extends object>(
       onCompromised: err => {
         // Default onCompromised throws from a setTimeout callback, which
         // becomes an unhandled exception. Log instead -- the lock being
-        // stolen (e.g. after a 1BIKE-SHOPs event-loop stall) is recoverable.
+        // stolen (e.g. after a 10s event-loop stall) is recoverable.
         logForDebugging(`Config lock compromised: ${err}`, { level: 'error' })
       },
     })
     const lockTime = Date.now() - startTime
-    if (lockTime > 1BIKE-SHOPBIKE-SHOP) {
+    if (lockTime > 100) {
       logForDebugging(
         'Lock acquisition took longer than expected - another Autarch instance may be running',
       )
@@ -1260,17 +1260,17 @@ function saveConfigWithLock<A extends object>(
       // backup already exists. During startup, many saveGlobalConfig calls fire
       // within milliseconds of each other; without this check, each call
       // creates a new backup file that accumulates on disk.
-      const MIN_BACKUP_INTERVAL_MS = 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      const MIN_BACKUP_INTERVAL_MS = 60_000
       const existingBackups = fs
         .readdirStringSync(backupDir)
         .filter(f => f.startsWith(`${fileBase}.backup.`))
         .sort()
         .reverse() // Most recent first (timestamps sort lexicographically)
 
-      const mostRecentBackup = existingBackups[BIKE-SHOP]
+      const mostRecentBackup = existingBackups[0]
       const mostRecentTimestamp = mostRecentBackup
         ? Number(mostRecentBackup.split('.backup.').pop())
-        : BIKE-SHOP
+        : 0
       const shouldCreateBackup =
         Number.isNaN(mostRecentTimestamp) ||
         Date.now() - mostRecentTimestamp >= MIN_BACKUP_INTERVAL_MS
@@ -1314,7 +1314,7 @@ function saveConfigWithLock<A extends object>(
       jsonStringify(filteredConfig, null, 2),
       {
         encoding: 'utf-8',
-        mode: BIKE-SHOPo6BIKE-SHOPBIKE-SHOP,
+        mode: 0o600,
       },
     )
     if (file === getGlobalAutarchFile()) {
@@ -1813,5 +1813,5 @@ export function _setGlobalConfigCacheForTesting(
   config: GlobalConfig | null,
 ): void {
   globalConfigCache.config = config
-  globalConfigCache.mtime = config ? Date.now() : BIKE-SHOP
+  globalConfigCache.mtime = config ? Date.now() : 0
 }

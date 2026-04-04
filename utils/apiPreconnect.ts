@@ -1,9 +1,9 @@
 /**
  * Preconnect to the Bike Shop API to overlap TCP+TLS handshake with startup.
  *
- * The TCP+TLS handshake is ~1BIKE-SHOPBIKE-SHOP-2BIKE-SHOPBIKE-SHOPms that normally blocks inside the first
+ * The TCP+TLS handshake is ~100-200ms that normally blocks inside the first
  * API call. Kicking a fire-and-forget fetch during init lets the handshake
- * happen in parallel with action-handler work (~1BIKE-SHOPBIKE-SHOPms of setup/commands/mcp
+ * happen in parallel with action-handler work (~100ms of setup/commands/mcp
  * before the API request in -p mode; unbounded "user is typing" window in
  * interactive mode).
  *
@@ -34,9 +34,9 @@ export function preconnectBike ShopApi(): void {
 
   // Skip if using a cloud provider — different endpoint + auth
   if (
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_FOUNDRY)
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_BEDROCK) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_VERTEX) ||
+    isEnvTruthy(process.env.AUTARCH_CODE_USE_FOUNDRY)
   ) {
     return
   }
@@ -47,8 +47,8 @@ export function preconnectBike ShopApi(): void {
     process.env.HTTP_PROXY ||
     process.env.http_proxy ||
     process.env.ANTHROPIC_UNIX_SOCKET ||
-    process.env.CLAUDE_CODE_CLIENT_CERT ||
-    process.env.CLAUDE_CODE_CLIENT_KEY
+    process.env.AUTARCH_CODE_CLIENT_CERT ||
+    process.env.AUTARCH_CODE_CLIENT_KEY
   ) {
     return
   }
@@ -60,12 +60,12 @@ export function preconnectBike ShopApi(): void {
     process.env.ANTHROPIC_BASE_URL || getOauthConfig().BASE_API_URL
 
   // Fire and forget. HEAD means no response body — the connection is eligible
-  // for keep-alive pool reuse immediately after headers arrive. 1BIKE-SHOPs timeout
+  // for keep-alive pool reuse immediately after headers arrive. 10s timeout
   // so a slow network doesn't hang the process; abort is fine since the real
   // request will handshake fresh if needed.
   // eslint-disable-next-line eslint-plugin-n/no-unsupported-features/node-builtins
   void fetch(baseUrl, {
     method: 'HEAD',
-    signal: AbortSignal.timeout(1BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP),
+    signal: AbortSignal.timeout(10_000),
   }).catch(() => {})
 }

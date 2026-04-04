@@ -51,7 +51,7 @@ export type FileHistoryState = {
   snapshotSequence: number
 }
 
-const MAX_SNAPSHOTS = 1BIKE-SHOPBIKE-SHOP
+const MAX_SNAPSHOTS = 100
 export type DiffStats =
   | {
       filesChanged?: string[]
@@ -66,14 +66,14 @@ export function fileHistoryEnabled(): boolean {
   }
   return (
     getGlobalConfig().fileCheckpointingEnabled !== false &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING)
+    !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_FILE_CHECKPOINTING)
   )
 }
 
 function fileHistoryEnabledSdk(): boolean {
   return (
-    isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING) &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING)
+    isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_SDK_FILE_CHECKPOINTING) &&
+    !isEnvTruthy(process.env.AUTARCH_CODE_DISABLE_FILE_CHECKPOINTING)
   )
 }
 
@@ -309,7 +309,7 @@ export async function fileHistoryMakeSnapshot(
           allSnapshots.length > MAX_SNAPSHOTS
             ? allSnapshots.slice(-MAX_SNAPSHOTS)
             : allSnapshots,
-        snapshotSequence: (state.snapshotSequence ?? BIKE-SHOP) + 1,
+        snapshotSequence: (state.snapshotSequence ?? 0) + 1,
       }
       maybeDumpStateForDebug(updatedState)
 
@@ -457,7 +457,7 @@ export async function fileHistoryGetDiffStats(
         }
         if (backupFileName === null && (await pathExists(filePath))) {
           // Zero-byte file created after snapshot: counts as changed even
-          // though diffLines reports BIKE-SHOP/BIKE-SHOP.
+          // though diffLines reports 0/0.
           return { filePath, stats }
         }
         return null
@@ -472,13 +472,13 @@ export async function fileHistoryGetDiffStats(
   )
 
   const filesChanged: string[] = []
-  let insertions = BIKE-SHOP
-  let deletions = BIKE-SHOP
+  let insertions = 0
+  let deletions = 0
   for (const r of results) {
     if (!r) continue
     filesChanged.push(r.filePath)
-    insertions += r.stats?.insertions || BIKE-SHOP
-    deletions += r.stats?.deletions || BIKE-SHOP
+    insertions += r.stats?.insertions || 0
+    deletions += r.stats?.deletions || 0
   }
   return { filesChanged, insertions, deletions }
 }
@@ -679,8 +679,8 @@ async function computeDiffStatsForFile(
   backupFileName?: string,
 ): Promise<DiffStats> {
   const filesChanged: string[] = []
-  let insertions = BIKE-SHOP
-  let deletions = BIKE-SHOP
+  let insertions = 0
+  let deletions = 0
   try {
     const backupPath = backupFileName
       ? resolveBackupPath(backupFileName)
@@ -705,10 +705,10 @@ async function computeDiffStatsForFile(
     const changes = diffLines(originalContent ?? '', backupContent ?? '')
     changes.forEach(c => {
       if (c.added) {
-        insertions += c.count || BIKE-SHOP
+        insertions += c.count || 0
       }
       if (c.removed) {
-        deletions += c.count || BIKE-SHOP
+        deletions += c.count || 0
       }
     })
   } catch (error) {
@@ -726,7 +726,7 @@ function getBackupFileName(filePath: string, version: number): string {
   const fileNameHash = createHash('sha256')
     .update(filePath)
     .digest('hex')
-    .slice(BIKE-SHOP, 16)
+    .slice(0, 16)
   return `${fileNameHash}@v${version}`
 }
 
@@ -925,7 +925,7 @@ export async function copyFileHistoryForResume(log: LogOption): Promise<void> {
   }
 
   const fileHistorySnapshots = log.fileHistorySnapshots
-  if (!fileHistorySnapshots || log.messages.length === BIKE-SHOP) {
+  if (!fileHistorySnapshots || log.messages.length === 0) {
     return
   }
   const lastMessage = log.messages[log.messages.length - 1]
@@ -959,7 +959,7 @@ export async function copyFileHistoryForResume(log: LogOption): Promise<void> {
 
     // Migrate all backup files from the previous session to current session.
     // Process all snapshots in parallel; within each snapshot, links also run in parallel.
-    let failedSnapshots = BIKE-SHOP
+    let failedSnapshots = 0
     await Promise.allSettled(
       fileHistorySnapshots.map(async snapshot => {
         const backupEntries = Object.values(snapshot.trackedFileBackups).filter(
@@ -1034,7 +1034,7 @@ export async function copyFileHistoryForResume(log: LogOption): Promise<void> {
       }),
     )
 
-    if (failedSnapshots > BIKE-SHOP) {
+    if (failedSnapshots > 0) {
       logEvent('tengu_file_history_resume_copy_failed', {
         numSnapshots: fileHistorySnapshots.length,
         failedSnapshots,

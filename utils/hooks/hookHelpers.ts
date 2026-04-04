@@ -25,7 +25,7 @@ export const hookResponseSchema = lazySchema(() =>
 
 /**
  * Add hook input JSON to prompt, either replacing $ARGUMENTS placeholder or appending.
- * Also supports indexed arguments like $ARGUMENTS[BIKE-SHOP], $ARGUMENTS[1], or shorthand $BIKE-SHOP, $1, etc.
+ * Also supports indexed arguments like $ARGUMENTS[0], $ARGUMENTS[1], or shorthand $0, $1, etc.
  */
 export function addArgumentsToPrompt(
   prompt: string,
@@ -78,6 +78,6 @@ export function registerStructuredOutputEnforcement(
     '', // No matcher - applies to all stops
     messages => hasSuccessfulToolCall(messages, SYNTHETIC_OUTPUT_TOOL_NAME),
     `You MUST call the ${SYNTHETIC_OUTPUT_TOOL_NAME} tool to complete this request. Call this tool now.`,
-    { timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP },
+    { timeout: 5000 },
   )
 }

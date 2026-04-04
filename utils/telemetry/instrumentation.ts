@@ -66,9 +66,9 @@ import {
   isEnhancedTelemetryEnabled,
 } from './sessionTracing.js'
 
-const DEFAULT_METRICS_EXPORT_INTERVAL_MS = 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP
-const DEFAULT_LOGS_EXPORT_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
-const DEFAULT_TRACES_EXPORT_INTERVAL_MS = 5BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const DEFAULT_METRICS_EXPORT_INTERVAL_MS = 60000
+const DEFAULT_LOGS_EXPORT_INTERVAL_MS = 5000
+const DEFAULT_TRACES_EXPORT_INTERVAL_MS = 5000
 
 class TelemetryTimeoutError extends Error {}
 
@@ -164,7 +164,7 @@ async function getOtlpReaders() {
 
       switch (protocol) {
         case 'grpc': {
-          // Lazy-import to keep @grpc/grpc-js (~7BIKE-SHOPBIKE-SHOPKB) out of the telemetry chunk
+          // Lazy-import to keep @grpc/grpc-js (~700KB) out of the telemetry chunk
           // when the protocol is http/protobuf (ant default) or http/json.
           const { OTLPMetricExporter } = await import(
             '@opentelemetry/exporter-metrics-otlp-grpc'
@@ -322,14 +322,14 @@ async function getOtlpTraceExporters() {
 }
 
 export function isTelemetryEnabled() {
-  return isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_TELEMETRY)
+  return isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_TELEMETRY)
 }
 
 function getBigQueryExportingReader() {
   const bigqueryExporter = new BigQueryMetricsExporter()
   return new PeriodicExportingMetricReader({
     exporter: bigqueryExporter,
-    exportIntervalMillis: 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP, // 5mins for BigQuery metrics exporter to reduce load
+    exportIntervalMillis: 5 * 60 * 1000, // 5mins for BigQuery metrics exporter to reduce load
   })
 }
 
@@ -422,7 +422,7 @@ export async function initializeTelemetry() {
   profileCheckpoint('telemetry_init_start')
   bootstrapTelemetry()
 
-  // Console exporters call console.dir on a timer (5s logs/traces, 6BIKE-SHOPs
+  // Console exporters call console.dir on a timer (5s logs/traces, 60s
   // metrics), writing pretty-printed objects to stdout. In stream-json
   // mode stdout is the SDK message channel; the first line (`{`) breaks
   // the SDK's line reader. Stripped here (not main.tsx) because init.ts
@@ -449,7 +449,7 @@ export async function initializeTelemetry() {
   diag.setLogger(new AutarchCodeDiagLogger(), DiagLogLevel.ERROR)
 
   // Initialize Perfetto tracing (independent of OTEL)
-  // Enable via CLAUDE_CODE_PERFETTO_TRACE=1 or CLAUDE_CODE_PERFETTO_TRACE=<path>
+  // Enable via AUTARCH_CODE_PERFETTO_TRACE=1 or AUTARCH_CODE_PERFETTO_TRACE=<path>
   initializePerfettoTracing()
 
   const readers = []
@@ -457,7 +457,7 @@ export async function initializeTelemetry() {
   // Add customer exporters (if enabled)
   const telemetryEnabled = isTelemetryEnabled()
   logForDebugging(
-    `[3P telemetry] isTelemetryEnabled=${telemetryEnabled} (CLAUDE_CODE_ENABLE_TELEMETRY=${process.env.CLAUDE_CODE_ENABLE_TELEMETRY})`,
+    `[3P telemetry] isTelemetryEnabled=${telemetryEnabled} (AUTARCH_CODE_ENABLE_TELEMETRY=${process.env.AUTARCH_CODE_ENABLE_TELEMETRY})`,
   )
   if (telemetryEnabled) {
     readers.push(...(await getOtlpReaders()))
@@ -526,7 +526,7 @@ export async function initializeTelemetry() {
     // Register shutdown for beta tracing
     const shutdownTelemetry = async () => {
       const timeoutMs = parseInt(
-        process.env.CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS || '2BIKE-SHOPBIKE-SHOPBIKE-SHOP',
+        process.env.AUTARCH_CODE_OTEL_SHUTDOWN_TIMEOUT_MS || '2000',
       )
       try {
         endInteractionSpan()
@@ -579,7 +579,7 @@ export async function initializeTelemetry() {
       `[3P telemetry] Created ${logExporters.length} log exporter(s)`,
     )
 
-    if (logExporters.length > BIKE-SHOP) {
+    if (logExporters.length > 0) {
       const loggerProvider = new LoggerProvider({
         resource,
         // Add batch processors for each exporter
@@ -627,7 +627,7 @@ export async function initializeTelemetry() {
   // Initialize tracing if enhanced telemetry is enabled (BETA)
   if (telemetryEnabled && isEnhancedTelemetryEnabled()) {
     const traceExporters = await getOtlpTraceExporters()
-    if (traceExporters.length > BIKE-SHOP) {
+    if (traceExporters.length > 0) {
       // Create span processors for each exporter
       const spanProcessors = traceExporters.map(
         exporter =>
@@ -653,7 +653,7 @@ export async function initializeTelemetry() {
   // Shutdown metrics and logs on exit (flushes and closes exporters)
   const shutdownTelemetry = async () => {
     const timeoutMs = parseInt(
-      process.env.CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS || '2BIKE-SHOPBIKE-SHOPBIKE-SHOP',
+      process.env.AUTARCH_CODE_OTEL_SHUTDOWN_TIMEOUT_MS || '2000',
     )
 
     try {
@@ -681,9 +681,9 @@ export async function initializeTelemetry() {
 OpenTelemetry telemetry flush timed out after ${timeoutMs}ms
 
 To resolve this issue, you can:
-1. Increase the timeout by setting CLAUDE_CODE_OTEL_SHUTDOWN_TIMEOUT_MS env var (e.g., 5BIKE-SHOPBIKE-SHOPBIKE-SHOP for 5 seconds)
+1. Increase the timeout by setting AUTARCH_CODE_OTEL_SHUTDOWN_TIMEOUT_MS env var (e.g., 5000 for 5 seconds)
 2. Check if your OpenTelemetry backend is experiencing scalability issues
-3. Disable OpenTelemetry by unsetting CLAUDE_CODE_ENABLE_TELEMETRY env var
+3. Disable OpenTelemetry by unsetting AUTARCH_CODE_ENABLE_TELEMETRY env var
 
 Current timeout: ${timeoutMs}ms
 `,
@@ -711,7 +711,7 @@ export async function flushTelemetry(): Promise<void> {
   }
 
   const timeoutMs = parseInt(
-    process.env.CLAUDE_CODE_OTEL_FLUSH_TIMEOUT_MS || '5BIKE-SHOPBIKE-SHOPBIKE-SHOP',
+    process.env.AUTARCH_CODE_OTEL_FLUSH_TIMEOUT_MS || '5000',
   )
 
   try {
@@ -752,7 +752,7 @@ function parseOtelHeadersEnvVar(): Record<string, string> {
   if (envHeaders) {
     for (const pair of envHeaders.split(',')) {
       const [key, ...valueParts] = pair.split('=')
-      if (key && valueParts.length > BIKE-SHOP) {
+      if (key && valueParts.length > 0) {
         headers[key.trim()] = valueParts.join('=').trim()
       }
     }
@@ -783,7 +783,7 @@ function getOTLPExporterConfig() {
       const dynamicHeaders = getOtelHeadersFromHelper()
       return { ...staticHeaders, ...dynamicHeaders }
     }
-  } else if (Object.keys(staticHeaders).length > BIKE-SHOP) {
+  } else if (Object.keys(staticHeaders).length > 0) {
     config.headers = async (): Promise<Record<string, string>> => staticHeaders
   }
 

@@ -23,10 +23,10 @@ import { cleanupOldVersions } from './nativeInstaller/index.js'
 import { autoUpdateMarketplacesAndPluginsInBackground } from './plugins/pluginAutoupdate.js'
 
 // 24 hours in milliseconds
-const RECURRING_CLEANUP_INTERVAL_MS = 24 * 6BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+const RECURRING_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000
 
-// 1BIKE-SHOP minutes after start.
-const DELAY_VERY_SLOW_OPERATIONS_THAT_HAPPEN_EVERY_SESSION = 1BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+// 10 minutes after start.
+const DELAY_VERY_SLOW_OPERATIONS_THAT_HAPPEN_EVERY_SESSION = 10 * 60 * 1000
 
 export function startBackgroundHousekeeping(): void {
   void initMagicDocs()
@@ -45,7 +45,7 @@ export function startBackgroundHousekeeping(): void {
     // If the user did something in the last minute, don't make them wait for these slow operations to run.
     if (
       getIsInteractive() &&
-      getLastInteractionTime() > Date.now() - 1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP
+      getLastInteractionTime() > Date.now() - 1000 * 60
     ) {
       setTimeout(
         runVerySlowOps,
@@ -62,7 +62,7 @@ export function startBackgroundHousekeeping(): void {
     // If the user did something in the last minute, don't make them wait for these slow operations to run.
     if (
       getIsInteractive() &&
-      getLastInteractionTime() > Date.now() - 1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP
+      getLastInteractionTime() > Date.now() - 1000 * 60
     ) {
       setTimeout(
         runVerySlowOps,

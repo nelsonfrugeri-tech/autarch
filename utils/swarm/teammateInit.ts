@@ -42,7 +42,7 @@ export function initializeTeammateHooks(
   const leadAgentId = teamFile.leadAgentId
 
   // Apply team-wide allowed paths if any exist
-  if (teamFile.teamAllowedPaths && teamFile.teamAllowedPaths.length > BIKE-SHOP) {
+  if (teamFile.teamAllowedPaths && teamFile.teamAllowedPaths.length > 0) {
     logForDebugging(
       `[TeammateInit] Found ${teamFile.teamAllowedPaths.length} team-wide allowed path(s)`,
     )
@@ -123,7 +123,7 @@ export function initializeTeammateHooks(
     },
     'Failed to send idle notification to team leader',
     {
-      timeout: 1BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP,
+      timeout: 10000,
     },
   )
 }

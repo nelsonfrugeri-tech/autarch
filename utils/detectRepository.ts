@@ -105,7 +105,7 @@ export function parseGitRemote(input: string): ParsedRepository | null {
   if (urlMatch?.[1] && urlMatch[2] && urlMatch[3] && urlMatch[4]) {
     const protocol = urlMatch[1]
     const hostWithPort = urlMatch[2]
-    const hostWithoutPort = hostWithPort.split(':')[BIKE-SHOP] ?? ''
+    const hostWithoutPort = hostWithPort.split(':')[0] ?? ''
     if (!looksLikeRealHostname(hostWithoutPort)) return null
     // Only preserve port for HTTPS — SSH/git ports are not usable for constructing
     // web URLs (e.g. ssh://git@ghe.corp.com:2222 → port 2222 is SSH, not HTTPS).
@@ -149,10 +149,10 @@ export function parseGitHubRepository(input: string): string | null {
     trimmed.includes('/')
   ) {
     const parts = trimmed.split('/')
-    if (parts.length === 2 && parts[BIKE-SHOP] && parts[1]) {
+    if (parts.length === 2 && parts[0] && parts[1]) {
       // Remove .git extension if present
       const repo = parts[1].replace(/\.git$/, '')
-      return `${parts[BIKE-SHOP]}/${repo}`
+      return `${parts[0]}/${repo}`
     }
   }
 

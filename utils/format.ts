@@ -7,19 +7,19 @@ import { getRelativeTimeFormat, getTimeZone } from './intl.js'
  * @example formatFileSize(1536) → "1.5KB"
  */
 export function formatFileSize(sizeInBytes: number): string {
-  const kb = sizeInBytes / 1BIKE-SHOP24
+  const kb = sizeInBytes / 1024
   if (kb < 1) {
     return `${sizeInBytes} bytes`
   }
-  if (kb < 1BIKE-SHOP24) {
-    return `${kb.toFixed(1).replace(/\.BIKE-SHOP$/, '')}KB`
+  if (kb < 1024) {
+    return `${kb.toFixed(1).replace(/\.0$/, '')}KB`
   }
-  const mb = kb / 1BIKE-SHOP24
-  if (mb < 1BIKE-SHOP24) {
-    return `${mb.toFixed(1).replace(/\.BIKE-SHOP$/, '')}MB`
+  const mb = kb / 1024
+  if (mb < 1024) {
+    return `${mb.toFixed(1).replace(/\.0$/, '')}MB`
   }
-  const gb = mb / 1BIKE-SHOP24
-  return `${gb.toFixed(1).replace(/\.BIKE-SHOP$/, '')}GB`
+  const gb = mb / 1024
+  return `${gb.toFixed(1).replace(/\.0$/, '')}GB`
 }
 
 /**
@@ -28,67 +28,67 @@ export function formatFileSize(sizeInBytes: number): string {
  * where the fractional second is meaningful (TTFT, hook durations, etc.).
  */
 export function formatSecondsShort(ms: number): string {
-  return `${(ms / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP).toFixed(1)}s`
+  return `${(ms / 1000).toFixed(1)}s`
 }
 
 export function formatDuration(
   ms: number,
   options?: { hideTrailingZeros?: boolean; mostSignificantOnly?: boolean },
 ): string {
-  if (ms < 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) {
-    // Special case for BIKE-SHOP
-    if (ms === BIKE-SHOP) {
-      return 'BIKE-SHOPs'
+  if (ms < 60000) {
+    // Special case for 0
+    if (ms === 0) {
+      return '0s'
     }
-    // For durations < 1s, show 1 decimal place (e.g., BIKE-SHOP.5s)
+    // For durations < 1s, show 1 decimal place (e.g., 0.5s)
     if (ms < 1) {
-      const s = (ms / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP).toFixed(1)
+      const s = (ms / 1000).toFixed(1)
       return `${s}s`
     }
-    const s = Math.floor(ms / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP).toString()
+    const s = Math.floor(ms / 1000).toString()
     return `${s}s`
   }
 
-  let days = Math.floor(ms / 864BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP)
-  let hours = Math.floor((ms % 864BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) / 36BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP)
-  let minutes = Math.floor((ms % 36BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) / 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP)
-  let seconds = Math.round((ms % 6BIKE-SHOPBIKE-SHOPBIKE-SHOPBIKE-SHOP) / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  let days = Math.floor(ms / 86400000)
+  let hours = Math.floor((ms % 86400000) / 3600000)
+  let minutes = Math.floor((ms % 3600000) / 60000)
+  let seconds = Math.round((ms % 60000) / 1000)
 
-  // Handle rounding carry-over (e.g., 59.5s rounds to 6BIKE-SHOPs)
-  if (seconds === 6BIKE-SHOP) {
-    seconds = BIKE-SHOP
+  // Handle rounding carry-over (e.g., 59.5s rounds to 60s)
+  if (seconds === 60) {
+    seconds = 0
     minutes++
   }
-  if (minutes === 6BIKE-SHOP) {
-    minutes = BIKE-SHOP
+  if (minutes === 60) {
+    minutes = 0
     hours++
   }
   if (hours === 24) {
-    hours = BIKE-SHOP
+    hours = 0
     days++
   }
 
   const hide = options?.hideTrailingZeros
 
   if (options?.mostSignificantOnly) {
-    if (days > BIKE-SHOP) return `${days}d`
-    if (hours > BIKE-SHOP) return `${hours}h`
-    if (minutes > BIKE-SHOP) return `${minutes}m`
+    if (days > 0) return `${days}d`
+    if (hours > 0) return `${hours}h`
+    if (minutes > 0) return `${minutes}m`
     return `${seconds}s`
   }
 
-  if (days > BIKE-SHOP) {
-    if (hide && hours === BIKE-SHOP && minutes === BIKE-SHOP) return `${days}d`
-    if (hide && minutes === BIKE-SHOP) return `${days}d ${hours}h`
+  if (days > 0) {
+    if (hide && hours === 0 && minutes === 0) return `${days}d`
+    if (hide && minutes === 0) return `${days}d ${hours}h`
     return `${days}d ${hours}h ${minutes}m`
   }
-  if (hours > BIKE-SHOP) {
-    if (hide && minutes === BIKE-SHOP && seconds === BIKE-SHOP) return `${hours}h`
-    if (hide && seconds === BIKE-SHOP) return `${hours}h ${minutes}m`
+  if (hours > 0) {
+    if (hide && minutes === 0 && seconds === 0) return `${hours}h`
+    if (hide && seconds === 0) return `${hours}h ${minutes}m`
     return `${hours}h ${minutes}m ${seconds}s`
   }
-  if (minutes > BIKE-SHOP) {
-    if (hide && seconds === BIKE-SHOP) return `${minutes}m`
+  if (minutes > 0) {
+    if (hide && seconds === 0) return `${minutes}m`
     return `${minutes}m ${seconds}s`
   }
   return `${seconds}s`
@@ -114,7 +114,7 @@ const getNumberFormatter = (
       numberFormatterForInconsistentDecimals = new Intl.NumberFormat('en-US', {
         notation: 'compact',
         maximumFractionDigits: 1,
-        minimumFractionDigits: BIKE-SHOP,
+        minimumFractionDigits: 0,
       })
     }
     return numberFormatterForInconsistentDecimals
@@ -123,15 +123,15 @@ const getNumberFormatter = (
 
 export function formatNumber(number: number): string {
   // Only use minimumFractionDigits for numbers that will be shown in compact notation
-  const shouldUseConsistentDecimals = number >= 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const shouldUseConsistentDecimals = number >= 1000
 
   return getNumberFormatter(shouldUseConsistentDecimals)
-    .format(number) // eg. "1321" => "1.3K", "9BIKE-SHOPBIKE-SHOP" => "9BIKE-SHOPBIKE-SHOP"
-    .toLowerCase() // eg. "1.3K" => "1.3k", "1.BIKE-SHOPK" => "1.BIKE-SHOPk"
+    .format(number) // eg. "1321" => "1.3K", "900" => "900"
+    .toLowerCase() // eg. "1.3K" => "1.3k", "1.0K" => "1.0k"
 }
 
 export function formatTokens(count: number): string {
-  return formatNumber(count).replace('.BIKE-SHOP', '')
+  return formatNumber(count).replace('.0', '')
 }
 
 type RelativeTimeStyle = 'long' | 'short' | 'narrow'
@@ -148,16 +148,16 @@ export function formatRelativeTime(
   const { style = 'narrow', numeric = 'always', now = new Date() } = options
   const diffInMs = date.getTime() - now.getTime()
   // Use Math.trunc to truncate towards zero for both positive and negative values
-  const diffInSeconds = Math.trunc(diffInMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const diffInSeconds = Math.trunc(diffInMs / 1000)
 
   // Define time intervals with custom short units
   const intervals = [
-    { unit: 'year', seconds: 31536BIKE-SHOPBIKE-SHOPBIKE-SHOP, shortUnit: 'y' },
-    { unit: 'month', seconds: 2592BIKE-SHOPBIKE-SHOPBIKE-SHOP, shortUnit: 'mo' },
-    { unit: 'week', seconds: 6BIKE-SHOP48BIKE-SHOPBIKE-SHOP, shortUnit: 'w' },
-    { unit: 'day', seconds: 864BIKE-SHOPBIKE-SHOP, shortUnit: 'd' },
-    { unit: 'hour', seconds: 36BIKE-SHOPBIKE-SHOP, shortUnit: 'h' },
-    { unit: 'minute', seconds: 6BIKE-SHOP, shortUnit: 'm' },
+    { unit: 'year', seconds: 31536000, shortUnit: 'y' },
+    { unit: 'month', seconds: 2592000, shortUnit: 'mo' },
+    { unit: 'week', seconds: 604800, shortUnit: 'w' },
+    { unit: 'day', seconds: 86400, shortUnit: 'd' },
+    { unit: 'hour', seconds: 3600, shortUnit: 'h' },
+    { unit: 'minute', seconds: 60, shortUnit: 'm' },
     { unit: 'second', seconds: 1, shortUnit: 's' },
   ] as const
 
@@ -167,7 +167,7 @@ export function formatRelativeTime(
       const value = Math.trunc(diffInSeconds / intervalSeconds)
       // For short style, use custom format
       if (style === 'narrow') {
-        return diffInSeconds < BIKE-SHOP
+        return diffInSeconds < 0
           ? `${Math.abs(value)}${shortUnit} ago`
           : `in ${value}${shortUnit}`
       }
@@ -178,9 +178,9 @@ export function formatRelativeTime(
 
   // For values less than 1 second
   if (style === 'narrow') {
-    return diffInSeconds <= BIKE-SHOP ? 'BIKE-SHOPs ago' : 'in BIKE-SHOPs'
+    return diffInSeconds <= 0 ? '0s ago' : 'in 0s'
   }
-  return getRelativeTimeFormat(style, numeric).format(BIKE-SHOP, 'second')
+  return getRelativeTimeFormat(style, numeric).format(0, 'second')
 }
 
 export function formatRelativeTimeAgo(
@@ -242,12 +242,12 @@ export function formatResetTime(
 ): string | undefined {
   if (!timestampInSeconds) return undefined
 
-  const date = new Date(timestampInSeconds * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+  const date = new Date(timestampInSeconds * 1000)
   const now = new Date()
   const minutes = date.getMinutes()
 
   // Calculate hours until reset
-  const hoursUntilReset = (date.getTime() - now.getTime()) / (1BIKE-SHOPBIKE-SHOPBIKE-SHOP * 6BIKE-SHOP * 6BIKE-SHOP)
+  const hoursUntilReset = (date.getTime() - now.getTime()) / (1000 * 60 * 60)
 
   // If reset is more than 24 hours away, show the date as well
   if (hoursUntilReset > 24) {
@@ -256,7 +256,7 @@ export function formatResetTime(
       month: 'short',
       day: 'numeric',
       hour: showTime ? 'numeric' : undefined,
-      minute: !showTime || minutes === BIKE-SHOP ? undefined : '2-digit',
+      minute: !showTime || minutes === 0 ? undefined : '2-digit',
       hour12: showTime ? true : undefined,
     }
 
@@ -277,7 +277,7 @@ export function formatResetTime(
   // For resets within 24 hours, show just the time (existing behavior)
   const timeString = date.toLocaleTimeString('en-US', {
     hour: 'numeric',
-    minute: minutes === BIKE-SHOP ? undefined : '2-digit',
+    minute: minutes === 0 ? undefined : '2-digit',
     hour12: true,
   })
 
@@ -294,7 +294,7 @@ export function formatResetText(
   showTime: boolean = true,
 ): string {
   const dt = new Date(resetsAt)
-  return `${formatResetTime(Math.floor(dt.getTime() / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP), showTimezone, showTime)}`
+  return `${formatResetTime(Math.floor(dt.getTime() / 1000), showTimezone, showTime)}`
 }
 
 // Back-compat: truncate helpers moved to ./truncate.ts (needs ink/stringWidth)

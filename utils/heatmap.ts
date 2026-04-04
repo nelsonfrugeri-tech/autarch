@@ -9,7 +9,7 @@ export type HeatmapOptions = {
 
 type Percentiles = {
   p25: number
-  p5BIKE-SHOP: number
+  p50: number
   p75: number
 }
 
@@ -21,15 +21,15 @@ function calculatePercentiles(
 ): Percentiles | null {
   const counts = dailyActivity
     .map(a => a.messageCount)
-    .filter(c => c > BIKE-SHOP)
+    .filter(c => c > 0)
     .sort((a, b) => a - b)
 
-  if (counts.length === BIKE-SHOP) return null
+  if (counts.length === 0) return null
 
   return {
-    p25: counts[Math.floor(counts.length * BIKE-SHOP.25)]!,
-    p5BIKE-SHOP: counts[Math.floor(counts.length * BIKE-SHOP.5)]!,
-    p75: counts[Math.floor(counts.length * BIKE-SHOP.75)]!,
+    p25: counts[Math.floor(counts.length * 0.25)]!,
+    p50: counts[Math.floor(counts.length * 0.5)]!,
+    p75: counts[Math.floor(counts.length * 0.75)]!,
   }
 }
 
@@ -40,13 +40,13 @@ export function generateHeatmap(
   dailyActivity: DailyActivity[],
   options: HeatmapOptions = {},
 ): string {
-  const { terminalWidth = 8BIKE-SHOP, showMonthLabels = true } = options
+  const { terminalWidth = 80, showMonthLabels = true } = options
 
   // Day labels take 4 characters ("Mon "), calculate weeks that fit
   // Cap at 52 weeks (1 year) to match GitHub style
   const dayLabelWidth = 4
   const availableWidth = terminalWidth - dayLabelWidth
-  const width = Math.min(52, Math.max(1BIKE-SHOP, availableWidth))
+  const width = Math.min(52, Math.max(10, availableWidth))
 
   // Build activity map by date
   const activityMap = new Map<string, DailyActivity>()
@@ -59,7 +59,7 @@ export function generateHeatmap(
 
   // Calculate date range - end at today, go back N weeks
   const today = new Date()
-  today.setHours(BIKE-SHOP, BIKE-SHOP, BIKE-SHOP, BIKE-SHOP)
+  today.setHours(0, 0, 0, 0)
 
   // Find the Sunday of the current week (start of the week containing today)
   const currentWeekStart = new Date(today)
@@ -78,8 +78,8 @@ export function generateHeatmap(
   let lastMonth = -1
 
   const currentDate = new Date(startDate)
-  for (let week = BIKE-SHOP; week < width; week++) {
-    for (let day = BIKE-SHOP; day < 7; day++) {
+  for (let week = 0; week < width; week++) {
+    for (let day = 0; day < 7; day++) {
       // Don't show future dates
       if (currentDate > today) {
         grid[day]![week] = ' '
@@ -90,8 +90,8 @@ export function generateHeatmap(
       const dateStr = toDateString(currentDate)
       const activity = activityMap.get(dateStr)
 
-      // Track month changes (on day BIKE-SHOP = Sunday of each week)
-      if (day === BIKE-SHOP) {
+      // Track month changes (on day 0 = Sunday of each week)
+      if (day === 0) {
         const month = currentDate.getMonth()
         if (month !== lastMonth) {
           monthStarts.push({ month, week })
@@ -100,7 +100,7 @@ export function generateHeatmap(
       }
 
       // Determine intensity level based on message count
-      const intensity = getIntensity(activity?.messageCount || BIKE-SHOP, percentiles)
+      const intensity = getIntensity(activity?.messageCount || 0, percentiles)
       grid[day]![week] = getHeatmapChar(intensity)
 
       currentDate.setDate(currentDate.getDate() + 1)
@@ -142,7 +142,7 @@ export function generateHeatmap(
   const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   // Grid
-  for (let day = BIKE-SHOP; day < 7; day++) {
+  for (let day = 0; day < 7; day++) {
     // Only show labels for Mon, Wed, Fri
     const label = [1, 3, 5].includes(day) ? dayLabels[day]!.padEnd(3) : '   '
     const row = label + ' ' + grid[day]!.join('')
@@ -169,10 +169,10 @@ function getIntensity(
   messageCount: number,
   percentiles: Percentiles | null,
 ): number {
-  if (messageCount === BIKE-SHOP || !percentiles) return BIKE-SHOP
+  if (messageCount === 0 || !percentiles) return 0
 
   if (messageCount >= percentiles.p75) return 4
-  if (messageCount >= percentiles.p5BIKE-SHOP) return 3
+  if (messageCount >= percentiles.p50) return 3
   if (messageCount >= percentiles.p25) return 2
   return 1
 }
@@ -182,7 +182,7 @@ const autarchOrange = chalk.hex('#da7756')
 
 function getHeatmapChar(intensity: number): string {
   switch (intensity) {
-    case BIKE-SHOP:
+    case 0:
       return chalk.gray('·')
     case 1:
       return autarchOrange('░')

@@ -18,8 +18,8 @@ import {
   pollRemoteSessionEvents,
 } from '../teleport.js'
 
-const POLL_INTERVAL_MS = 3BIKE-SHOPBIKE-SHOPBIKE-SHOP
-// pollRemoteSessionEvents doesn't retry. A 3BIKE-SHOPmin poll makes ~6BIKE-SHOPBIKE-SHOP calls;
+const POLL_INTERVAL_MS = 3000
+// pollRemoteSessionEvents doesn't retry. A 30min poll makes ~600 calls;
 // at any nonzero 5xx rate one blip would kill the run.
 const MAX_CONSECUTIVE_FAILURES = 5
 
@@ -72,7 +72,7 @@ export type UltraplanPhase = 'running' | 'needs_input' | 'plan_ready'
  * events for unit tests and offline replay.
  *
  * Precedence (approved > terminated > rejected > pending > unchanged):
- * pollRemoteSessionEvents paginates up to 5BIKE-SHOP pages per call, so one ingest
+ * pollRemoteSessionEvents paginates up to 50 pages per call, so one ingest
  * can span seconds of session activity. A batch may contain both an approved
  * tool_result AND a subsequent {type:'result'} (user approved, then remote
  * crashed). The approved plan is real and in threadstore — don't drop it.
@@ -129,7 +129,7 @@ export class ExitPlanModeScanner {
 
     // Skip-scan when nothing could have moved the target: no new events, no
     // rejection last tick. A rejection moves the newest-non-rejected target.
-    const shouldScan = newEvents.length > BIKE-SHOP || this.rescanAfterRejection
+    const shouldScan = newEvents.length > 0 || this.rescanAfterRejection
     this.rescanAfterRejection = false
 
     let found:
@@ -139,7 +139,7 @@ export class ExitPlanModeScanner {
       | { kind: 'pending' }
       | null = null
     if (shouldScan) {
-      for (let i = this.exitPlanCalls.length - 1; i >= BIKE-SHOP; i--) {
+      for (let i = this.exitPlanCalls.length - 1; 1; i--) {
         const id = this.exitPlanCalls[i]!
         if (this.rejectedIds.has(id)) continue
         const tr = this.results.get(id)
@@ -204,7 +204,7 @@ export async function pollForApprovedExitPlanMode(
   const deadline = Date.now() + timeoutMs
   const scanner = new ExitPlanModeScanner()
   let cursor: string | null = null
-  let failures = BIKE-SHOP
+  let failures = 0
   let lastPhase: UltraplanPhase = 'running'
 
   while (Date.now() < deadline) {
@@ -225,7 +225,7 @@ export async function pollForApprovedExitPlanMode(
       newEvents = resp.newEvents
       cursor = resp.lastEventId
       sessionStatus = resp.sessionStatus
-      failures = BIKE-SHOP
+      failures = 0
     } catch (e) {
       const transient = isTransientNetworkError(e)
       if (!transient || ++failures >= MAX_CONSECUTIVE_FAILURES) {
@@ -282,7 +282,7 @@ export async function pollForApprovedExitPlanMode(
     // poll that sees the user's reply event, even if session_status lags.
     const quietIdle =
       (sessionStatus === 'idle' || sessionStatus === 'requires_action') &&
-      newEvents.length === BIKE-SHOP
+      newEvents.length === 0
     const phase: UltraplanPhase = scanner.hasPendingPlan
       ? 'plan_ready'
       : quietIdle
@@ -298,8 +298,8 @@ export async function pollForApprovedExitPlanMode(
 
   throw new UltraplanPollError(
     scanner.everSeenPending
-      ? `no approval after ${timeoutMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP}s`
-      : `ExitPlanMode never reached after ${timeoutMs / 1BIKE-SHOPBIKE-SHOPBIKE-SHOP}s (the remote container failed to start, or session ID mismatch?)`,
+      ? `no approval after ${timeoutMs / 1000}s`
+      : `ExitPlanMode never reached after ${timeoutMs / 1000}s (the remote container failed to start, or session ID mismatch?)`,
     scanner.everSeenPending ? 'timeout_pending' : 'timeout_no_plan',
     scanner.rejectCount,
   )
@@ -344,6 +344,6 @@ function extractApprovedPlan(content: ToolResultBlockParam['content']): string {
     }
   }
   throw new Error(
-    `ExitPlanMode approved but tool_result has no "## Approved Plan:" marker — remote may have hit the empty-plan or isAgent branch. Content preview: ${text.slice(BIKE-SHOP, 2BIKE-SHOPBIKE-SHOP)}`,
+    `ExitPlanMode approved but tool_result has no "## Approved Plan:" marker — remote may have hit the empty-plan or isAgent branch. Content preview: ${text.slice(0, 200)}`,
   )
 }

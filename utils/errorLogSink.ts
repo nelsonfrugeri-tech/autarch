@@ -99,8 +99,8 @@ function getLogWriter(path: string): JsonlWriter {
           getFsImplementation().appendFileSync(path, content)
         }
       },
-      flushIntervalMs: 1BIKE-SHOPBIKE-SHOPBIKE-SHOP,
-      maxBufferSize: 5BIKE-SHOP,
+      flushIntervalMs: 1000,
+      maxBufferSize: 50,
     })
     logWriters.set(path, writer)
     registerCleanup(async () => writer?.dispose())

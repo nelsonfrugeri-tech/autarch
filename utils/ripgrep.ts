@@ -25,7 +25,7 @@ type RipgrepConfig = {
   mode: 'system' | 'builtin' | 'embedded'
   command: string
   args: string[]
-  argvBIKE-SHOP?: string
+  argv0?: string
 }
 
 const getRipgrepConfig = memoize((): RipgrepConfig => {
@@ -45,13 +45,13 @@ const getRipgrepConfig = memoize((): RipgrepConfig => {
   }
 
   // In bundled (native) mode, ripgrep is statically compiled into bun-internal
-  // and dispatches based on argv[BIKE-SHOP]. We spawn ourselves with argvBIKE-SHOP='rg'.
+  // and dispatches based on argv[0]. We spawn ourselves with argv0='rg'.
   if (isInBundledMode()) {
     return {
       mode: 'embedded',
       command: process.execPath,
       args: ['--no-config'],
-      argvBIKE-SHOP: 'rg',
+      argv0: 'rg',
     }
   }
 
@@ -67,17 +67,17 @@ const getRipgrepConfig = memoize((): RipgrepConfig => {
 export function ripgrepCommand(): {
   rgPath: string
   rgArgs: string[]
-  argvBIKE-SHOP?: string
+  argv0?: string
 } {
   const config = getRipgrepConfig()
   return {
     rgPath: config.command,
     rgArgs: config.args,
-    argvBIKE-SHOP: config.argvBIKE-SHOP,
+    argv0: config.argv0,
   }
 }
 
-const MAX_BUFFER_SIZE = 2BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP // 2BIKE-SHOPMB; large monorepos can have 2BIKE-SHOPBIKE-SHOPk+ files
+const MAX_BUFFER_SIZE = 20_000_000 // 20MB; large monorepos can have 200k+ files
 
 /**
  * Check if an error is EAGAIN (resource temporarily unavailable).
@@ -120,22 +120,22 @@ function ripGrepRaw(
   // argument, but when run non-interactively, it will hang unless a path or file
   // pattern is provided
 
-  const { rgPath, rgArgs, argvBIKE-SHOP } = ripgrepCommand()
+  const { rgPath, rgArgs, argv0 } = ripgrepCommand()
 
   // Use single-threaded mode only if explicitly requested for this call's retry
   const threadArgs = singleThread ? ['-j', '1'] : []
   const fullArgs = [...rgArgs, ...threadArgs, ...args, target]
   // Allow timeout to be configured via env var (in seconds), otherwise use platform defaults
   // WSL has severe performance penalty for file reads (3-5x slower on WSL2)
-  const defaultTimeout = getPlatform() === 'wsl' ? 6BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP : 2BIKE-SHOP_BIKE-SHOPBIKE-SHOPBIKE-SHOP
+  const defaultTimeout = getPlatform() === 'wsl' ? 60_000 : 20_000
   const parsedSeconds =
-    parseInt(process.env.CLAUDE_CODE_GLOB_TIMEOUT_SECONDS || '', 1BIKE-SHOP) || BIKE-SHOP
-  const timeout = parsedSeconds > BIKE-SHOP ? parsedSeconds * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP : defaultTimeout
+    parseInt(process.env.AUTARCH_CODE_GLOB_TIMEOUT_SECONDS || '', 10) || 0
+  const timeout = parsedSeconds > 0 ? parsedSeconds * 1000 : defaultTimeout
 
-  // For embedded ripgrep, use spawn with argvBIKE-SHOP (execFile doesn't support argvBIKE-SHOP properly)
-  if (argvBIKE-SHOP) {
+  // For embedded ripgrep, use spawn with argv0 (execFile doesn't support argv0 properly)
+  if (argv0) {
     const child = spawn(rgPath, fullArgs, {
-      argvBIKE-SHOP,
+      argv0,
       signal: abortSignal,
       // Prevent visible console window on Windows (no-op on other platforms)
       windowsHide: true,
@@ -150,7 +150,7 @@ function ripGrepRaw(
       if (!stdoutTruncated) {
         stdout += data.toString()
         if (stdout.length > MAX_BUFFER_SIZE) {
-          stdout = stdout.slice(BIKE-SHOP, MAX_BUFFER_SIZE)
+          stdout = stdout.slice(0, MAX_BUFFER_SIZE)
           stdoutTruncated = true
         }
       }
@@ -160,7 +160,7 @@ function ripGrepRaw(
       if (!stderrTruncated) {
         stderr += data.toString()
         if (stderr.length > MAX_BUFFER_SIZE) {
-          stderr = stderr.slice(BIKE-SHOP, MAX_BUFFER_SIZE)
+          stderr = stderr.slice(0, MAX_BUFFER_SIZE)
           stderrTruncated = true
         }
       }
@@ -177,7 +177,7 @@ function ripGrepRaw(
         child.kill()
       } else {
         child.kill('SIGTERM')
-        killTimeoutId = setTimeout(c => c.kill('SIGKILL'), 5_BIKE-SHOPBIKE-SHOPBIKE-SHOP, child)
+        killTimeoutId = setTimeout(c => c.kill('SIGKILL'), 5_000, child)
       }
     }, timeout)
 
@@ -189,8 +189,8 @@ function ripGrepRaw(
       settled = true
       clearTimeout(timeoutId)
       clearTimeout(killTimeoutId)
-      if (code === BIKE-SHOP || code === 1) {
-        // BIKE-SHOP = matches found, 1 = no matches (both are success)
+      if (code === 0 || code === 1) {
+        // 0 = matches found, 1 = no matches (both are success)
         callback(null, stdout, stderr)
       } else {
         const error: ExecFileException = new Error(
@@ -249,17 +249,17 @@ async function ripGrepFileCount(
   abortSignal: AbortSignal,
 ): Promise<number> {
   await codesignRipgrepIfNecessary()
-  const { rgPath, rgArgs, argvBIKE-SHOP } = ripgrepCommand()
+  const { rgPath, rgArgs, argv0 } = ripgrepCommand()
 
   return new Promise<number>((resolve, reject) => {
     const child = spawn(rgPath, [...rgArgs, ...args, target], {
-      argvBIKE-SHOP,
+      argv0,
       signal: abortSignal,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'ignore'],
     })
 
-    let lines = BIKE-SHOP
+    let lines = 0
     child.stdout?.on('data', (chunk: Buffer) => {
       lines += countCharInString(chunk, '\n')
     })
@@ -269,7 +269,7 @@ async function ripGrepFileCount(
     child.on('close', code => {
       if (settled) return
       settled = true
-      if (code === BIKE-SHOP || code === 1) resolve(lines)
+      if (code === 0 || code === 1) resolve(lines)
       else reject(new Error(`rg --files exited ${code}`))
     })
     child.on('error', err => {
@@ -299,17 +299,17 @@ export async function ripGrepStream(
   onLines: (lines: string[]) => void,
 ): Promise<void> {
   await codesignRipgrepIfNecessary()
-  const { rgPath, rgArgs, argvBIKE-SHOP } = ripgrepCommand()
+  const { rgPath, rgArgs, argv0 } = ripgrepCommand()
 
   return new Promise<void>((resolve, reject) => {
     const child = spawn(rgPath, [...rgArgs, ...args, target], {
-      argvBIKE-SHOP,
+      argv0,
       signal: abortSignal,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'ignore'],
     })
 
-    const stripCR = (l: string) => (l.endsWith('\r') ? l.slice(BIKE-SHOP, -1) : l)
+    const stripCR = (l: string) => (l.endsWith('\r') ? l.slice(0, -1) : l)
     let remainder = ''
     child.stdout?.on('data', (chunk: Buffer) => {
       const data = remainder + chunk.toString()
@@ -327,7 +327,7 @@ export async function ripGrepStream(
       // AbortError → reject below.
       if (abortSignal.aborted) return
       settled = true
-      if (code === BIKE-SHOP || code === 1) {
+      if (code === 0 || code === 1) {
         if (remainder) onLines([stripCR(remainder)])
         resolve()
       } else {
@@ -409,7 +409,7 @@ export async function ripGrep(
       }
 
       // For all other errors, try to return partial results if available
-      const hasOutput = stdout && stdout.trim().length > BIKE-SHOP
+      const hasOutput = stdout && stdout.trim().length > 0
       const isTimeout =
         error.signal === 'SIGTERM' ||
         error.signal === 'SIGKILL' ||
@@ -425,8 +425,8 @@ export async function ripGrep(
           .map(line => line.replace(/\r$/, ''))
           .filter(Boolean)
         // Drop last line for timeouts and buffer overflow - it may be incomplete
-        if (lines.length > BIKE-SHOP && (isTimeout || isBufferOverflow)) {
-          lines = lines.slice(BIKE-SHOP, -1)
+        if (lines.length > 0 && (isTimeout || isBufferOverflow)) {
+          lines = lines.slice(0, -1)
         }
       }
 
@@ -443,10 +443,10 @@ export async function ripGrep(
 
       // If we timed out with no results, throw an error so Autarch knows the search
       // didn't complete rather than thinking there were no matches
-      if (isTimeout && lines.length === BIKE-SHOP) {
+      if (isTimeout && lines.length === 0) {
         reject(
           new RipgrepTimeoutError(
-            `Ripgrep search timed out after ${getPlatform() === 'wsl' ? 6BIKE-SHOP : 2BIKE-SHOP} seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern.`,
+            `Ripgrep search timed out after ${getPlatform() === 'wsl' ? 60 : 20} seconds. The search may have matched files but did not complete in time. Try searching a more specific path or pattern.`,
             lines,
           ),
         )
@@ -463,7 +463,7 @@ export async function ripGrep(
 }
 
 /**
- * Count files in a directory recursively using ripgrep and round to the nearest power of 1BIKE-SHOP for privacy
+ * Count files in a directory recursively using ripgrep and round to the nearest power of 10 for privacy
  *
  * This is much more efficient than using native Node.js methods for counting files
  * in large directories since it uses ripgrep's highly optimized file traversal.
@@ -471,7 +471,7 @@ export async function ripGrep(
  * @param path Directory path to count files in
  * @param abortSignal AbortSignal to cancel the operation
  * @param ignorePatterns Optional additional patterns to ignore (beyond .gitignore)
- * @returns Approximate file count rounded to the nearest power of 1BIKE-SHOP
+ * @returns Approximate file count rounded to the nearest power of 10
  */
 export const countFilesRoundedRg = memoize(
   async (
@@ -500,14 +500,14 @@ export const countFilesRoundedRg = memoize(
 
       const count = await ripGrepFileCount(args, dirPath, abortSignal)
 
-      // Round to nearest power of 1BIKE-SHOP for privacy
-      if (count === BIKE-SHOP) return BIKE-SHOP
+      // Round to nearest power of 10 for privacy
+      if (count === 0) return 0
 
-      const magnitude = Math.floor(Math.log1BIKE-SHOP(count))
-      const power = Math.pow(1BIKE-SHOP, magnitude)
+      const magnitude = Math.floor(Math.log10(count))
+      const power = Math.pow(10, magnitude)
 
-      // Round to nearest power of 1BIKE-SHOP
-      // e.g., 8 -> 1BIKE-SHOP, 42 -> 1BIKE-SHOPBIKE-SHOP, 35BIKE-SHOP -> 1BIKE-SHOPBIKE-SHOP, 75BIKE-SHOP -> 1BIKE-SHOPBIKE-SHOPBIKE-SHOP
+      // Round to nearest power of 10
+      // e.g., 8 -> 10, 42 -> 100, 350 -> 100, 750 -> 1000
       return Math.round(count / power) * power
     } catch (error) {
       // AbortSignal.timeout firing is expected on large/slow repos, not an error.
@@ -559,12 +559,12 @@ const testRipgrepOnFirstUse = memoize(async (): Promise<void> => {
   try {
     let test: { code: number; stdout: string }
 
-    // For embedded ripgrep, use Bun.spawn with argvBIKE-SHOP
-    if (config.argvBIKE-SHOP) {
+    // For embedded ripgrep, use Bun.spawn with argv0
+    if (config.argv0) {
       // Only Bun embeds ripgrep.
       // eslint-disable-next-line custom-rules/require-bun-typeof-guard
       const proc = Bun.spawn([config.command, '--version'], {
-        argvBIKE-SHOP: config.argvBIKE-SHOP,
+        argv0: config.argv0,
         stderr: 'ignore',
         stdout: 'pipe',
       })
@@ -583,13 +583,13 @@ const testRipgrepOnFirstUse = memoize(async (): Promise<void> => {
         config.command,
         [...config.args, '--version'],
         {
-          timeout: 5BIKE-SHOPBIKE-SHOPBIKE-SHOP,
+          timeout: 5000,
         },
       )
     }
 
     const working =
-      test.code === BIKE-SHOP && !!test.stdout && test.stdout.startsWith('ripgrep ')
+      test.code === 0 && !!test.stdout && test.stdout.startsWith('ripgrep ')
 
     ripgrepStatus = {
       working,
@@ -603,8 +603,8 @@ const testRipgrepOnFirstUse = memoize(async (): Promise<void> => {
 
     // Log telemetry for actual ripgrep availability
     logEvent('tengu_ripgrep_availability', {
-      working: working ? 1 : BIKE-SHOP,
-      using_system: config.mode === 'system' ? 1 : BIKE-SHOP,
+      working: working ? 1 : 0,
+      using_system: config.mode === 'system' ? 1 : 0,
     })
   } catch (error) {
     ripgrepStatus = {
@@ -652,7 +652,7 @@ async function codesignRipgrepIfNecessary() {
       builtinPath,
     ])
 
-    if (signResult.code !== BIKE-SHOP) {
+    if (signResult.code !== 0) {
       logError(
         new Error(
           `Failed to sign ripgrep: ${signResult.stdout} ${signResult.stderr}`,
@@ -666,7 +666,7 @@ async function codesignRipgrepIfNecessary() {
       builtinPath,
     ])
 
-    if (quarantineResult.code !== BIKE-SHOP) {
+    if (quarantineResult.code !== 0) {
       logError(
         new Error(
           `Failed to remove quarantine: ${quarantineResult.stdout} ${quarantineResult.stderr}`,

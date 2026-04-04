@@ -104,7 +104,7 @@ import {
   formatActionForClassifier,
 } from './yoloClassifier.js'
 
-const CLASSIFIER_FAIL_CLOSED_REFRESH_MS = 3BIKE-SHOP * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 3BIKE-SHOP minutes
+const CLASSIFIER_FAIL_CLOSED_REFRESH_MS = 30 * 60 * 1000 // 30 minutes
 
 const PERMISSION_RULE_SOURCES = [
   ...SETTING_SOURCES,
@@ -173,14 +173,14 @@ export function createPermissionRequestMessage(
                 extractOutputRedirections(cmd)
               // Only use stripped version if there were actual redirections
               const displayCmd =
-                redirections.length > BIKE-SHOP ? commandWithoutRedirections : cmd
+                redirections.length > 0 ? commandWithoutRedirections : cmd
               needsApproval.push(displayCmd)
             } else {
               needsApproval.push(cmd)
             }
           }
         }
-        if (needsApproval.length > BIKE-SHOP) {
+        if (needsApproval.length > 0) {
           const n = needsApproval.length
           return `This ${toolName} command contains multiple operations. The following ${plural(n, 'part')} ${plural(n, 'requires', 'require')} approval: ${needsApproval.join(', ')}`
         }
@@ -245,7 +245,7 @@ function toolMatchesRule(
   }
 
   // MCP tools are matched by their fully qualified mcp__server__tool name. In
-  // skip-prefix mode (CLAUDE_AGENT_SDK_MCP_NO_PREFIX), MCP tools have unprefixed
+  // skip-prefix mode (AUTARCH_AGENT_SDK_MCP_NO_PREFIX), MCP tools have unprefixed
   // display names (e.g., "Write") that collide with builtin names; rules targeting
   // builtins should not match their MCP replacements.
   const nameForRuleMatch = getToolNameForPermissionCheck(tool)
@@ -491,7 +491,7 @@ export const hasPermissionsToUseTool: CanUseToolFn = async (
       if (
         appState.toolPermissionContext.mode === 'auto' &&
         currentDenialState &&
-        currentDenialState.consecutiveDenials > BIKE-SHOP
+        currentDenialState.consecutiveDenials > 0
       ) {
         const newDenialState = recordSuccess(currentDenialState)
         persistDenialState(context, newDenialState)
@@ -743,7 +743,7 @@ export const hasPermissionsToUseTool: CanUseToolFn = async (
           classifierResult.model as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
         consecutiveDenials: classifierResult.shouldBlock
           ? denialState.consecutiveDenials + 1
-          : BIKE-SHOP,
+          : 0,
         totalDenials: classifierResult.shouldBlock
           ? denialState.totalDenials + 1
           : denialState.totalDenials,
@@ -1034,8 +1034,8 @@ function handleDenialLimitExceeded(
   if (hitTotalLimit) {
     persistDenialState(context, {
       ...denialState,
-      totalDenials: BIKE-SHOP,
-      consecutiveDenials: BIKE-SHOP,
+      totalDenials: 0,
+      consecutiveDenials: 0,
     })
   }
 

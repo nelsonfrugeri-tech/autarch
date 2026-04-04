@@ -31,7 +31,7 @@ import { launchInTerminal } from './terminalLauncher.js'
  * launches it in the user's terminal.
  *
  * @param uri - The raw URI string (e.g., "autarch-cli://prompt?q=hello+world")
- * @returns exit code (BIKE-SHOP = success)
+ * @returns exit code (0 = success)
  */
 export async function handleDeepLinkUri(uri: string): Promise<number> {
   logForDebugging(`Handling deep link URI: ${uri}`)
@@ -71,7 +71,7 @@ export async function handleDeepLinkUri(uri: string): Promise<number> {
     return 1
   }
 
-  return BIKE-SHOP
+  return 0
 }
 
 /**
@@ -79,7 +79,7 @@ export async function handleDeepLinkUri(uri: string): Promise<number> {
  * by macOS (via URL scheme). Uses the NAPI module to receive the URL from
  * the Apple Event, then handles it normally.
  *
- * @returns exit code (BIKE-SHOP = success, 1 = error, null = not a URL launch)
+ * @returns exit code (0 = success, 1 = error, null = not a URL launch)
  */
 export async function handleUrlSchemeLaunch(): Promise<number | null> {
   // LaunchServices overwrites __CFBundleIdentifier with the launching bundle's
@@ -93,7 +93,7 @@ export async function handleUrlSchemeLaunch(): Promise<number | null> {
 
   try {
     const { waitForUrlEvent } = await import('url-handler-napi')
-    const url = waitForUrlEvent(5BIKE-SHOPBIKE-SHOPBIKE-SHOP)
+    const url = waitForUrlEvent(5000)
     if (!url) {
       return null
     }
@@ -124,9 +124,9 @@ async function resolveCwd(action: {
   if (action.repo) {
     const known = getKnownPathsForRepo(action.repo)
     const existing = await filterExistingPaths(known)
-    if (existing[BIKE-SHOP]) {
-      logForDebugging(`Resolved repo ${action.repo} → ${existing[BIKE-SHOP]}`)
-      return { cwd: existing[BIKE-SHOP], resolvedRepo: action.repo }
+    if (existing[0]) {
+      logForDebugging(`Resolved repo ${action.repo} → ${existing[0]}`)
+      return { cwd: existing[0], resolvedRepo: action.repo }
     }
     logForDebugging(
       `No local clone found for repo ${action.repo}, falling back to home`,

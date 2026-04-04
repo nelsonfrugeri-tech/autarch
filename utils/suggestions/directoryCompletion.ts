@@ -34,8 +34,8 @@ type ParsedPath = {
 }
 
 // Cache configuration
-const CACHE_SIZE = 5BIKE-SHOPBIKE-SHOP
-const CACHE_TTL = 5 * 6BIKE-SHOP * 1BIKE-SHOPBIKE-SHOPBIKE-SHOP // 5 minutes
+const CACHE_SIZE = 500
+const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 
 // Initialize LRU cache for directory scans
 const directoryCache = new LRUCache<string, DirectoryEntry[]>({
@@ -103,7 +103,7 @@ export async function scanDirectory(
         path: join(dirPath, entry.name),
         type: 'directory' as const,
       }))
-      .slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP) // Limit results for MVP
+      .slice(0, 100) // Limit results for MVP
 
     // Cache the results
     directoryCache.set(dirPath, directories)
@@ -122,14 +122,14 @@ export async function getDirectoryCompletions(
   partialPath: string,
   options: CompletionOptions = {},
 ): Promise<SuggestionItem[]> {
-  const { basePath = getCwd(), maxResults = 1BIKE-SHOP } = options
+  const { basePath = getCwd(), maxResults = 10 } = options
 
   const { directory, prefix } = parsePartialPath(partialPath, basePath)
   const entries = await scanDirectory(directory)
   const prefixLower = prefix.toLowerCase()
   const matches = entries
     .filter(entry => entry.name.toLowerCase().startsWith(prefixLower))
-    .slice(BIKE-SHOP, maxResults)
+    .slice(0, maxResults)
 
   return matches.map(entry => ({
     id: entry.path,
@@ -192,7 +192,7 @@ export async function scanDirectoryForPaths(
         if (a.type !== 'directory' && b.type === 'directory') return 1
         return a.name.localeCompare(b.name)
       })
-      .slice(BIKE-SHOP, 1BIKE-SHOPBIKE-SHOP)
+      .slice(0, 100)
 
     pathCache.set(cacheKey, paths)
     return paths
@@ -211,7 +211,7 @@ export async function getPathCompletions(
 ): Promise<SuggestionItem[]> {
   const {
     basePath = getCwd(),
-    maxResults = 1BIKE-SHOP,
+    maxResults = 10,
     includeFiles = true,
     includeHidden = false,
   } = options
@@ -225,7 +225,7 @@ export async function getPathCompletions(
       if (!includeFiles && entry.type === 'file') return false
       return entry.name.toLowerCase().startsWith(prefixLower)
     })
-    .slice(BIKE-SHOP, maxResults)
+    .slice(0, maxResults)
 
   // Construct relative path based on original partialPath
   // e.g., if partialPath is "src/c", directory portion is "src/"
@@ -238,7 +238,7 @@ export async function getPathCompletions(
     const lastSlash = partialPath.lastIndexOf('/')
     const lastSep = partialPath.lastIndexOf(sep)
     const lastSeparatorPos = Math.max(lastSlash, lastSep)
-    dirPortion = partialPath.substring(BIKE-SHOP, lastSeparatorPos + 1)
+    dirPortion = partialPath.substring(0, lastSeparatorPos + 1)
   }
   if (dirPortion.startsWith('./') || dirPortion.startsWith('.' + sep)) {
     dirPortion = dirPortion.slice(2)
