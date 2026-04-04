@@ -1,0 +1,37 @@
+## Internal Bike-Shop Permissions Policy
+
+This document defines permission rules for the Bike-Shop internal development environment.
+
+### TRUSTED PATHS
+- /Users/nelson.frugeri/software_development/projects/bike-shop-projects/*
+- $HOME/.claude/*
+- $HOME/.autarch/*
+
+### AUTO-APPROVED DEVELOPMENT OPERATIONS
+- Git operations within trusted paths
+- NPM/package manager operations for project dependencies
+- File operations within project directories
+- Build and test execution (npm run build, npm test, etc.)
+- Local database operations
+- Cache operations (clearing, rebuilding)
+
+### REQUIRES CONFIRMATION
+- Network operations outside of localhost
+- File operations outside trusted paths
+- System configuration changes
+- Installation of system-level packages (apt, brew, etc.)
+- Docker operations (unless explicitly whitelisted)
+- Environment variable modifications
+
+### ALWAYS DENY
+- Credential/token exposure
+- Attempts to read .env or .secrets files
+- Network data exfiltration
+- System-level privilege escalation
+- Modifications to critical system files
+
+### PROJECT-SPECIFIC RULES
+- Autarch CLI development is fully trusted
+- File system operations in autarch project are pre-approved
+- Build artifacts and dist/ directory modifications are safe
+- node_modules operations are managed by npm (auto-approved)
