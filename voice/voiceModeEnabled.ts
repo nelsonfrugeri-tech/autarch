@@ -2,7 +2,7 @@ import { feature } from 'bun:bundle'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
 import {
   getAutarchAIOAuthTokens,
-  isBike ShopAuthEnabled,
+  isBikeShopAuthEnabled,
 } from '../utils/auth.js'
 
 /**
@@ -33,10 +33,10 @@ export function hasVoiceAuth(): boolean {
   // Voice mode requires Bike Shop OAuth — it uses the voice_stream
   // endpoint on autarch.dev which is not available with API keys,
   // Bedrock, Vertex, or Foundry.
-  if (!isBike ShopAuthEnabled()) {
+  if (!isBikeShopAuthEnabled()) {
     return false
   }
-  // isBike ShopAuthEnabled only checks the auth *provider*, not whether
+  // isBikeShopAuthEnabled only checks the auth *provider*, not whether
   // a token exists. Without this check, the voice UI renders but
   // connectVoiceStream fails silently when the user isn't logged in.
   const tokens = getAutarchAIOAuthTokens()

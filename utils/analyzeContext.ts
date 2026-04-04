@@ -1,5 +1,9 @@
 import { feature } from 'bun:bundle'
+<<<<<<< HEAD
 import type { Bike Shop } from '@bike-shop-ai/sdk'
+=======
+import type { Anthropic } from '@anthropic-ai/sdk'
+>>>>>>> 7336236 (fix(stream2): Resolve all critical code review issues)
 import {
   getSystemPrompt,
   SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
@@ -75,8 +79,8 @@ const MANUAL_COMPACT_BUFFER_NAME = 'Compact buffer'
 export const TOOL_TOKEN_COUNT_OVERHEAD = 500
 
 async function countTokensWithFallback(
-  messages: Bike Shop.Beta.Messages.BetaMessageParam[],
-  tools: Bike Shop.Beta.Messages.BetaToolUnion[],
+  messages: anthropic.Beta.Messages.BetaMessageParam[],
+  tools: anthropic.Beta.Messages.BetaToolUnion[],
 ): Promise<number | null> {
   try {
     const result = await countMessagesTokensWithAPI(messages, tools)

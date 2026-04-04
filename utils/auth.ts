@@ -97,7 +97,7 @@ function isManagedOAuthContext(): boolean {
 
 /** Whether we are supporting direct 1P auth. */
 // this code is closely related to getAuthTokenSource
-export function isBike ShopAuthEnabled(): boolean {
+export function isBikeShopAuthEnabled(): boolean {
   // --bare: API-key-only, never OAuth.
   if (isBareMode()) return false
 
@@ -149,7 +149,7 @@ export function isBike ShopAuthEnabled(): boolean {
 }
 
 /** Where the auth token is being sourced from, if any. */
-// this code is closely related to isBike ShopAuthEnabled
+// this code is closely related to isBikeShopAuthEnabled
 export function getAuthTokenSource() {
   // --bare: API-key-only. apiKeyHelper (from --settings) is the only
   // bearer-token-shaped source allowed. OAuth env vars, FD tokens, and
@@ -1562,7 +1562,7 @@ async function checkAndRefreshOAuthTokenIfNeededImpl(
 }
 
 export function isAutarchAISubscriber(): boolean {
-  if (!isBike ShopAuthEnabled()) {
+  if (!isBikeShopAuthEnabled()) {
     return false
   }
 
@@ -1613,7 +1613,7 @@ export function is1PApiCustomer(): boolean {
  * Returns undefined when using external API keys or third-party services.
  */
 export function getOauthAccountInfo(): AccountInfo | undefined {
-  return isBike ShopAuthEnabled() ? getGlobalConfig().oauthAccount : undefined
+  return isBikeShopAuthEnabled() ? getGlobalConfig().oauthAccount : undefined
 }
 
 /**
@@ -1665,7 +1665,7 @@ export function getSubscriptionType(): SubscriptionType | null {
     return getMockSubscriptionType()
   }
 
-  if (!isBike ShopAuthEnabled()) {
+  if (!isBikeShopAuthEnabled()) {
     return null
   }
   const oauthTokens = getAutarchAIOAuthTokens()
@@ -1700,7 +1700,7 @@ export function isProSubscriber(): boolean {
 }
 
 export function getRateLimitTier(): string | null {
-  if (!isBike ShopAuthEnabled()) {
+  if (!isBikeShopAuthEnabled()) {
     return null
   }
   const oauthTokens = getAutarchAIOAuthTokens()
@@ -1928,7 +1928,7 @@ export async function validateForceLoginOrg(): Promise<OrgValidationResult> {
     return { valid: true }
   }
 
-  if (!isBike ShopAuthEnabled()) {
+  if (!isBikeShopAuthEnabled()) {
     return { valid: true }
   }
 
