@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ COMPLETE
 - **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ COMPLETE
 
+### Phase 1.5 - Integration & Runtime
+- **Issue #18**: Core Runtime & Module Loading - ✅ COMPLETE
+  - Recovered 8 missing core CLI files from claude-code reference
+  - Connected runtime pipeline: bin/autarch.js → main.tsx → Commander.js
+  - Implemented real CLI functionality (replaced fake script)
+  - Validated basic CLI operations (--help, --version, status)
+  - 117 files integrated, runtime fully operational
+
 ## [1.0.0] - 2026-04-04
 
 ### Added - Stream 1: Core & Services
