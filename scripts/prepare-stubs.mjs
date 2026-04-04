@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * Creates stub node_modules for Anthropic-internal packages
+ * that don't exist on npm but are referenced in the codebase.
+ * Run after npm install: node scripts/prepare-stubs.mjs
+ */
+import { mkdirSync, writeFileSync, existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = join(__dirname, '..');
+const nm = join(root, 'node_modules');
+
+const stubs = {
+  '@ant/computer-use-mcp': `
+export function bindSessionContext() { return {}; }
+export function buildComputerUseTools() { return []; }
+export function createComputerUseMcpServer() { return {}; }
+export const DEFAULT_GRANT_FLAGS = {};
+export const API_RESIZE_PARAMS = {};
+export function targetImageSize() { return {}; }
+export function getSentinelCategory() { return ""; }
+export default {};
+`,
+  '@ant/autarch-for-chrome-mcp': `
+export const BROWSER_TOOLS = [];
+export function createAutarchForChromeMcpServer() { return {}; }
+export default {};
+`,
+  '@ant/claude-for-chrome-mcp': `
+export const BROWSER_TOOLS = [];
+export default {};
+`,
+  '@ant/computer-use-input': `export default {};`,
+  '@ant/computer-use-swift': `export default {};`,
+  '@bike-shop-ai/sandbox-runtime': `
+export class SandboxManager { constructor() {} async run() { return {}; } }
+export default {};
+`,
+  '@bike-shop-ai/mcpb': `export default {};`,
+  'color-diff-napi': `
+export class ColorDiff {}
+export class ColorFile {}
+export function getSyntaxTheme() { return {}; }
+export default {};
+`,
+};
+
+for (const [pkg, content] of Object.entries(stubs)) {
+  const dir = join(nm, pkg);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({
+    name: pkg, version: '1.0.0', type: 'module', main: 'index.js',
+    exports: { '.': './index.js', './*': './index.js' }
+  }));
+  writeFileSync(join(dir, 'index.js'), content);
+
+  // For @ant/computer-use-mcp, also create sentinelApps subpath
+  if (pkg === '@ant/computer-use-mcp') {
+    writeFileSync(join(dir, 'sentinelApps.js'), content);
+  }
+  console.log(`✓ ${pkg}`);
+}
+
+console.log(`\nCreated ${Object.keys(stubs).length} stub packages.`);

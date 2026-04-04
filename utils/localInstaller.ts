@@ -160,3 +160,6 @@ export function getShellType(): string {
   if (shellPath.includes('fish')) return 'fish'
   return 'unknown'
 }
+
+// Re-export aliases for backward compatibility
+export function installOrUpdateClaudePackage(..._args: any[]): any { return; }

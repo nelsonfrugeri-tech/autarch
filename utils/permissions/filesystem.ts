@@ -1775,3 +1775,8 @@ export function checkReadableInternalPath(
 
   return { behavior: 'passthrough', message: '' }
 }
+
+// Re-export aliases for backward compatibility
+export { getClaudeTempDir as getAutarchTempDir };
+export { getClaudeTempDirName as getAutarchTempDirName };
+export { isClaudeSettingsPath as isAutarchSettingsPath };

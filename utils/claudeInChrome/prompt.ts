@@ -81,3 +81,7 @@ export const AUTARCH_IN_CHROME_SKILL_HINT = `**Browser Automation**: Chrome brow
  * authenticated Chrome (logged-in sites, OAuth, computer-use).
  */
 export const AUTARCH_IN_CHROME_SKILL_HINT_WITH_WEBBROWSER = `**Browser Automation**: Use WebBrowser for development (dev servers, JS eval, console, screenshots). Use autarch-in-chrome for the user's real Chrome when you need logged-in sessions, OAuth, or computer-use — invoke Skill(skill: "autarch-in-chrome") before any mcp__autarch-in-chrome__* tool.`
+
+// Re-export aliases for backward compatibility
+export { AUTARCH_IN_CHROME_SKILL_HINT as CLAUDE_IN_CHROME_SKILL_HINT };
+export { AUTARCH_IN_CHROME_SKILL_HINT_WITH_WEBBROWSER as CLAUDE_IN_CHROME_SKILL_HINT_WITH_WEBBROWSER };

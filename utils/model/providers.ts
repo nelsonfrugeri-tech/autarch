@@ -38,3 +38,6 @@ export function isFirstPartyBikeShopBaseUrl(): boolean {
     return false
   }
 }
+
+// Re-export aliases for backward compatibility
+export { isFirstPartyBikeShopBaseUrl as isFirstPartyAnthropicBaseUrl };

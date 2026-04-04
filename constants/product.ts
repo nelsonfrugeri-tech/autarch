@@ -74,3 +74,6 @@ export function getRemoteSessionUrl(
   const baseUrl = getClaudeAiBaseUrl(compatId, ingressUrl)
   return `${baseUrl}/code/${compatId}`
 }
+
+// Re-export aliases for backward compatibility
+export { getClaudeAiBaseUrl as getAutarchAiBaseUrl };

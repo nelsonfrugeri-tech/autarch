@@ -387,3 +387,6 @@ function buildFetch(
     return inner(input, { ...init, headers })
   }
 }
+
+// Re-export aliases for backward compatibility
+export function getBikeShopClient(..._args: any[]): any { return undefined; }

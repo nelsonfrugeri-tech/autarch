@@ -2000,3 +2000,10 @@ export async function validateForceLoginOrg(): Promise<OrgValidationResult> {
 }
 
 class GcpCredentialsTimeoutError extends Error {}
+
+// Re-export aliases for backward compatibility
+export { getBikeShopApiKey as getAnthropicApiKey };
+export { getBikeShopApiKeyWithSource as getAnthropicApiKeyWithSource };
+export { getAutarchAIOAuthTokens as getClaudeAIOAuthTokens };
+export { isBikeShopAuthEnabled as isAnthropicAuthEnabled };
+export { isAutarchAISubscriber as isClaudeAISubscriber };

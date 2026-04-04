@@ -1,4 +1,5 @@
-// Stub: This module is internal to Anthropic and not available in Autarch.
-// It will be replaced with Autarch-native implementation in Phase 2.
 export default {};
-
+export const ClaudeCodeInternalEvent = {
+  toJSON(obj: any) { return JSON.stringify(obj || {}); },
+  fromJSON(str: string) { try { return JSON.parse(str); } catch { return {}; } },
+} as any;

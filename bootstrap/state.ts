@@ -1756,3 +1756,8 @@ export function setPromptId(id: string | null): void {
   STATE.promptId = id
 }
 
+
+// Re-export aliases for backward compatibility
+export { getAdditionalDirectoriesForAutarchMd as getAdditionalDirectoriesForClaudeMd };
+export { setAdditionalDirectoriesForAutarchMd as setAdditionalDirectoriesForClaudeMd };
+export function isReplBridgeActive(..._args: any[]): any { return false; }

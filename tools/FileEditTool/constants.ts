@@ -9,3 +9,7 @@ export const GLOBAL_CLAUDE_FOLDER_PERMISSION_PATTERN = '~/.claude/**'
 
 export const FILE_UNEXPECTEDLY_MODIFIED_ERROR =
   'File has been unexpectedly modified. Read it again before attempting to write it.'
+
+// Re-export aliases for backward compatibility
+export { CLAUDE_FOLDER_PERMISSION_PATTERN as AUTARCH_FOLDER_PERMISSION_PATTERN };
+export { GLOBAL_CLAUDE_FOLDER_PERMISSION_PATTERN as GLOBAL_AUTARCH_FOLDER_PERMISSION_PATTERN };

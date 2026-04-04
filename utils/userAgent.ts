@@ -8,3 +8,6 @@
 export function getAutarchCodeUserAgent(): string {
   return `autarch-code/${MACRO.VERSION}`
 }
+
+// Re-export aliases for backward compatibility
+export { getAutarchCodeUserAgent as getClaudeCodeUserAgent };

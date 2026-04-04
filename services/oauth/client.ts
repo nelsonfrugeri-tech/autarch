@@ -564,3 +564,6 @@ export function storeOAuthAccountInfo({
     return { ...current, oauthAccount: accountInfo }
   })
 }
+
+// Re-export aliases for backward compatibility
+export { shouldUseClaudeAIAuth as shouldUseAutarchAIAuth };
