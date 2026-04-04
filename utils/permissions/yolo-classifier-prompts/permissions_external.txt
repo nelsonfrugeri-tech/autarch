@@ -1,0 +1,20 @@
+Default permission rules for external users:
+
+ALLOW by default:
+- Read operations on any file
+- List directory contents
+- Search/grep operations
+- Git status, log, diff (read-only git)
+
+REQUIRE APPROVAL:
+- Write/edit/create files
+- Delete files
+- Execute shell commands
+- Git operations that modify state (commit, push, checkout, etc.)
+- Network requests
+- Installing packages
+
+DENY:
+- Operations on files outside the project directory
+- Destructive git operations (force push, reset --hard)
+- Operations that could expose secrets or credentials
