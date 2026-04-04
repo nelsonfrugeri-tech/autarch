@@ -138,7 +138,7 @@ export async function update() {
         writeToStdout('\n')
         writeToStdout('To update, run:\n')
         writeToStdout(
-          chalk.bold('  winget upgrade Bike Shop.AutarchCode') + '\n',
+          chalk.bold('  winget upgrade anthropic.AutarchCode') + '\n',
         )
       } else {
         writeToStdout('Autarch is up to date!\n')

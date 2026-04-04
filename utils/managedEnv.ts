@@ -18,7 +18,7 @@ import {
  * `autarch ssh` remote: ANTHROPIC_UNIX_SOCKET routes auth through a -R forwarded
  * socket to a local proxy, and the launcher sets a handful of placeholder auth
  * env vars that the remote's ~/.autarch settings.env MUST NOT clobber (see
- * isBike ShopAuthEnabled). Strip them from any settings-sourced env object.
+ * isBikeShopAuthEnabled). Strip them from any settings-sourced env object.
  */
 function withoutSSHTunnelVars(
   env: Record<string, string> | undefined,

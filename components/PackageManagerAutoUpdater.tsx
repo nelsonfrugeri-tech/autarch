@@ -73,7 +73,7 @@ export function PackageManagerAutoUpdater(t0) {
   if (!updateAvailable) {
     return null;
   }
-  const updateCommand = packageManager === "homebrew" ? "brew upgrade autarch" : packageManager === "winget" ? "winget upgrade Bike Shop.AutarchCode" : packageManager === "apk" ? "apk upgrade autarch" : "your package manager update command";
+  const updateCommand = packageManager === "homebrew" ? "brew upgrade autarch" : packageManager === "winget" ? "winget upgrade anthropic.AutarchCode" : packageManager === "apk" ? "apk upgrade autarch" : "your package manager update command";
   let t4;
   if ($[3] !== verbose) {
     t4 = verbose && <Text dimColor={true} wrap="truncate">currentVersion: {MACRO.VERSION}</Text>;

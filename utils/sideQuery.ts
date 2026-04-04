@@ -1,4 +1,4 @@
-import type Bike Shop from '@anthropic-ai/sdk'
+import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
 import {
   getLastApiCompletionTimestamp,
@@ -18,13 +18,13 @@ import { getModelBetas, modelSupportsStructuredOutputs } from './betas.js'
 import { computeFingerprint } from './fingerprint.js'
 import { normalizeModelStringForAPI } from './model/model.js'
 
-type MessageParam = Bike Shop.MessageParam
-type TextBlockParam = Bike Shop.TextBlockParam
-type Tool = Bike Shop.Tool
-type ToolChoice = Bike Shop.ToolChoice
-type BetaMessage = Bike Shop.Beta.Messages.BetaMessage
-type BetaJSONOutputFormat = Bike Shop.Beta.Messages.BetaJSONOutputFormat
-type BetaThinkingConfigParam = Bike Shop.Beta.Messages.BetaThinkingConfigParam
+type MessageParam = anthropic.MessageParam
+type TextBlockParam = anthropic.TextBlockParam
+type Tool = anthropic.Tool
+type ToolChoice = anthropic.ToolChoice
+type BetaMessage = anthropic.Beta.Messages.BetaMessage
+type BetaJSONOutputFormat = anthropic.Beta.Messages.BetaJSONOutputFormat
+type BetaThinkingConfigParam = anthropic.Beta.Messages.BetaThinkingConfigParam
 
 export type SideQueryOptions = {
   /** Model to use for the query */

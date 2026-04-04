@@ -238,11 +238,11 @@ export const ConfigTool = buildTool({
         '../../voice/voiceModeEnabled.js'
       )
       if (!isVoiceModeEnabled()) {
-        const { isBike ShopAuthEnabled } = await import('../../utils/auth.js')
+        const { isBikeShopAuthEnabled } = await import('../../utils/auth.js')
         return {
           data: {
             success: false,
-            error: !isBike ShopAuthEnabled()
+            error: !isBikeShopAuthEnabled()
               ? 'Voice mode requires a Autarch.ai account. Please run /login to sign in.'
               : 'Voice mode is not available.',
           },

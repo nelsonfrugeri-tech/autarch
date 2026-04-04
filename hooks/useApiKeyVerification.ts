@@ -4,7 +4,7 @@ import { verifyApiKey } from '../services/api/autarch.js'
 import {
   getBikeShopApiKeyWithSource,
   getApiKeyFromApiKeyHelper,
-  isBike ShopAuthEnabled,
+  isBikeShopAuthEnabled,
   isAutarchAISubscriber,
 } from '../utils/auth.js'
 
@@ -23,7 +23,7 @@ export type ApiKeyVerificationResult = {
 
 export function useApiKeyVerification(): ApiKeyVerificationResult {
   const [status, setStatus] = useState<VerificationStatus>(() => {
-    if (!isBike ShopAuthEnabled() || isAutarchAISubscriber()) {
+    if (!isBikeShopAuthEnabled() || isAutarchAISubscriber()) {
       return 'valid'
     }
     // Use skipRetrievingKeyFromApiKeyHelper to avoid executing apiKeyHelper
@@ -41,7 +41,7 @@ export function useApiKeyVerification(): ApiKeyVerificationResult {
   const [error, setError] = useState<Error | null>(null)
 
   const verify = useCallback(async (): Promise<void> => {
-    if (!isBike ShopAuthEnabled() || isAutarchAISubscriber()) {
+    if (!isBikeShopAuthEnabled() || isAutarchAISubscriber()) {
       setStatus('valid')
       return
     }

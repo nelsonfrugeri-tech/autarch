@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import type Bike Shop from '@anthropic-ai/sdk'
+import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
 import { mkdir, writeFile } from 'fs/promises'
 import { dirname, join } from 'path'
@@ -457,7 +457,7 @@ export function buildTranscriptForClassifier(
  * getUserContext), the classifier proceeds without CLAUDE.md — same as
  * pre-PR behavior.
  */
-function buildAutarchMdMessage(): Bike Shop.MessageParam | null {
+function buildAutarchMdMessage(): anthropic.MessageParam | null {
   const autarchMd = getCachedAutarchMdContent()
   if (autarchMd === null) return null
   return {
@@ -607,7 +607,7 @@ function parseXmlThinking(text: string): string | null {
  * Extract usage stats from an API response.
  */
 function extractUsage(
-  result: Bike Shop.Beta.Messages.BetaMessage,
+  result: anthropic.Beta.Messages.BetaMessage,
 ): ClassifierUsage {
   return {
     inputTokens: result.usage.input_tokens,
@@ -622,7 +622,7 @@ function extractUsage(
  * non-enumerable `_request_id` property on response objects.
  */
 function extractRequestId(
-  result: Bike Shop.Beta.Messages.BetaMessage,
+  result: anthropic.Beta.Messages.BetaMessage,
 ): string | undefined {
   return (result as { _request_id?: string | null })._request_id ?? undefined
 }
@@ -709,11 +709,11 @@ function getClassifierThinkingConfig(
  * prompt caching (1h TTL) across calls.
  */
 async function classifyYoloActionXml(
-  prefixMessages: Bike Shop.MessageParam[],
+  prefixMessages: anthropic.MessageParam[],
   systemPrompt: string,
   userPrompt: string,
   userContentBlocks: Array<
-    Bike Shop.TextBlockParam | Bike Shop.ImageBlockParam
+    anthropic.TextBlockParam | anthropic.ImageBlockParam
   >,
   model: string,
   promptLengths: {
@@ -739,7 +739,7 @@ async function classifyYoloActionXml(
         ? 'xml_fast'
         : 'xml_thinking'
   const xmlSystemPrompt = replaceOutputFormatWithXml(systemPrompt)
-  const systemBlocks: Bike Shop.TextBlockParam[] = [
+  const systemBlocks: anthropic.TextBlockParam[] = [
     {
       type: 'text' as const,
       text: xmlSystemPrompt,
@@ -758,7 +758,7 @@ async function classifyYoloActionXml(
   // Wrap all content (transcript + action) in <transcript> tags.
   // The action is the final tool_use block in the transcript.
   const wrappedContent: Array<
-    Bike Shop.TextBlockParam | Bike Shop.ImageBlockParam
+    anthropic.TextBlockParam | anthropic.ImageBlockParam
   > = [
     { type: 'text' as const, text: '<transcript>\n' },
     ...userContentBlocks,
@@ -1031,13 +1031,13 @@ export async function classifyYoloAction(
   const systemPrompt = await buildYoloSystemPrompt(context)
   const transcriptEntries = buildTranscriptEntries(messages)
   const autarchMdMessage = buildAutarchMdMessage()
-  const prefixMessages: Bike Shop.MessageParam[] = autarchMdMessage
+  const prefixMessages: anthropic.MessageParam[] = autarchMdMessage
     ? [autarchMdMessage]
     : []
 
   let toolCallsLength = actionCompact.length
   let userPromptsLength = 0
-  const userContentBlocks: Bike Shop.TextBlockParam[] = []
+  const userContentBlocks: anthropic.TextBlockParam[] = []
   for (const entry of transcriptEntries) {
     for (const block of entry.content) {
       const serialized = toCompactBlock(block, entry.role, lookup)
