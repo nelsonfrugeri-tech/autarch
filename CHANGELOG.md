@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - CRITICAL: Restore Real API Domains (Issue #23)
+- **Root cause:** Rebranding incorrectly replaced `api.anthropic.com` → `api.bike-shop.dev` (non-existent domain)
+- **Fixed 73 source files** — restored all API endpoints to real Anthropic domains
+- **Restored API headers** — `anthropic-version`, `anthropic-beta` (were `bike-shop-version`, `bike-shop-beta`)
+- **Restored OAuth endpoints** — `api.anthropic.com/api/oauth/claude_cli/*`
+- **Fixed stub exports** — `@anthropic-ai/sandbox-runtime` now exports `SandboxRuntimeConfigSchema`
+- **Renamed prompt file** — `permissions_bike-shop.txt` → `permissions_anthropic.txt`
+- **Result:** CLI now connects to real Anthropic API instead of fake `bike-shop.dev`
+
 ### Fixed - Missing Dependencies & TypeScript Compilation (Issue #17)
 - **Missing prompt files** - Created `/utils/permissions/yolo-classifier-prompts/` directory with:
   - `auto_mode_system_prompt.txt` - Permission classifier system prompt for Autarch
