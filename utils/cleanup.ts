@@ -471,7 +471,7 @@ export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
     // integrity check + GC of the ENTIRE cache — O(all content blobs).
     // On large caches this took 60+ seconds and blocked the event loop.
     const stream = cacache.ls.stream(npmCachePath)
-    const bike-shopEntries: { key: string; time: number }[] = []
+    const bikeshopEntries: { key: string; time: number }[] = []
     for await (const entry of stream as AsyncIterable<{
       key: string
       time: number

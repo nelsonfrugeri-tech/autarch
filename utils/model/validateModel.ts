@@ -8,7 +8,7 @@ import {
   APIError,
   APIConnectionError,
   AuthenticationError,
-} from '@bike-shop-ai/sdk'
+} from '@anthropic-ai/sdk'
 import { getModelStrings } from './modelStrings.js'
 
 // Cache valid models to avoid repeated API calls

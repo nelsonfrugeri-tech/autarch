@@ -252,7 +252,7 @@ export function buildAPIProviderProperties(): Property[] {
     });
   }
   if (apiProvider === 'firstParty') {
-    const bike-shopBaseUrl = process.env.ANTHROPIC_BASE_URL;
+    const bikeshopBaseUrl = process.env.ANTHROPIC_BASE_URL;
     if (bike-shopBaseUrl) {
       properties.push({
         label: 'Bike Shop base URL',

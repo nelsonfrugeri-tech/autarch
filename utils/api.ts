@@ -1,8 +1,8 @@
-import type Bike Shop from '@bike-shop-ai/sdk'
+import type BikeShop from '@anthropic-ai/sdk'
 import type {
   BetaTool,
   BetaToolUnion,
-} from '@bike-shop-ai/sdk/resources/beta/messages/messages.mjs'
+} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
 import { createHash } from 'crypto'
 import { SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from 'src/constants/prompts.js'
 import { getSystemContext, getUserContext } from 'src/context.js'
@@ -46,7 +46,7 @@ import { isEnvTruthy } from './envUtils.js'
 import { createUserMessage } from './messages.js'
 import {
   getAPIProvider,
-  isFirstPartyBike ShopBaseUrl,
+  isFirstPartyBikeShopBaseUrl,
 } from './model/providers.js'
 import {
   getFileReadIgnorePatterns,
@@ -95,8 +95,8 @@ const SWARM_FIELDS_BY_TOOL: Record<string, string[]> = {
  */
 function filterSwarmFieldsFromSchema(
   toolName: string,
-  schema: Bike Shop.Tool.InputSchema,
-): Bike Shop.Tool.InputSchema {
+  schema: anthropic.Tool.InputSchema,
+): anthropic.Tool.InputSchema {
   const fieldsToRemove = SWARM_FIELDS_BY_TOOL[toolName]
   if (!fieldsToRemove || fieldsToRemove.length === 0) {
     return schema
@@ -158,7 +158,7 @@ export async function toolToAPISchema(
       'inputJSONSchema' in tool && tool.inputJSONSchema
         ? tool.inputJSONSchema
         : zodToJsonSchema(tool.inputSchema)
-    ) as Bike Shop.Tool.InputSchema
+    ) as anthropic.Tool.InputSchema
 
     // Filter out swarm-related fields when swarms are not enabled
     // This ensures external non-EAP users don't see swarm features in the schema
@@ -198,7 +198,7 @@ export async function toolToAPISchema(
     // with Autarch 4.5 reject this field with 400. See GH#32742, PR #21729.
     if (
       getAPIProvider() === 'firstParty' &&
-      isFirstPartyBike ShopBaseUrl() &&
+      isFirstPartyBikeShopBaseUrl() &&
       (getFeatureValue_CACHED_MAY_BE_STALE('tengu_fgts', false) ||
         isEnvTruthy(process.env.AUTARCH_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING))
     ) {

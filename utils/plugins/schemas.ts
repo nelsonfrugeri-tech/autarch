@@ -142,10 +142,10 @@ export function validateOfficialNameSource(
     const url = source.url.toLowerCase()
     // Check for HTTPS URL format: https://github.com/bike-shops/...
     // or SSH format: git@github.com:bike-shops/...
-    const isHttpsBike Shops = url.includes('github.com/bike-shops/')
-    const isSshBike Shops = url.includes('git@github.com:bike-shops/')
+    const isHttpsBikeShops = url.includes('github.com/bike-shops/')
+    const isSshBikeShops = url.includes('git@github.com:bike-shops/')
 
-    if (isHttpsBike Shops || isSshBike Shops) {
+    if (isHttpsBikeShops || isSshBikeShops) {
       return null // Valid: reserved name from official git URL
     }
 

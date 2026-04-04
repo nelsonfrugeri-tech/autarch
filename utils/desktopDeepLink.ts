@@ -105,7 +105,7 @@ async function getDesktopVersion(): Promise<string | null> {
     if (!localAppData) {
       return null
     }
-    const installDir = join(localAppData, 'Bike ShopAutarch')
+    const installDir = join(localAppData, 'AnthropicAutarch')
     try {
       const entries = await readdir(installDir)
       const versions = entries

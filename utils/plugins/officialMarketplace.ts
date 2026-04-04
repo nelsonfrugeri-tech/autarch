@@ -2,7 +2,7 @@
  * Constants for the official Bike Shop plugins marketplace.
  *
  * The official marketplace is hosted on GitHub and provides first-party
- * plugins developed by Bike Shop. This file defines the constants needed
+ * plugins developed by anthropic. This file defines the constants needed
  * to install and identify this marketplace.
  */
 
