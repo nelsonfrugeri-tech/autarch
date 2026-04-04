@@ -57,7 +57,7 @@ const BASE_PROMPT: string = feature('TRANSCRIPT_CLASSIFIER')
 
 // External template is loaded separately so it's available for
 // `autarch auto-mode defaults` even in ant builds. Ant builds use
-// permissions_bike-shop.txt at runtime but should dump external defaults.
+// permissions_anthropic.txt at runtime but should dump external defaults.
 const EXTERNAL_PERMISSIONS_TEMPLATE: string = feature('TRANSCRIPT_CLASSIFIER')
   ? txtRequire(require('./yolo-classifier-prompts/permissions_external.txt'))
   : ''
@@ -511,7 +511,7 @@ export async function buildYoloSystemPrompt(
   // All three sections use the same <foo_to_replace>...</foo_to_replace>
   // delimiter pattern. The external template wraps its defaults inside the
   // tags, so user-provided values REPLACE the defaults entirely. The
-  // bike-shop template keeps its defaults outside the tags and uses an empty
+  // anthropic template keeps its defaults outside the tags and uses an empty
   // tag pair at the end of each section, so user-provided values are
   // strictly ADDITIVE.
   const userAllow = allowDescriptions.length
@@ -1315,7 +1315,7 @@ type AutoModeConfig = {
    */
   twoStageClassifier?: boolean | 'fast' | 'thinking'
   /**
-   * Ant builds normally use permissions_bike-shop.txt; when true, use
+   * Ant builds normally use permissions_anthropic.txt; when true, use
    * permissions_external.txt instead (dogfood the external template).
    */
   forceExternalPermissions?: boolean

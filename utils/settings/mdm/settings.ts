@@ -2,7 +2,7 @@
  * MDM (Mobile Device Management) profile enforcement for Autarch managed settings.
  *
  * Reads enterprise settings from OS-level MDM configuration:
- * - macOS: `com.bike-shop.autarchcode` preference domain
+ * - macOS: `com.anthropic.claudecode` preference domain
  *   (MDM profiles at /Library/Managed Preferences/ only — not user-writable ~/Library/Preferences/)
  * - Windows: `HKLM\SOFTWARE\Policies\AutarchCode` (admin-only)
  *   and `HKCU\SOFTWARE\Policies\AutarchCode` (user-writable, lowest priority)

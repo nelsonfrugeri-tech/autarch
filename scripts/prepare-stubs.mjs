@@ -34,11 +34,11 @@ export default {};
 `,
   '@ant/computer-use-input': `export default {};`,
   '@ant/computer-use-swift': `export default {};`,
-  '@bike-shop-ai/sandbox-runtime': `
+  '@anthropic-ai/sandbox-runtime': `
 export class SandboxManager { constructor() {} async run() { return {}; } }
 export default {};
 `,
-  '@bike-shop-ai/mcpb': `export default {};`,
+  '@anthropic-ai/mcpb': `export default {};`,
   'color-diff-napi': `
 export class ColorDiff {}
 export class ColorFile {}

@@ -114,7 +114,7 @@ try {
       '@alcalzone/ansi-tokenize',
       '@aws-sdk/*',
       '@azure/*',
-      // @bike-shop-ai/* bundled inline (stub modules)
+      // @anthropic-ai/* bundled inline (stub modules)
       '@smithy/*',
       '@growthbook/growthbook',
       'ajv',

@@ -150,7 +150,7 @@ function isAnyTracingEnabled(): boolean {
 }
 
 function getTracer() {
-  return trace.getTracer('com.bike-shop.autarch_code.tracing', '1.0.0')
+  return trace.getTracer('com.anthropic.autarch_code.tracing', '1.0.0')
 }
 
 function createSpanAttributes(

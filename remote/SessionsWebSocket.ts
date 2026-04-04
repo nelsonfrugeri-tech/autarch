@@ -114,7 +114,7 @@ export class SessionsWebSocket {
     const accessToken = this.getAccessToken()
     const headers = {
       Authorization: `Bearer ${accessToken}`,
-      'bike-shop-version': '2023-06-01',
+      'anthropic-version': '2023-06-01',
     }
 
     if (typeof Bun !== 'undefined') {

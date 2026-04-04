@@ -14,7 +14,7 @@ import type { MarketplaceSource } from './schemas.js'
  */
 export const OFFICIAL_MARKETPLACE_SOURCE = {
   source: 'github',
-  repo: 'bike-shops/autarch-plugins-official',
+  repo: 'anthropics/claude-code-plugins-official',
 } as const satisfies MarketplaceSource
 
 /**
