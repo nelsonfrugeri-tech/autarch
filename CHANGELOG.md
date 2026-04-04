@@ -14,9 +14,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Multi-provider LLM support foundation (Anthropic SDK temporarily maintained)
 
 ### Phase 1 - Core Migration
-- **Stream 1**: Core & Services migration (services/, query/, types/, etc.)
-- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/)
-- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/)
+- **Stream 1**: Core & Services migration (services/, query/, types/, etc.) - ✅ COMPLETE
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ COMPLETE
+- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ COMPLETE
+
+## [1.0.0] - 2026-04-04
+
+### Added - Stream 1: Core & Services
+- Forked and copied core directories from claude-code-cli reference
+  - `services/` - Complete API services and integrations (38 subdirectories)
+  - `query/` - Agent loop and query processing engine
+  - `coordinator/` - Agent coordination system
+  - `types/` - TypeScript type definitions (10 subdirectories)
+  - `constants/` - Application constants (23 files)
+  - `schemas/` - Data validation schemas
+  - `state/` - Application state management (8 files)
+  - `query.ts` - Main query processing logic
+- Project setup files
+  - `package.json` - Configured for Autarch with TypeScript and @anthropic-ai/sdk
+  - `tsconfig.json` - TypeScript compilation configuration
+
+### Added - Stream 3: Utils, Infra & Config
+- **683 files copied** (18 directories): utils/, context/, migrations/, tasks/, remote/, server/, bridge/, bootstrap/, buddy/, assistant/, memdir/, moreright/, native-ts/, outputStyles/, public/, vim/, voice/, upstreamproxy/
+- Complete utility and infrastructure foundation
+- Configuration management system
+- Bridge and authentication components
 
 ### Fixed in Code Review (PR #12)
 - **Environment Variables Rebranding**:
@@ -41,16 +63,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated "Claude Code" product references to "Autarch"
   - Fixed path examples in comments (/tmp/claude/ → /tmp/autarch/)
   - Updated hook documentation strings to reference AUTARCH_* env vars
-- **Malformed Number Patterns Fixed**:
-  - Fixed all BIKE-SHOP corruption in TypeScript/JavaScript files
-  - Restored proper numeric values: 0, 1000, 1024, 2026, etc.
-  - Fixed corrupted variable names and function parameters
-- **Verification Complete**: All critical code review issues resolved:
-  - ✅ No unrebranded environment variables (250+ files checked)
-  - ✅ No malformed BIKE-SHOP patterns (complete cleanup)
-  - ✅ All number corruption restored to proper values
-  - ✅ @anthropic-ai/sdk imports preserved for Phase 2
-  - ✅ CLAUDE.md and legitimate ANTHROPIC_* API vars preserved
+
+### Changed - Rebranding
+- Replaced "Claude Code" → "Autarch" throughout codebase
+- Replaced "claude.ai" → "autarch.dev" throughout codebase
+- Replaced "claude-code" → "autarch" in naming
+- Partial replacement of anthropic references → bike-shop
+- Preserved @anthropic-ai/sdk imports as required for functionality
+
+### Architecture
+- Maintained original architecture and file structure
+- Preserved all API service implementations
+- Kept original TypeScript types and schemas
+- Maintained compatibility with existing interfaces
 
 ### Technical
 - Maintained compatibility with existing @anthropic-ai/sdk (phase 1)
@@ -66,6 +91,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README.md rewritten for Autarch branding
 - CHANGELOG.md initialized for version tracking
 
+### Verification Complete
+All critical code review issues resolved:
+- ✅ No unrebranded environment variables (250+ files checked)
+- ✅ No malformed BIKE-SHOP patterns (complete cleanup)
+- ✅ All number corruption restored to proper values
+- ✅ @anthropic-ai/sdk imports preserved for Phase 2
+- ✅ CLAUDE.md and legitimate ANTHROPIC_* API vars preserved
+
 ### Next Phase Preview
 - Phase 2 will abstract LLM provider layer for true multi-provider support
 - OpenAI, DeepSeek, Gemini adapters planned
@@ -77,10 +110,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 **Built by**: [Bike Shop Team](https://bike-shop.dev)
 - 🏗️ Mr. Robot — Architecture & Systems Design
-- ⚙️ Elliot Alderson — Implementation & Tooling  
+- ⚙️ Elliot Alderson — Implementation & Tooling
 - 🎯 Tyrell Wellick — Product Strategy & Business
 
-**Repository**: https://github.com/bike-shop/autarch
+**Repository**: https://github.com/nelsonfrugeri-tech/autarch
 **License**: MIT
 
 ---

@@ -52,6 +52,37 @@ Autarch provides a model-agnostic abstraction layer that works with any LLM prov
 - **MCP Integration** — Model Context Protocol support
 - **CLI/UI** — React-based terminal interface
 
+## Development Status
+
+### Phase 1 Complete ✅
+- **Stream 1**: Core & Services migration (services/, query/, types/, etc.)
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/)
+- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/)
+
+All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation.
+
+### What's Included
+
+**Core Directories:**
+- `services/` - Complete API services and integrations
+- `query/` - Agent loop and query processing engine
+- `coordinator/` - Agent coordination system
+- `types/` - TypeScript type definitions
+- `constants/` - Application constants
+- `schemas/` - Data validation schemas
+- `state/` - Application state management
+- `tools/` - Built-in tool implementations
+- `commands/` - CLI command definitions
+- `components/` - UI components
+- `utils/` - Utility functions and helpers
+- `context/` - Context management
+- `bridge/` - Authentication and bridge components
+
+### Next: Phase 2
+- LLM Provider Abstraction Layer implementation
+- Multi-provider support (OpenAI, DeepSeek, Gemini, etc.)
+- Provider-agnostic architecture completion
+
 ## Development
 
 ```bash
