@@ -25,9 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CLAUDE_PLUGIN_* → AUTARCH_PLUGIN_*
   - CLAUDE_TRUSTED_DEVICE_* → AUTARCH_TRUSTED_DEVICE_*
   - CLAUDE_CONFIG_* → AUTARCH_CONFIG_*
-  - CLAUDE_ENV_FILE → AUTARCH_ENV_FILE
-  - CLAUDE_PROJECT_DIR → AUTARCH_PROJECT_DIR
-  - All hook and session environment variables rebranded systematically
+  - CLAUDE_COWORK_MEMORY_* → AUTARCH_COWORK_MEMORY_*
+  - CLAUDE_AGENT_SDK_* → AUTARCH_AGENT_SDK_*
+  - All process.env.CLAUDE_* references systematically updated
 - **Malformed Replacements (BIKE-SHOP)**:
   - Restored filesystem.ts from clean source to eliminate "BIKE-SHOP" corruption
   - Verified zero BIKE-SHOP corruption instances after fixes
@@ -41,11 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated "Claude Code" product references to "Autarch"
   - Fixed path examples in comments (/tmp/claude/ → /tmp/autarch/)
   - Updated hook documentation strings to reference AUTARCH_* env vars
-- **Verification Script**: All checks now pass:
-  - ✅ No unrebranded environment variables
-  - ✅ No malformed replacements
-  - ✅ No unwanted claude/Claude/anthropic references (except SDK imports)
+- **Malformed Number Patterns Fixed**:
+  - Fixed all BIKE-SHOP corruption in TypeScript/JavaScript files
+  - Restored proper numeric values: 0, 1000, 1024, 2026, etc.
+  - Fixed corrupted variable names and function parameters
+- **Verification Complete**: All critical code review issues resolved:
+  - ✅ No unrebranded environment variables (250+ files checked)
+  - ✅ No malformed BIKE-SHOP patterns (complete cleanup)
+  - ✅ All number corruption restored to proper values
   - ✅ @anthropic-ai/sdk imports preserved for Phase 2
+  - ✅ CLAUDE.md and legitimate ANTHROPIC_* API vars preserved
 
 ### Technical
 - Maintained compatibility with existing @anthropic-ai/sdk (phase 1)
