@@ -3,7 +3,7 @@ import { BASE_CHROME_PROMPT } from '../../utils/autarchInChrome/prompt.js'
 import { shouldAutoEnableAutarchInChrome } from '../../utils/autarchInChrome/setup.js'
 import { registerBundledSkill } from '../bundledSkills.js'
 
-const CLAUDE_IN_CHROME_MCP_TOOLS = BROWSER_TOOLS.map(
+const AUTARCH_IN_CHROME_MCP_TOOLS = BROWSER_TOOLS.map(
   tool => `mcp__autarch-in-chrome__${tool.name}`,
 )
 
@@ -20,7 +20,7 @@ export function registerAutarchInChromeSkill(): void {
       'Automates your Chrome browser to interact with web pages - clicking elements, filling forms, capturing screenshots, reading console logs, and navigating sites. Opens pages in new tabs within your existing Chrome session. Requires site-level permissions before executing (configured in the extension).',
     whenToUse:
       'When the user wants to interact with web pages, automate browser tasks, capture screenshots, read console logs, or perform any browser-based actions. Always invoke BEFORE attempting to use any mcp__autarch-in-chrome__* tools.',
-    allowedTools: CLAUDE_IN_CHROME_MCP_TOOLS,
+    allowedTools: AUTARCH_IN_CHROME_MCP_TOOLS,
     userInvocable: true,
     isEnabled: () => shouldAutoEnableAutarchInChrome(),
     async getPromptForCommand(args) {

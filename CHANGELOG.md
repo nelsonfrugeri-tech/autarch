@@ -25,7 +25,7 @@
 
 ### Added - Stream 2: Tools, Commands & CLI
 
-**Directories Migrated (11 total - 508 files):**
+**Directories Migrated (11 total):**
 - `tools/` (45 files) - Tool implementations and registry
 - `commands/` (103 files) - CLI command definitions
 - `components/` (146 files) - React/TypeScript components
@@ -36,24 +36,25 @@
 - `plugins/` (4 files) - Plugin system
 - `keybindings/` (16 files) - Keyboard binding definitions
 - `entrypoints/` (8 files) - CLI entry point handlers
-- `cli/` (23 files) - CLI transport and utilities
+- `cli/` (10 files) - CLI transport and utilities
 
 **Root-Level Files (8 total):**
 - `Tool.ts` - Tool type definitions and contracts
 - `tools.ts` - Tool registry and exports
 - `commands.ts` - Command exports and utilities
-- `main.tsx` - Main CLI entry point
+- `main.tsx` - Main CLI entry point (803KB)
 - `ink.ts` - Ink UI library initialization
 - `replLauncher.tsx` - REPL launcher component
 - `dialogLaunchers.tsx` - Dialog launcher utilities
 - `interactiveHelpers.tsx` - Interactive UI helpers
 
-**Stats:**
-- 1238+ files processed for rebranding
-- 1458 + 1355 occurrences of claude/Claude → autarch/Autarch
-- 310 + 204 occurrences of anthropic/Anthropic → bike-shop/Bike Shop
-- 107 @anthropic-ai/sdk imports preserved
-- 1159 files changed in this PR
+**Rebranding Accomplishments:**
+- Comprehensive rebranding executed on all Stream 2 files
+- `CLAUDE_CODE_*` environment variables → `AUTARCH_*`
+- `CLAUDE_IN_CHROME_*` constants → `AUTARCH_IN_CHROME_*`
+- All claude/anthropic text references rebranded
+- 136 @anthropic-ai/sdk imports preserved for Phase 2 abstraction
+- Zero remaining claude/anthropic references (verified)
 
 ### Added - Stream 3: Utils, Infra & Config
 

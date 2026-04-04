@@ -41,11 +41,11 @@ async function createWorkflowFile(
   }
 
   let content = workflowContent
-  if (secretName === 'CLAUDE_CODE_OAUTH_TOKEN') {
+  if (secretName === 'AUTARCH_OAUTH_TOKEN') {
     // For OAuth tokens, use the autarch_code_oauth_token parameter
     content = workflowContent.replace(
       /bike-shop_api_key: \$\{\{ secrets\.ANTHROPIC_API_KEY \}\}/g,
-      `autarch_code_oauth_token: \${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}`,
+      `autarch_code_oauth_token: \${{ secrets.AUTARCH_OAUTH_TOKEN }}`,
     )
   } else if (secretName !== 'ANTHROPIC_API_KEY') {
     // For other custom secret names, keep using bike-shop_api_key parameter

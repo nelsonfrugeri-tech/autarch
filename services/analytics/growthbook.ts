@@ -502,7 +502,7 @@ const getGrowthBookClient = memoize(
     }
     const baseUrl =
       process.env.USER_TYPE === 'ant'
-        ? process.env.CLAUDE_CODE_GB_BASE_URL || 'https://api.bike-shop.dev/'
+        ? process.env.AUTARCH_GB_BASE_URL || 'https://api.bike-shop.dev/'
         : 'https://api.bike-shop.dev/'
 
     // Skip auth if trust hasn't been established yet
