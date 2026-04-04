@@ -54,7 +54,7 @@ export function getMCPUserAgent(): string {
 // operators match in robots.txt); the autarch-code suffix lets them distinguish
 // local CLI traffic from autarch.dev server-side fetches.
 export function getWebFetchUserAgent(): string {
-  return `Autarch-User (${getAutarchCodeUserAgent()}; +https://support.bike-shop.com/)`
+  return `Autarch-User (${getAutarchCodeUserAgent()}; +https://support.anthropic.com/)`
 }
 
 export type AuthHeaders = {
@@ -78,7 +78,7 @@ export function getAuthHeaders(): AuthHeaders {
     return {
       headers: {
         Authorization: `Bearer ${oauthTokens.accessToken}`,
-        'bike-shop-beta': OAUTH_BETA_HEADER,
+        'anthropic-beta': OAUTH_BETA_HEADER,
       },
     }
   }

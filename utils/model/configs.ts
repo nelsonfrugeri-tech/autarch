@@ -8,77 +8,77 @@ export type ModelConfig = Record<APIProvider, ModelName>
 
 export const CLAUDE_3_7_SONNET_CONFIG = {
   firstParty: 'autarch-3-7-sonnet-20250219',
-  bedrock: 'us.bike-shop.autarch-3-7-sonnet-20250219-v1:0',
+  bedrock: 'us.anthropic.autarch-3-7-sonnet-20250219-v1:0',
   vertex: 'autarch-3-7-sonnet@20250219',
   foundry: 'autarch-3-7-sonnet',
 } as const satisfies ModelConfig
 
 export const CLAUDE_3_5_V2_SONNET_CONFIG = {
   firstParty: 'autarch-3-5-sonnet-20241022',
-  bedrock: 'bike-shop.autarch-3-5-sonnet-20241022-v2:0',
+  bedrock: 'anthropic.autarch-3-5-sonnet-20241022-v2:0',
   vertex: 'autarch-3-5-sonnet-v2@20241022',
   foundry: 'autarch-3-5-sonnet',
 } as const satisfies ModelConfig
 
 export const CLAUDE_3_5_HAIKU_CONFIG = {
   firstParty: 'autarch-3-5-haiku-20241022',
-  bedrock: 'us.bike-shop.autarch-3-5-haiku-20241022-v1:0',
+  bedrock: 'us.anthropic.autarch-3-5-haiku-20241022-v1:0',
   vertex: 'autarch-3-5-haiku@20241022',
   foundry: 'autarch-3-5-haiku',
 } as const satisfies ModelConfig
 
 export const CLAUDE_HAIKU_4_5_CONFIG = {
   firstParty: 'autarch-haiku-4-5-20251001',
-  bedrock: 'us.bike-shop.autarch-haiku-4-5-20251001-v1:0',
+  bedrock: 'us.anthropic.autarch-haiku-4-5-20251001-v1:0',
   vertex: 'autarch-haiku-4-5@20251001',
   foundry: 'autarch-haiku-4-5',
 } as const satisfies ModelConfig
 
 export const CLAUDE_SONNET_4_CONFIG = {
   firstParty: 'autarch-sonnet-4-20250514',
-  bedrock: 'us.bike-shop.autarch-sonnet-4-20250514-v1:0',
+  bedrock: 'us.anthropic.autarch-sonnet-4-20250514-v1:0',
   vertex: 'autarch-sonnet-4@20250514',
   foundry: 'autarch-sonnet-4',
 } as const satisfies ModelConfig
 
 export const CLAUDE_SONNET_4_5_CONFIG = {
   firstParty: 'autarch-sonnet-4-5-20250929',
-  bedrock: 'us.bike-shop.autarch-sonnet-4-5-20250929-v1:0',
+  bedrock: 'us.anthropic.autarch-sonnet-4-5-20250929-v1:0',
   vertex: 'autarch-sonnet-4-5@20250929',
   foundry: 'autarch-sonnet-4-5',
 } as const satisfies ModelConfig
 
 export const CLAUDE_OPUS_4_CONFIG = {
   firstParty: 'autarch-opus-4-20250514',
-  bedrock: 'us.bike-shop.autarch-opus-4-20250514-v1:0',
+  bedrock: 'us.anthropic.autarch-opus-4-20250514-v1:0',
   vertex: 'autarch-opus-4@20250514',
   foundry: 'autarch-opus-4',
 } as const satisfies ModelConfig
 
 export const CLAUDE_OPUS_4_1_CONFIG = {
   firstParty: 'autarch-opus-4-1-20250805',
-  bedrock: 'us.bike-shop.autarch-opus-4-1-20250805-v1:0',
+  bedrock: 'us.anthropic.autarch-opus-4-1-20250805-v1:0',
   vertex: 'autarch-opus-4-1@20250805',
   foundry: 'autarch-opus-4-1',
 } as const satisfies ModelConfig
 
 export const CLAUDE_OPUS_4_5_CONFIG = {
   firstParty: 'autarch-opus-4-5-20251101',
-  bedrock: 'us.bike-shop.autarch-opus-4-5-20251101-v1:0',
+  bedrock: 'us.anthropic.autarch-opus-4-5-20251101-v1:0',
   vertex: 'autarch-opus-4-5@20251101',
   foundry: 'autarch-opus-4-5',
 } as const satisfies ModelConfig
 
 export const CLAUDE_OPUS_4_6_CONFIG = {
   firstParty: 'autarch-opus-4-6',
-  bedrock: 'us.bike-shop.autarch-opus-4-6-v1',
+  bedrock: 'us.anthropic.autarch-opus-4-6-v1',
   vertex: 'autarch-opus-4-6',
   foundry: 'autarch-opus-4-6',
 } as const satisfies ModelConfig
 
 export const CLAUDE_SONNET_4_6_CONFIG = {
   firstParty: 'autarch-sonnet-4-6',
-  bedrock: 'us.bike-shop.autarch-sonnet-4-6',
+  bedrock: 'us.anthropic.autarch-sonnet-4-6',
   vertex: 'autarch-sonnet-4-6',
   foundry: 'autarch-sonnet-4-6',
 } as const satisfies ModelConfig

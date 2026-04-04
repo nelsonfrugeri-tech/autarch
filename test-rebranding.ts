@@ -29,7 +29,7 @@ function countReferences(directory: string): RebrandingTestResults {
 
       // Count positive rebrandings
       results.autarchReferences += (content.match(/\bAutarch\b/g) || []).length;
-      results.bikeShopReferences += (content.match(/\bbike-shop\b/g) || []).length;
+      results.bikeShopReferences += (content.match(/\banthropic\b/g) || []).length;
 
       // Count remaining old references (these should be minimal)
       if (!content.includes('@anthropic-ai/sdk')) {
@@ -78,7 +78,7 @@ function main() {
   console.log('📊 Rebranding Test Results:');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log(`✅ Autarch references: ${results.autarchReferences}`);
-  console.log(`✅ bike-shop references: ${results.bikeShopReferences}`);
+  console.log(`✅ anthropic references: ${results.bikeShopReferences}`);
   console.log(`✅ Preserved @anthropic-ai/sdk imports: ${results.preservedSdkImports}`);
   console.log('');
   console.log('⚠️ Remaining old references:');

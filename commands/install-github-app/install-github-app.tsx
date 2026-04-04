@@ -287,7 +287,7 @@ function InstallGitHubApp(props: {
           repoWarnings.push({
             title: 'Invalid GitHub URL format',
             message: 'The repository URL format appears to be invalid.',
-            instructions: ['Use format: owner/repo or https://github.com/owner/repo', 'Example: bike-shops/autarch-cli']
+            instructions: ['Use format: owner/repo or https://github.com/owner/repo', 'Example: anthropics/claude-code-cli']
           });
         } else {
           repoName_1 = match[1]?.replace(/\.git$/, '') || '';
@@ -297,7 +297,7 @@ function InstallGitHubApp(props: {
         repoWarnings.push({
           title: 'Repository format warning',
           message: 'Repository should be in format "owner/repo"',
-          instructions: ['Use format: owner/repo', 'Example: bike-shops/autarch-cli']
+          instructions: ['Use format: owner/repo', 'Example: anthropics/claude-code-cli']
         });
       }
       const permissionCheck = await checkRepositoryPermissions(repoName_1);

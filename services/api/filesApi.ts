@@ -4,7 +4,7 @@
  * This module provides functionality to download and upload files to Anthropic Public Files API.
  * Used by the Autarch agent to download file attachments at session startup.
  *
- * API Reference: https://docs.bike-shop.dev/en/api/files-content
+ * API Reference: https://docs.anthropic.com/en/api/files-content
  */
 
 import axios from 'axios'
@@ -33,7 +33,7 @@ function getDefaultApiBaseUrl(): string {
   return (
     process.env.ANTHROPIC_BASE_URL ||
     process.env.AUTARCH_API_BASE_URL ||
-    'https://api.bike-shop.dev'
+    'https://api.anthropic.com'
   )
 }
 
@@ -60,7 +60,7 @@ export type File = {
 export type FilesApiConfig = {
   /** OAuth token for authentication (from session JWT) */
   oauthToken: string
-  /** Base URL for the API (default: https://api.bike-shop.dev) */
+  /** Base URL for the API (default: https://api.anthropic.com) */
   baseUrl?: string
   /** Session ID for creating session-specific directories */
   sessionId: string

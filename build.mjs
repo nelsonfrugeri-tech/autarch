@@ -67,7 +67,7 @@ try {
 
       // Heavy native/SDK dependencies
       '@anthropic-ai/sdk', '@anthropic-ai/*',
-      // '@opentelemetry/*', // bundled inline for CJS/ESM compat
+      '@opentelemetry/*', // External for CJS/ESM compatibility
       '@modelcontextprotocol/*',
       '@grpc/*',
       '@protobufjs/*',
@@ -114,7 +114,7 @@ try {
       '@alcalzone/ansi-tokenize',
       '@aws-sdk/*',
       '@azure/*',
-      // @bike-shop-ai/* bundled inline (stub modules)
+      // @anthropic-ai/* bundled inline (stub modules)
       '@smithy/*',
       '@growthbook/growthbook',
       'ajv',
