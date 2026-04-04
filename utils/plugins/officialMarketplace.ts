@@ -1,5 +1,5 @@
 /**
- * Constants for the official Bike Shop plugins marketplace.
+ * Constants for the official Anthropic plugins marketplace.
  *
  * The official marketplace is hosted on GitHub and provides first-party
  * plugins developed by anthropic. This file defines the constants needed
@@ -9,12 +9,12 @@
 import type { MarketplaceSource } from './schemas.js'
 
 /**
- * Source configuration for the official Bike Shop plugins marketplace.
+ * Source configuration for the official Anthropic plugins marketplace.
  * Used when auto-installing the marketplace on startup.
  */
 export const OFFICIAL_MARKETPLACE_SOURCE = {
   source: 'github',
-  repo: 'bike-shops/autarch-plugins-official',
+  repo: 'anthropics/claude-code-plugins-official',
 } as const satisfies MarketplaceSource
 
 /**

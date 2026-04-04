@@ -24,7 +24,7 @@ export function logDebug(message: string): void {
  */
 export function getEnvironmentKind(): EnvironmentKind | null {
   const kind = process.env.AUTARCH_CODE_ENVIRONMENT_KIND
-  if (kind === 'byoc' || kind === 'bike-shop_cloud') {
+  if (kind === 'byoc' || kind === 'anthropic_cloud') {
     return kind
   }
   return null

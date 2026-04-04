@@ -68,12 +68,12 @@ function extractHost(urlOrSpec: string): string {
 }
 
 /**
- * True if the URL/spec points at bike-shops/autarch-plugins-official — the
+ * True if the URL/spec points at anthropics/claude-code-plugins-official — the
  * repo GitHub complained about. Lets the dashboard separate "our problem"
  * traffic from user-configured marketplaces.
  */
 function isOfficialRepo(urlOrSpec: string): boolean {
-  return urlOrSpec.includes(`bike-shops/${OFFICIAL_MARKETPLACE_NAME}`)
+  return urlOrSpec.includes(`anthropics/${OFFICIAL_MARKETPLACE_NAME}`)
 }
 
 export function logPluginFetch(

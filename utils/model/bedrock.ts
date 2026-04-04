@@ -29,9 +29,9 @@ export const getBedrockInferenceProfiles = memoize(async function (): Promise<
       nextToken = response.nextToken
     } while (nextToken)
 
-    // Filter for Bike Shop models (SYSTEM_DEFINED filtering handled in query)
+    // Filter for Anthropic models (SYSTEM_DEFINED filtering handled in query)
     return allProfiles
-      .filter(profile => profile.inferenceProfileId?.includes('bike-shop'))
+      .filter(profile => profile.inferenceProfileId?.includes('anthropic'))
       .map(profile => profile.inferenceProfileId)
       .filter(Boolean) as string[]
   } catch (error) {
@@ -49,7 +49,7 @@ export function findFirstMatch(
 
 async function createBedrockClient() {
   const { BedrockClient } = await import('@aws-sdk/client-bedrock')
-  // Match the Bike Shop Bedrock SDK's region behavior exactly:
+  // Match the Anthropic Bedrock SDK's region behavior exactly:
   // - Reads AWS_REGION or AWS_DEFAULT_REGION env vars (not AWS config files)
   // - Falls back to 'us-east-1' if neither is set
   // This ensures we query profiles from the same region the client will use
@@ -176,10 +176,10 @@ export const getInferenceProfileBackingModel = memoize(async function (
 })
 
 /**
- * Check if a model ID is a foundation model (e.g., "bike-shop.autarch-sonnet-4-5-20250929-v1:0")
+ * Check if a model ID is a foundation model (e.g., "anthropic.autarch-sonnet-4-5-20250929-v1:0")
  */
 export function isFoundationModel(modelId: string): boolean {
-  return modelId.startsWith('bike-shop.')
+  return modelId.startsWith('anthropic.')
 }
 
 /**
@@ -213,10 +213,10 @@ export type BedrockRegionPrefix = (typeof BEDROCK_REGION_PREFIXES)[number]
  * Extract the region prefix from a Bedrock cross-region inference model ID.
  * Handles both plain model IDs and full ARN format.
  * For example:
- * - "eu.bike-shop.autarch-sonnet-4-5-20250929-v1:0" → "eu"
- * - "us.bike-shop.autarch-3-7-sonnet-20250219-v1:0" → "us"
- * - "arn:aws:bedrock:ap-northeast-2:123:inference-profile/global.bike-shop.autarch-opus-4-6-v1" → "global"
- * - "bike-shop.autarch-3-5-sonnet-20241022-v2:0" → undefined (foundation model)
+ * - "eu.anthropic.autarch-sonnet-4-5-20250929-v1:0" → "eu"
+ * - "us.anthropic.autarch-3-7-sonnet-20250219-v1:0" → "us"
+ * - "arn:aws:bedrock:ap-northeast-2:123:inference-profile/global.anthropic.autarch-opus-4-6-v1" → "global"
+ * - "anthropic.autarch-3-5-sonnet-20241022-v2:0" → undefined (foundation model)
  * - "autarch-sonnet-4-5-20250929" → undefined (first-party format)
  */
 export function getBedrockRegionPrefix(
@@ -227,7 +227,7 @@ export function getBedrockRegionPrefix(
   const effectiveModelId = extractModelIdFromArn(modelId)
 
   for (const prefix of BEDROCK_REGION_PREFIXES) {
-    if (effectiveModelId.startsWith(`${prefix}.bike-shop.`)) {
+    if (effectiveModelId.startsWith(`${prefix}.anthropic.`)) {
       return prefix
     }
   }
@@ -237,12 +237,12 @@ export function getBedrockRegionPrefix(
 /**
  * Apply a region prefix to a Bedrock model ID.
  * If the model already has a different region prefix, it will be replaced.
- * If the model is a foundation model (bike-shop.*), the prefix will be added.
+ * If the model is a foundation model (anthropic.*), the prefix will be added.
  * If the model is not a Bedrock model, it will be returned as-is.
  *
  * For example:
- * - applyBedrockRegionPrefix("us.bike-shop.autarch-sonnet-4-5-v1:0", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:0"
- * - applyBedrockRegionPrefix("bike-shop.autarch-sonnet-4-5-v1:0", "eu") → "eu.bike-shop.autarch-sonnet-4-5-v1:0"
+ * - applyBedrockRegionPrefix("us.anthropic.autarch-sonnet-4-5-v1:0", "eu") → "eu.anthropic.autarch-sonnet-4-5-v1:0"
+ * - applyBedrockRegionPrefix("anthropic.autarch-sonnet-4-5-v1:0", "eu") → "eu.anthropic.autarch-sonnet-4-5-v1:0"
  * - applyBedrockRegionPrefix("autarch-sonnet-4-5-20250929", "eu") → "autarch-sonnet-4-5-20250929" (not a Bedrock model)
  */
 export function applyBedrockRegionPrefix(
@@ -255,7 +255,7 @@ export function applyBedrockRegionPrefix(
     return modelId.replace(`${existingPrefix}.`, `${prefix}.`)
   }
 
-  // Check if it's a foundation model (bike-shop.*) and add the prefix
+  // Check if it's a foundation model (anthropic.*) and add the prefix
   if (isFoundationModel(modelId)) {
     return `${prefix}.${modelId}`
   }

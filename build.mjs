@@ -67,7 +67,7 @@ try {
 
       // Heavy native/SDK dependencies
       '@anthropic-ai/sdk', '@anthropic-ai/*',
-      // '@opentelemetry/*', // bundled inline for CJS/ESM compat
+      '@opentelemetry/*', // External for CJS/ESM compatibility
       '@modelcontextprotocol/*',
       '@grpc/*',
       '@protobufjs/*',
@@ -114,7 +114,7 @@ try {
       '@alcalzone/ansi-tokenize',
       '@aws-sdk/*',
       '@azure/*',
-      // @bike-shop-ai/* bundled inline (stub modules)
+      // @anthropic-ai/* bundled inline (stub modules)
       '@smithy/*',
       '@growthbook/growthbook',
       'ajv',
@@ -174,7 +174,7 @@ try {
       js: [
         '#!/usr/bin/env node',
         '// Autarch - AI Code Assistant',
-        '// Built by Bike Shop Team',
+        '// Built by Anthropic Team',
         'import { createRequire as __autarch_createRequire } from "module";',
         'var require = __autarch_createRequire(import.meta.url);',
       ].join('\n'),

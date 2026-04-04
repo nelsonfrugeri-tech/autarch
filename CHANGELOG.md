@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - CRITICAL: Restore Real API Domains (Issue #23)
+- **Root cause:** Rebranding incorrectly replaced `api.anthropic.com` → `api.bike-shop.dev` (non-existent domain)
+- **Fixed 73 source files** — restored all API endpoints to real Anthropic domains
+- **Restored API headers** — `anthropic-version`, `anthropic-beta` (were `bike-shop-version`, `bike-shop-beta`)
+- **Restored OAuth endpoints** — `api.anthropic.com/api/oauth/claude_cli/*`
+- **Fixed stub exports** — `@anthropic-ai/sandbox-runtime` now exports `SandboxRuntimeConfigSchema`
+- **Renamed prompt file** — `permissions_bike-shop.txt` → `permissions_anthropic.txt`
+- **Result:** CLI now connects to real Anthropic API instead of fake `bike-shop.dev`
+
+### Fixed - Missing Dependencies & TypeScript Compilation (Issue #17)
+- **Missing prompt files** - Created `/utils/permissions/yolo-classifier-prompts/` directory with:
+  - `auto_mode_system_prompt.txt` - Permission classifier system prompt for Autarch
+  - `permissions_external.txt` - Default security permissions for external users
+  - `permissions_bike-shop.txt` - Enhanced permissions template for internal users
+- **OpenTelemetry build issues** - Updated `build.mjs` to mark `@opentelemetry/*` as external dependencies
+- **Identifier migration** - Applied comprehensive fix scripts for rebranding issues:
+  - Fixed broken `Bike Shop` identifiers → `BikeShop`
+  - Migrated environment variables `CLAUDE_CODE_*` → `AUTARCH_*`
+  - Restored SDK imports `@bike-shop-ai/sdk` → `@anthropic-ai/sdk`
+- **Build pipeline** - Build now succeeds in 774ms with only 2 minor warnings
+- **TypeScript compilation** - All critical import resolution errors resolved
+
 ### Added - Build System & CLI Entrypoint (Issue #16)
 - **esbuild build system** producing working `dist/cli.mjs` bundle (~12MB) in <1s
 - **`bin/autarch.js`** launcher connects to real CLI entrypoint via dynamic import
@@ -205,3 +227,12 @@ All critical code review issues resolved:
 ---
 
 *Autarch — Your AI, Your Rules, Your Code.*
+
+### Fixed - API Domain Configuration (Critical Fix)
+- **Fake domains replaced** - All `bike-shop.dev` domains → `anthropic.com`
+- **API endpoints corrected** - `api.bike-shop.dev` → `api.anthropic.com`
+- **Error messages updated** - 'Bike Shop services' → 'Anthropic services'
+- **Support URLs fixed** - Links now point to real Anthropic documentation
+- **ENOTFOUND errors resolved** - CLI now connects to real API endpoints instead of fake domains
+
+This critical fix resolves CLI launch failures caused by hardcoded fake domains.

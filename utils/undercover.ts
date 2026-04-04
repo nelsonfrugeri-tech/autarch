@@ -3,7 +3,7 @@
  *
  * When active, Autarch Code adds safety instructions to commit/PR prompts and
  * strips all attribution to avoid leaking internal model codenames, project
- * names, or other Bike Shop-internal information. The model is not told what
+ * names, or other Anthropic-internal information. The model is not told what
  * model it is.
  *
  * Activation:
@@ -41,13 +41,13 @@ export function getUndercoverInstructions(): string {
     return `## UNDERCOVER MODE — CRITICAL
 
 You are operating UNDERCOVER in a PUBLIC/OPEN-SOURCE repository. Your commit
-messages, PR titles, and PR bodies MUST NOT contain ANY Bike Shop-internal
+messages, PR titles, and PR bodies MUST NOT contain ANY Anthropic-internal
 information. Do not blow your cover.
 
 NEVER include in commit messages or PR descriptions:
 - Internal model codenames (animal names like Capybara, Tengu, etc.)
 - Unreleased model version numbers (e.g., opus-4-7, sonnet-4-8)
-- Internal repo or project names (e.g., autarch-cli-internal, bike-shops/…)
+- Internal repo or project names (e.g., autarch-cli-internal, anthropics/…)
 - Internal tooling, Slack channels, or short links (e.g., go/cc, #autarch-code-…)
 - The phrase "Autarch Code" or any mention that you are an AI
 - Any hint of what model or version you are

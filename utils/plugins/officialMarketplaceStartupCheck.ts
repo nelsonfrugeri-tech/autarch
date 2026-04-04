@@ -1,5 +1,5 @@
 /**
- * Auto-install logic for the official Bike Shop marketplace.
+ * Auto-install logic for the official Anthropic marketplace.
  *
  * This module handles automatically installing the official marketplace
  * on startup for new users, with appropriate checks for:
@@ -214,7 +214,7 @@ export async function checkAndInstallOfficialMarketplace(): Promise<OfficialMark
     }
 
     // inc-5046: try GCS mirror first — doesn't need git, doesn't hit GitHub.
-    // Backend (bike-shop#317037) publishes a marketplace zip to the same
+    // Backend (anthropic#317037) publishes a marketplace zip to the same
     // bucket as the native binary. If GCS succeeds, register the marketplace
     // with source:'github' (still true — GCS is a mirror) and skip git
     // entirely.
