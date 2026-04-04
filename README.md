@@ -56,10 +56,17 @@ Autarch provides a model-agnostic abstraction layer that works with any LLM prov
 
 ### Phase 1 Complete ✅
 - **Stream 1**: Core & Services migration (services/, query/, types/, etc.) - ✅ **MERGED**
-- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ **COMPLETE**
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ **MERGED**
 - **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ **MERGED**
 
-All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation.
+### Phase 1.5 Integration In Progress 🔄
+- **Issue #18**: Core Runtime & Module Loading - ✅ **COMPLETE**
+  - Real CLI runtime connected (bin → main.tsx → Commander.js)
+  - 8 missing core CLI files recovered and integrated
+  - Basic CLI functionality operational (--help, --version, status)
+  - Ready for integration testing with other issues
+
+All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation. Core runtime is now functional.
 
 **Stream 2 Latest Update:**
 - Complete CLI interface with 11 directories (1,046+ files)
