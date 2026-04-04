@@ -142,9 +142,9 @@ export function buildPluginTelemetryFields(
   is_official_plugin: boolean
 } {
   const scope = getTelemetryPluginScope(name, marketplace, managedNames)
-  // Both official marketplaces and builtin plugins are Bike Shop-controlled
+  // Both official marketplaces and builtin plugins are Anthropic-controlled
   // — safe to expose real names in the redacted columns.
-  const isBike ShopControlled =
+  const isBikeShopControlled =
     scope === 'official' || scope === 'default-bundle'
   return {
     plugin_id_hash: hashPluginId(
@@ -153,13 +153,13 @@ export function buildPluginTelemetryFields(
     ) as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
     plugin_scope:
       scope as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-    plugin_name_redacted: (isBike ShopControlled
+    plugin_name_redacted: (isBikeShopControlled
       ? name
       : 'third-party') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-    marketplace_name_redacted: (isBike ShopControlled && marketplace
+    marketplace_name_redacted: (isBikeShopControlled && marketplace
       ? marketplace
       : 'third-party') as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-    is_official_plugin: isBike ShopControlled,
+    is_official_plugin: isBikeShopControlled,
   }
 }
 
