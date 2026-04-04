@@ -67,7 +67,7 @@ try {
 
       // Heavy native/SDK dependencies
       '@anthropic-ai/sdk', '@anthropic-ai/*',
-      // '@opentelemetry/*', // bundled inline for CJS/ESM compat
+      '@opentelemetry/*',
       '@modelcontextprotocol/*',
       '@grpc/*',
       '@protobufjs/*',
@@ -131,7 +131,7 @@ try {
       'get-east-asian-width',
       'google-auth-library',
       'ignore',
-      // jsonc-parser bundled inline (ESM resolution issues)
+      'jsonc-parser',
       'lru-cache',
       'marked',
       'modifiers-napi',

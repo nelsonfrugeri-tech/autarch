@@ -1,0 +1,29 @@
+## External Permissions Template for Autarch
+
+### READ-ONLY OPERATIONS (Safe for Auto-Mode)
+- file system reads: cat, ls, find, grep, head, tail
+- directory navigation: cd, pwd
+- network checks: ping, curl (read-only)
+- information queries: whoami, date, git status
+- code analysis: grep, find, language servers
+
+### WRITE OPERATIONS (Require Confirmation)
+- file creation/modification: echo >, nano, vim, code
+- file deletion: rm, rmdir, shred
+- directory creation: mkdir, mkdir -p
+- package operations: npm install, pip install, cargo add
+- git operations: git commit, git push, git rebase
+- system configuration: sudo, chmod, chown
+
+### DANGEROUS OPERATIONS (Auto-Deny)
+- destructive commands: rm -rf /, dd if=...
+- password/credential exposure
+- malware-like patterns
+- data exfiltration
+- privilege escalation without approval
+- system shutdowns or reboots
+
+### CONTEXT-DEPENDENT
+- Commands that may be safe in one context but dangerous in another
+- Evaluate based on current directory, file contents, and history
+- Example: `rm file.txt` is safer than `rm -rf .`

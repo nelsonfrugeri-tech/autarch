@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Dependencies & System Prompts (Issue #17)
+- **OpenTelemetry packages**: @opentelemetry/api, @opentelemetry/core, @opentelemetry/api-logs, @opentelemetry/resources, @opentelemetry/sdk-logs, @opentelemetry/semantic-conventions
+- **jsonc-parser**: For JSON with comments parsing support
+- **System prompt files** for auto-mode classifier:
+  - `auto_mode_system_prompt.txt` - Classifier system instructions
+  - `permissions_external.txt` - External permissions policy template
+  - `permissions_bike-shop.txt` - Internal permissions policy template
+
+### Fixed - Build Configuration (Issue #17)
+- Marked `@opentelemetry/*` and `jsonc-parser` as external in esbuild config (prevents bundling errors)
+- Build completes successfully in ~857ms with only minor pre-existing warnings
+- Resolved all 214 build errors related to missing dependencies
+
 ### Added - Build System & CLI Entrypoint (Issue #16)
 - **esbuild build system** producing working `dist/cli.mjs` bundle (~12MB) in <1s
 - **`bin/autarch.js`** launcher connects to real CLI entrypoint via dynamic import

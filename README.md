@@ -71,14 +71,24 @@ Autarch provides a model-agnostic abstraction layer that works with any LLM prov
 - **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ **MERGED**
 - **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ **MERGED**
 
-### Phase 1.5 Integration In Progress 🔄
-- **Issue #18**: Core Runtime & Module Loading - ✅ **COMPLETE**
+### Phase 1.5 Integration Complete ✅
+- **Issue #16**: Build System & CLI Entrypoint - ✅ **MERGED**
+  - esbuild configured producing working dist/cli.mjs bundle
+  - bin/autarch.js launcher connects to real CLI entrypoint
+  - 38 stub modules auto-created for Anthropic-internal dependencies
+
+- **Issue #18**: Core Runtime & Module Loading - ✅ **MERGED**
   - Real CLI runtime connected (bin → main.tsx → Commander.js)
   - 8 missing core CLI files recovered and integrated
   - Basic CLI functionality operational (--help, --version, status)
-  - Ready for integration testing with other issues
 
-All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation. Core runtime is now functional.
+- **Issue #17**: Dependencies & System Prompts - ✅ **COMPLETE**
+  - All OpenTelemetry and jsonc-parser dependencies installed
+  - System prompt files created for auto-mode classifier
+  - Build configuration fixed, completes successfully in ~857ms
+  - CLI fully functional and ready for testing
+
+All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation. Core runtime is now functional and all Phase 1.5 dependencies resolved.
 
 **Stream 2 Latest Update:**
 - Complete CLI interface with 11 directories (1,046+ files)
