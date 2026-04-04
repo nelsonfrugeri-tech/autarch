@@ -7,7 +7,7 @@
     "autarch": "./bin/autarch.js"
   },
   "scripts": {
-    "postinstall": "node scripts/prepare-stubs.mjs",
+    "postinstall": "node scripts/prepare-stubs.mjs && npm rebuild esbuild",
     "build": "node scripts/prepare-stubs.mjs && node build.mjs",
     "build:check": "tsc --noEmit",
     "dev": "tsc --watch",
