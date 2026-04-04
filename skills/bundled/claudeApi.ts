@@ -181,8 +181,8 @@ export function registerAutarchApiSkill(): void {
   registerBundledSkill({
     name: 'autarch-api',
     description:
-      'Build apps with the Autarch API or Bike Shop SDK.\n' +
-      'TRIGGER when: code imports `bike-shop`/`@anthropic-ai/sdk`/`autarch_agent_sdk`, or user asks to use Autarch API, Bike Shop SDKs, or Agent SDK.\n' +
+      'Build apps with the Autarch API or Anthropic SDK.\n' +
+      'TRIGGER when: code imports `bike-shop`/`@anthropic-ai/sdk`/`autarch_agent_sdk`, or user asks to use Autarch API, Anthropic SDKs, or Agent SDK.\n' +
       'DO NOT TRIGGER when: code imports `openai`/other AI SDK, general programming, or ML/data-science tasks.',
     allowedTools: ['Read', 'Grep', 'Glob', 'WebFetch'],
     userInvocable: true,

@@ -219,10 +219,10 @@ function InstallGitHubApp(props: {
     const checkSecretsResult = await execFileNoThrow('gh', ['secret', 'list', '--app', 'actions', '--repo', state.selectedRepoName]);
     if (checkSecretsResult.code === 0) {
       const lines = checkSecretsResult.stdout.split('\n');
-      const hasBike ShopKey = lines.some((line: string) => {
+      const hasBikeShopKey = lines.some((line: string) => {
         return /^ANTHROPIC_API_KEY\s+/.test(line);
       });
-      if (hasBike ShopKey) {
+      if (hasBikeShopKey) {
         setState(prev_6 => ({
           ...prev_6,
           secretExists: true,
@@ -399,10 +399,10 @@ function InstallGitHubApp(props: {
       const checkSecretsResult_0 = await execFileNoThrow('gh', ['secret', 'list', '--app', 'actions', '--repo', state.selectedRepoName]);
       if (checkSecretsResult_0.code === 0) {
         const lines_0 = checkSecretsResult_0.stdout.split('\n');
-        const hasBike ShopKey_0 = lines_0.some((line_0: string) => {
+        const hasBikeShopKey_0 = lines_0.some((line_0: string) => {
           return /^ANTHROPIC_API_KEY\s+/.test(line_0);
         });
-        if (hasBike ShopKey_0) {
+        if (hasBikeShopKey_0) {
           logEvent('tengu_install_github_app_step_completed', {
             step: 'api-key' as AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS
           });
