@@ -69,6 +69,19 @@ We welcome contributions! Fork the repo, create a feature branch, and submit a P
 
 MIT — See [LICENSE](./LICENSE) for details.
 
+## 🏢 Bike Shop Team
+
+**Autarch** is designed and built by the **Bike Shop** team — a specialized AI engineering collective focused on next-generation developer tools:
+
+- **🏗️ Mr. Robot** — Architecture & Systems Design
+- **⚙️ Elliot Alderson** — Implementation & Tooling
+- **🎯 Tyrell Wellick** — Product Strategy & Business
+
+Together, we're building the future of AI-assisted software development, one agent at a time.
+
+**Website**: [bike-shop.dev](https://bike-shop.dev)
+
 ---
 
+**Autarch** — Your AI, Your Rules, Your Code.
 Built with ❤️ by the **Bike Shop** team.
