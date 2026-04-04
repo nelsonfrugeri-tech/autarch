@@ -45,7 +45,7 @@ const GHA_SUBPROCESS_SCRUB = [
   'ACTIONS_RUNTIME_URL',
 
   // autarch-code-action-specific duplicates — action JS consumes these during
-  // prepare, before spawning autarch. ALL_INPUTS contains bike-shop_api_key as JSON.
+  // prepare, before spawning autarch. ALL_INPUTS contains anthropic_api_key as JSON.
   'ALL_INPUTS',
   'OVERRIDE_GITHUB_TOKEN',
   'DEFAULT_WORKFLOW_TOKEN',

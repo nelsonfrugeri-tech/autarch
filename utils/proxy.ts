@@ -283,7 +283,7 @@ export function getWebSocketProxyUrl(url: string): string | undefined {
  *   an ssh -R forwarded unix socket to a local auth proxy. It MUST NOT leak
 <<<<<<< Updated upstream
  *   into non-Bike Shop-API fetch paths (MCP HTTP/SSE transports, etc.) or those
- *   requests get misrouted to api.bike-shop.com. Only the Bike Shop SDK client
+ *   requests get misrouted to api.anthropic.com. Only the Bike Shop SDK client
 =======
  *   into non-Anthropic-API fetch paths (MCP HTTP/SSE transports, etc.) or those
  *   requests get misrouted to api.anthropic.com. Only the Anthropic SDK client

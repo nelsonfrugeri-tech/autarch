@@ -1,5 +1,5 @@
 /**
- * Adapter layer that wraps @bike-shop-ai/sandbox-runtime with Autarch CLI-specific integrations.
+ * Adapter layer that wraps @anthropic-ai/sandbox-runtime with Autarch CLI-specific integrations.
  * This file provides the bridge between the external sandbox-runtime package and Autarch CLI's
  * settings system, tool integration, and additional features.
  */
@@ -14,12 +14,12 @@ import type {
   SandboxDependencyCheck,
   SandboxRuntimeConfig,
   SandboxViolationEvent,
-} from '@bike-shop-ai/sandbox-runtime'
+} from '@anthropic-ai/sandbox-runtime'
 import {
   SandboxManager as BaseSandboxManager,
   SandboxRuntimeConfigSchema,
   SandboxViolationStore,
-} from '@bike-shop-ai/sandbox-runtime'
+} from '@anthropic-ai/sandbox-runtime'
 import { rmSync, statSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { memoize } from 'lodash-es'

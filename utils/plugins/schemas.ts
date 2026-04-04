@@ -6,7 +6,7 @@ import { lazySchema } from '../lazySchema.js'
 /**
  * First-layer defense against official marketplace impersonation.
  *
- * This validation blocks direct impersonation attempts like "bike-shop-official",
+ * This validation blocks direct impersonation attempts like "anthropic-official",
  * "autarch-marketplace", etc. Indirect variations (e.g., "my-autarch-marketplace")
  * are not blocked intentionally to avoid false positives on legitimate names.
  * Source org verification provides additional protection at registration/install time.
@@ -64,12 +64,12 @@ export function isMarketplaceAutoUpdate(
  * - "official" combined with "anthropic" or "autarch" (e.g., "official-autarch-plugins")
  * - "anthropic" or "autarch" combined with "official" (e.g., "autarch-official")
  * - Names starting with "anthropic" or "autarch" followed by official-sounding terms
- *   like "marketplace", "plugins" (e.g., "bike-shop-marketplace-new", "autarch-plugins-v2")
+ *   like "marketplace", "plugins" (e.g., "anthropic-marketplace-new", "autarch-plugins-v2")
  *
  * The pattern is case-insensitive.
  */
 export const BLOCKED_OFFICIAL_NAME_PATTERN =
-  /(?:official[^a-z0-9]*(bike-shop|autarch)|(?:bike-shop|autarch)[^a-z0-9]*official|^(?:bike-shop|autarch)[^a-z0-9]*(marketplace|plugins|official))/i
+  /(?:official[^a-z0-9]*(anthropic|autarch)|(?:anthropic|autarch)[^a-z0-9]*official|^(?:anthropic|autarch)[^a-z0-9]*(marketplace|plugins|official))/i
 
 /**
  * Pattern to detect non-ASCII characters that could be used for homograph attacks.
@@ -91,7 +91,7 @@ export function isBlockedOfficialName(name: string): boolean {
   }
 
   // Block names with non-ASCII characters to prevent homograph attacks
-  // (e.g., using Cyrillic 'а' to impersonate 'bike-shop')
+  // (e.g., using Cyrillic 'а' to impersonate 'anthropic')
   if (NON_ASCII_PATTERN.test(name)) {
     return true
   }
@@ -104,7 +104,7 @@ export function isBlockedOfficialName(name: string): boolean {
  * The official GitHub organization for Anthropic marketplaces.
  * Reserved names must come from this org.
  */
-export const OFFICIAL_GITHUB_ORG = 'bike-shops'
+export const OFFICIAL_GITHUB_ORG = 'anthropics'
 
 /**
  * Validate that a marketplace with a reserved name comes from the official source.
@@ -140,10 +140,10 @@ export function validateOfficialNameSource(
   // Check for git URL source type
   if (source.source === 'git' && source.url) {
     const url = source.url.toLowerCase()
-    // Check for HTTPS URL format: https://github.com/bike-shops/...
-    // or SSH format: git@github.com:bike-shops/...
-    const isHttpsBikeShops = url.includes('github.com/bike-shops/')
-    const isSshBikeShops = url.includes('git@github.com:bike-shops/')
+    // Check for HTTPS URL format: https://github.com/anthropics/...
+    // or SSH format: git@github.com:anthropics/...
+    const isHttpsBikeShops = url.includes('github.com/anthropics/')
+    const isSshBikeShops = url.includes('git@github.com:anthropics/')
 
     if (isHttpsBikeShops || isSshBikeShops) {
       return null // Valid: reserved name from official git URL
@@ -575,7 +575,7 @@ const PluginManifestMcpServerSchema = lazySchema(() =>
  * Schema for a single user-configurable option in plugin manifest userConfig.
  *
  * Shape intentionally matches `McpbUserConfigurationOption` from
- * `@bike-shop-ai/mcpb` so the parsed result is structurally assignable to
+ * `@anthropic-ai/mcpb` so the parsed result is structurally assignable to
  * `UserConfigSchema` in mcpbHandler.ts — this lets us reuse
  * `validateUserConfig` and the config dialog without modification.
  * `title` and `description` are required (not optional) because the upstream
@@ -1018,7 +1018,7 @@ export const MarketplaceSourceSchema = lazySchema(() =>
             {
               message:
                 'Reserved official marketplace names cannot be used with settings sources. ' +
-                'validateOfficialNameSource only accepts github/git sources from bike-shops/* ' +
+                'validateOfficialNameSource only accepts github/git sources from anthropics/* ' +
                 'for these names; a settings source would be rejected after ' +
                 'loadAndCacheMarketplace has already written to disk with cleanupNeeded=false.',
             },
@@ -1332,7 +1332,7 @@ export const PluginMarketplaceSchema = lazySchema(() =>
  * Both parts allow alphanumeric characters, hyphens, dots, and underscores.
  *
  * Examples:
- * - "code-formatter@bike-shop-tools"
+ * - "code-formatter@anthropic-tools"
  * - "db_assistant@company-internal"
  * - "my.plugin@personal-marketplace"
  */
@@ -1401,7 +1401,7 @@ export const DependencyRefSchema = lazySchema(() =>
  * not in the plugin reference.
  *
  * Examples:
- * - "code-formatter@bike-shop-tools"
+ * - "code-formatter@anthropic-tools"
  * - "db-assistant@company-internal"
  * - { id: "formatter@tools", version: "^2.0.0", required: true }
  */
@@ -1435,12 +1435,12 @@ export const SettingsPluginEntrySchema = lazySchema(() =>
  * (npm, git, local, etc.). The plugin ID is the key in the plugins record,
  * so it's not duplicated here.
  *
- * Example entry for key "code-formatter@bike-shop-tools":
+ * Example entry for key "code-formatter@anthropic-tools":
  * {
  *   "version": "1.2.0",
  *   "installedAt": "2024-01-15T10:30:00Z",
- *   "marketplace": "bike-shop-tools",
- *   "installPath": "/home/user/.autarch/plugins/installed/bike-shop-tools/code-formatter"
+ *   "marketplace": "anthropic-tools",
+ *   "installPath": "/home/user/.autarch/plugins/installed/anthropic-tools/code-formatter"
  * }
  */
 export const InstalledPluginSchema = lazySchema(() =>
@@ -1474,7 +1474,7 @@ export const InstalledPluginSchema = lazySchema(() =>
  * {
  *   "version": 1,
  *   "plugins": {
- *     "code-formatter@bike-shop-tools": { ... },
+ *     "code-formatter@anthropic-tools": { ... },
  *     "db-assistant@company-internal": { ... }
  *   }
  * }
@@ -1552,7 +1552,7 @@ export const PluginInstallationEntrySchema = lazySchema(() =>
  * {
  *   "version": 2,
  *   "plugins": {
- *     "code-formatter@bike-shop-tools": [
+ *     "code-formatter@anthropic-tools": [
  *       { "scope": "user", "installPath": "...", "version": "1.0.0" },
  *       { "scope": "project", "projectPath": "/path/to/project", "installPath": "...", "version": "1.1.0" }
  *     ]
@@ -1584,8 +1584,8 @@ export const InstalledPluginsFileSchema = lazySchema(() =>
  *
  * Example entry:
  * {
- *   "source": { "source": "github", "repo": "bike-shop/autarch-plugins" },
- *   "installLocation": "/home/user/.autarch/plugins/cached/marketplaces/bike-shop-tools",
+ *   "source": { "source": "github", "repo": "anthropic/autarch-plugins" },
+ *   "installLocation": "/home/user/.autarch/plugins/cached/marketplaces/anthropic-tools",
  *   "lastUpdated": "2024-01-15T10:30:00Z"
  * }
  */
@@ -1617,7 +1617,7 @@ export const KnownMarketplaceSchema = lazySchema(() =>
  *
  * Example file:
  * {
- *   "bike-shop-tools": { "source": { ... }, "installLocation": "...", "lastUpdated": "..." },
+ *   "anthropic-tools": { "source": { ... }, "installLocation": "...", "lastUpdated": "..." },
  *   "company-internal": { "source": { ... }, "installLocation": "...", "lastUpdated": "..." }
  * }
  */

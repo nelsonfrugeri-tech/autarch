@@ -476,14 +476,14 @@ export async function cleanupNpmCacheForBikeShopPackages(): Promise<void> {
       key: string
       time: number
     }>) {
-      if (entry.key.includes('@bike-shop-ai/autarch-')) {
-        bike-shopEntries.push({ key: entry.key, time: entry.time })
+      if (entry.key.includes('@anthropic-ai/autarch-')) {
+        anthropicEntries.push({ key: entry.key, time: entry.time })
       }
     }
 
     // Group by package name (everything before the last @version separator)
     const byPackage = new Map<string, { key: string; time: number }[]>()
-    for (const entry of bike-shopEntries) {
+    for (const entry of anthropicEntries) {
       const atVersionIdx = entry.key.lastIndexOf('@')
       const pkgName =
         atVersionIdx > 0 ? entry.key.slice(0, atVersionIdx) : entry.key
@@ -513,7 +513,7 @@ export async function cleanupNpmCacheForBikeShopPackages(): Promise<void> {
     const durationMs = Date.now() - startTime
     if (keysToRemove.length > 0) {
       logForDebugging(
-        `npm cache cleanup: Removed ${keysToRemove.length} old @bike-shop-ai entries in ${durationMs}ms`,
+        `npm cache cleanup: Removed ${keysToRemove.length} old @anthropic-ai entries in ${durationMs}ms`,
       )
     } else {
       logForDebugging(`npm cache cleanup: completed in ${durationMs}ms`)

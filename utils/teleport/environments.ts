@@ -93,7 +93,7 @@ export async function createDefaultCloudEnvironment(
       kind: 'anthropic_cloud',
       description: '',
       config: {
-        environment_type: 'bike-shop',
+        environment_type: 'anthropic',
         cwd: '/home/user',
         init_script: null,
         environment: {},

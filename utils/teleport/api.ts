@@ -271,7 +271,7 @@ export async function fetchCodeSessionsFromSessionsAPI(): Promise<
 /**
  * Creates OAuth headers for API requests
  * @param accessToken The OAuth access token
- * @returns Headers object with Authorization, Content-Type, and bike-shop-version
+ * @returns Headers object with Authorization, Content-Type, and anthropic-version
  */
 export function getOAuthHeaders(accessToken: string): Record<string, string> {
   return {
