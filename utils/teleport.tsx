@@ -725,7 +725,7 @@ export async function pollRemoteSessionEvents(sessionId: string, afterId: string
  *   API, passes file_id as seed_bundle_file_id on the session context. CCR
  *   downloads it and clones from the bundle. No GitHub dependency — works for
  *   local-only repos. Reach: 54% of CLI sessions (anything with .git/).
- *   Backend: bike-shop#303856.
+ *   Backend: anthropic#303856.
  */
 export async function teleportToRemote(options: {
   initialMessage: string | null;

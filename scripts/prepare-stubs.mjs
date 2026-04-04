@@ -34,11 +34,15 @@ export default {};
 `,
   '@ant/computer-use-input': `export default {};`,
   '@ant/computer-use-swift': `export default {};`,
-  '@bike-shop-ai/sandbox-runtime': `
-export class SandboxManager { constructor() {} async run() { return {}; } }
+  '@anthropic-ai/sandbox-runtime': `
+export class SandboxManager { constructor() {} async run() { return {}; } async stop() {} }
+export const SandboxRuntimeConfigSchema = { parse: (v) => v, safeParse: (v) => ({ success: true, data: v }) };
+export class SandboxViolationStore { constructor() {} getViolations() { return []; } }
+export const SandboxRuntimeConfig = {};
+export const SandboxViolationEvent = {};
 export default {};
 `,
-  '@bike-shop-ai/mcpb': `export default {};`,
+  '@anthropic-ai/mcpb': `export default {};`,
   'color-diff-napi': `
 export class ColorDiff {}
 export class ColorFile {}

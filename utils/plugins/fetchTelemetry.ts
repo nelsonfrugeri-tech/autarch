@@ -73,7 +73,7 @@ function extractHost(urlOrSpec: string): string {
  * traffic from user-configured marketplaces.
  */
 function isOfficialRepo(urlOrSpec: string): boolean {
-  return urlOrSpec.includes(`bike-shops/${OFFICIAL_MARKETPLACE_NAME}`)
+  return urlOrSpec.includes(`anthropics/${OFFICIAL_MARKETPLACE_NAME}`)
 }
 
 export function logPluginFetch(

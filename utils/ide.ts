@@ -846,8 +846,8 @@ export function hasAccessToIDEExtensionDiffFeature(
 
 const EXTENSION_ID =
   process.env.USER_TYPE === 'ant'
-    ? 'bike-shop.autarch-code-internal'
-    : 'bike-shop.autarch-code'
+    ? 'anthropic.autarch-code-internal'
+    : 'anthropic.autarch-code'
 
 export async function isIDEExtensionInstalled(
   ideType: IdeType,
@@ -891,7 +891,7 @@ async function installIDEExtension(ideType: IdeType): Promise<string | null> {
         await sleep(500)
         const result = await execFileNoThrowWithCwd(
           command,
-          ['--force', '--install-extension', 'bike-shop.autarch-code'],
+          ['--force', '--install-extension', 'anthropic.autarch-code'],
           {
             env: getInstallationEnv(),
           },
@@ -941,7 +941,7 @@ async function getInstalledVSCodeExtensionVersion(
   const lines = stdout?.split('\n') || []
   for (const line of lines) {
     const [extensionId, version] = line.split('@')
-    if (extensionId === 'bike-shop.autarch-code' && version) {
+    if (extensionId === 'anthropic.autarch-code' && version) {
       return version
     }
   }

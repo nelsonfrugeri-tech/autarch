@@ -253,10 +253,10 @@ export function buildAPIProviderProperties(): Property[] {
   }
   if (apiProvider === 'firstParty') {
     const bikeshopBaseUrl = process.env.ANTHROPIC_BASE_URL;
-    if (bike-shopBaseUrl) {
+    if (anthropicBaseUrl) {
       properties.push({
-        label: 'Anthropic base URL',
-        value: bike-shopBaseUrl
+        label: 'Bike Shop base URL',
+        value: anthropicBaseUrl
       });
     }
   } else if (apiProvider === 'bedrock') {
