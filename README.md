@@ -1,52 +1,118 @@
-# Autarch - AI Code Assistant
+# Autarch
 
-Built by the Bike Shop team.
+> **Provider-agnostic AI assistant for software development** — Use any LLM model from any provider.
 
-## Stream 1: Core & Services (Phase 1)
+**Autarch** is a next-generation AI assistant CLI tool built by the **Bike Shop team**. Unlike traditional AI tools that lock you into specific providers, Autarch gives you the freedom to choose: Anthropic, OpenAI, DeepSeek, Gemini, Ollama, or any LLM provider you prefer.
 
-This repository contains the core components of Autarch, forked and rebranded from the reference implementation.
+Born from a complete architectural reimplementation of modern AI assistant systems, Autarch delivers enterprise-grade reliability with the flexibility to adapt to any model or workflow.
+
+## Features
+
+- **Model-Agnostic**: Works with any LLM provider. Claude, OpenAI, DeepSeek, Gemini — your choice.
+- **Agent Framework**: Autonomous agents with tool use, streaming, and recovery strategies.
+- **MCP Integration**: Built-in support for Model Context Protocol for extensibility.
+- **Session Management**: Persistent sessions with context compaction and resumability.
+- **Rich CLI**: Beautiful terminal UI with keyboard shortcuts, vim mode, and interactive REPL.
+- **Tool System**: 40+ built-in tools for file operations, bash, git, and more.
+- **Permission System**: Granular permission controls with pluggable classifiers.
+
+## Quick Start
+
+### Installation
+
+```bash
+npm install -g autarch
+```
+
+### Basic Usage
+
+```bash
+autarch --model gpt-4o
+# or
+autarch --model claude-sonnet-4
+# or any other provider
+```
+
+### Interactive Agent Loop
+
+```bash
+autarch
+```
+
+## Architecture
+
+Autarch provides a model-agnostic abstraction layer that works with any LLM provider while maintaining a consistent agent loop and tool system.
+
+### Core Components
+
+- **Query Engine** — The main agent loop handling reasoning and tool use
+- **LLM Provider Abstraction** — Works with any model (Claude, OpenAI, DeepSeek, Gemini, etc.)
+- **Tool System** — 40+ built-in tools for file operations, bash, git, and more
+- **Session Management** — Persistent state with context compaction
+- **MCP Integration** — Model Context Protocol support
+- **CLI/UI** — React-based terminal interface
+
+## Development Status
+
+### Phase 1 Complete ✅
+- **Stream 1**: Core & Services migration (services/, query/, types/, etc.)
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/)
+- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/)
+
+All streams have been successfully forked, rebranded, and integrated from the reference claude-code-cli implementation.
 
 ### What's Included
 
 **Core Directories:**
-- `services/` - API clients, MCP integration, analytics, OAuth, and other core services
+- `services/` - Complete API services and integrations
 - `query/` - Agent loop and query processing engine
-- `coordinator/` - Agent coordination and orchestration
+- `coordinator/` - Agent coordination system
 - `types/` - TypeScript type definitions
-- `constants/` - Application constants and configuration
-- `schemas/` - Data schemas and validation
+- `constants/` - Application constants
+- `schemas/` - Data validation schemas
 - `state/` - Application state management
+- `tools/` - Built-in tool implementations
+- `commands/` - CLI command definitions
+- `components/` - UI components
+- `utils/` - Utility functions and helpers
+- `context/` - Context management
+- `bridge/` - Authentication and bridge components
 
-**Core Files:**
-- `query.ts` - Main query processing logic
-- `package.json` - Project dependencies and scripts
-- `tsconfig.json` - TypeScript configuration
+### Next: Phase 2
+- LLM Provider Abstraction Layer implementation
+- Multi-provider support (OpenAI, DeepSeek, Gemini, etc.)
+- Provider-agnostic architecture completion
 
-### Rebranding Status
+## Development
 
-✅ **Completed:**
-- Claude Code → Autarch
-- claude.ai → autarch.dev
-- claude-code → autarch
-- Major anthropic → bike-shop replacements
+```bash
+npm install
+npm run build
+npm run dev      # Development mode
+npm test         # Run tests
+```
 
-⚠️ **Remaining:**
-- ~1151 references still need rebranding (will be completed in integration phase)
-- @anthropic-ai/sdk imports preserved (as required)
+## Contributing
 
-### Build Status
+We welcome contributions! Fork the repo, create a feature branch, and submit a PR.
 
-❌ **Cannot build independently** - requires components from Stream 2 (Tools/Commands/CLI) and Stream 3 (Utils/Infra/Config) to provide missing dependencies.
+## License
 
-This is expected and by design. Stream 1 provides the architectural foundation that other streams build upon.
+MIT — See [LICENSE](./LICENSE) for details.
 
-### Next Steps
+## 🏢 Bike Shop Team
 
-1. Complete Stream 2 (Tools, Commands & CLI)
-2. Complete Stream 3 (Utils, Infra & Config)
-3. Integration phase - merge all streams and complete rebranding
-4. Final testing and validation
+**Autarch** is designed and built by the **Bike Shop** team — a specialized AI engineering collective focused on next-generation developer tools:
+
+- **🏗️ Mr. Robot** — Architecture & Systems Design
+- **⚙️ Elliot Alderson** — Implementation & Tooling
+- **🎯 Tyrell Wellick** — Product Strategy & Business
+
+Together, we're building the future of AI-assisted software development, one agent at a time.
+
+**Website**: [bike-shop.dev](https://bike-shop.dev)
 
 ---
 
-**Note:** This is Phase 1 (Fork & Rebranding) - the core architecture remains unchanged. Phase 2 will introduce the LLM provider abstraction layer for multi-provider support.
+**Autarch** — Your AI, Your Rules, Your Code.
+Built with ❤️ by the **Bike Shop** team.

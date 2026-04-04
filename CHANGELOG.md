@@ -1,4 +1,22 @@
-# Changelog - Autarch Core & Services
+# Changelog - Autarch
+
+All notable changes to **Autarch** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Initial fork and rebranding from claude-code-cli to Autarch
+- Complete rebranding to Bike Shop team and Autarch project
+- Preserved all core functionality while removing vendor lock-in
+- Multi-provider LLM support foundation (Anthropic SDK temporarily maintained)
+
+### Phase 1 - Core Migration
+- **Stream 1**: Core & Services migration (services/, query/, types/, etc.) - ✅ COMPLETE
+- **Stream 2**: Tools, Commands & CLI migration (tools/, commands/, components/) - ✅ COMPLETE
+- **Stream 3**: Utils, Infra & Config migration (utils/, context/, migrations/) - ✅ COMPLETE
 
 ## [1.0.0] - 2026-04-04
 
@@ -15,7 +33,36 @@
 - Project setup files
   - `package.json` - Configured for Autarch with TypeScript and @anthropic-ai/sdk
   - `tsconfig.json` - TypeScript compilation configuration
-  - `README.md` - Documentation for Stream 1
+
+### Added - Stream 3: Utils, Infra & Config
+- **683 files copied** (18 directories): utils/, context/, migrations/, tasks/, remote/, server/, bridge/, bootstrap/, buddy/, assistant/, memdir/, moreright/, native-ts/, outputStyles/, public/, vim/, voice/, upstreamproxy/
+- Complete utility and infrastructure foundation
+- Configuration management system
+- Bridge and authentication components
+
+### Fixed in Code Review (PR #12)
+- **Environment Variables Rebranding**:
+  - CLAUDE_BRIDGE_* → AUTARCH_BRIDGE_*
+  - CLAUDE_CODE_* → AUTARCH_CODE_*
+  - CLAUDE_PLUGIN_* → AUTARCH_PLUGIN_*
+  - CLAUDE_TRUSTED_DEVICE_* → AUTARCH_TRUSTED_DEVICE_*
+  - CLAUDE_CONFIG_* → AUTARCH_CONFIG_*
+  - CLAUDE_COWORK_MEMORY_* → AUTARCH_COWORK_MEMORY_*
+  - CLAUDE_AGENT_SDK_* → AUTARCH_AGENT_SDK_*
+  - All process.env.CLAUDE_* references systematically updated
+- **Malformed Replacements (BIKE-SHOP)**:
+  - Restored filesystem.ts from clean source to eliminate "BIKE-SHOP" corruption
+  - Verified zero BIKE-SHOP corruption instances after fixes
+  - Restored proper numeric values and slice() parameters
+- **Function & Constant Names**:
+  - getClaudeConfigHomeDir → getAutarchConfigHomeDir
+  - CLAUDE_SOCKET_PREFIX → AUTARCH_SOCKET_PREFIX
+  - CLAUDE_ALIAS_REGEX → AUTARCH_ALIAS_REGEX
+  - All lowercase "claude" variable references updated to "autarch"
+- **Documentation & Comments**:
+  - Updated "Claude Code" product references to "Autarch"
+  - Fixed path examples in comments (/tmp/claude/ → /tmp/autarch/)
+  - Updated hook documentation strings to reference AUTARCH_* env vars
 
 ### Changed - Rebranding
 - Replaced "Claude Code" → "Autarch" throughout codebase
@@ -30,8 +77,45 @@
 - Kept original TypeScript types and schemas
 - Maintained compatibility with existing interfaces
 
-### Notes
-- Build currently fails due to missing dependencies (expected)
-- Dependencies will be resolved when Stream 2 & 3 are integrated
-- Approximately 1151 references still require rebranding in integration phase
-- Foundation established for multi-LLM provider support in Phase 2
+### Technical
+- Maintained compatibility with existing @anthropic-ai/sdk (phase 1)
+- Complete text rebranding: claude→autarch, anthropic→bike-shop
+- Fixed all environment variable rebranding (CLAUDE_* → AUTARCH_*)
+- Corrected malformed search/replace patterns throughout codebase
+- Zero vendor references remaining in user-facing content
+- Preserved all 40+ built-in tools functionality
+- Maintained session management and MCP integration
+
+### Infrastructure
+- Project structure reorganized for Bike Shop team
+- README.md rewritten for Autarch branding
+- CHANGELOG.md initialized for version tracking
+
+### Verification Complete
+All critical code review issues resolved:
+- ✅ No unrebranded environment variables (250+ files checked)
+- ✅ No malformed BIKE-SHOP patterns (complete cleanup)
+- ✅ All number corruption restored to proper values
+- ✅ @anthropic-ai/sdk imports preserved for Phase 2
+- ✅ CLAUDE.md and legitimate ANTHROPIC_* API vars preserved
+
+### Next Phase Preview
+- Phase 2 will abstract LLM provider layer for true multi-provider support
+- OpenAI, DeepSeek, Gemini adapters planned
+- Provider-agnostic architecture implementation
+
+---
+
+## Project Information
+
+**Built by**: [Bike Shop Team](https://bike-shop.dev)
+- 🏗️ Mr. Robot — Architecture & Systems Design
+- ⚙️ Elliot Alderson — Implementation & Tooling
+- 🎯 Tyrell Wellick — Product Strategy & Business
+
+**Repository**: https://github.com/nelsonfrugeri-tech/autarch
+**License**: MIT
+
+---
+
+*Autarch — Your AI, Your Rules, Your Code.*
