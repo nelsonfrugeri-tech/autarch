@@ -1,9 +1,5 @@
 import { feature } from 'bun:bundle'
-<<<<<<< HEAD
 import type { Anthropic } from '@anthropic-ai/sdk'
-=======
-import type { Anthropic } from '@anthropic-ai/sdk'
->>>>>>> 7336236 (fix(stream2): Resolve all critical code review issues)
 import {
   getSystemPrompt,
   SYSTEM_PROMPT_DYNAMIC_BOUNDARY,

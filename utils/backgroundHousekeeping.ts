@@ -15,7 +15,7 @@ const registerProtocolModule = feature('LODESTONE')
 
 import { getIsInteractive, getLastInteractionTime } from '../bootstrap/state.js'
 import {
-  cleanupNpmCacheForBike ShopPackages,
+  cleanupNpmCacheForBikeShopPackages,
   cleanupOldMessageFilesInBackground,
   cleanupOldVersionsThrottled,
 } from './cleanup.js'
@@ -84,7 +84,7 @@ export function startBackgroundHousekeeping(): void {
   // and skip immediately if another process holds the lock.
   if (process.env.USER_TYPE === 'ant') {
     const interval = setInterval(() => {
-      void cleanupNpmCacheForBike ShopPackages()
+      void cleanupNpmCacheForBikeShopPackages()
       void cleanupOldVersionsThrottled()
     }, RECURRING_CLEANUP_INTERVAL_MS)
 

@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-import type BikeShop from '@anthropic-ai/sdk'
-import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
-=======
 import type Anthropic from '@anthropic-ai/sdk'
 import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
->>>>>>> 7336236 (fix(stream2): Resolve all critical code review issues)
 import {
   getLastApiCompletionTimestamp,
   setLastApiCompletionTimestamp,

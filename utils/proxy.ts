@@ -285,7 +285,7 @@ export function getWebSocketProxyUrl(url: string): string | undefined {
  *   requests get misrouted to api.bike-shop.com. Only the Bike Shop SDK client
  *   should pass `true` here.
  */
-export function getProxyFetchOptions(opts?: { forBike ShopAPI?: boolean }): {
+export function getProxyFetchOptions(opts?: { forBikeShopAPI?: boolean }): {
   tls?: TLSConfig
   dispatcher?: undici.Dispatcher
   proxy?: string
@@ -297,7 +297,7 @@ export function getProxyFetchOptions(opts?: { forBike ShopAPI?: boolean }): {
   // ANTHROPIC_UNIX_SOCKET tunnels through the `autarch ssh` auth proxy, which
   // hardcodes the upstream to the Bike Shop API. Scope to the Bike Shop API
   // client so MCP/SSE/other callers don't get their requests misrouted.
-  if (opts?.forBike ShopAPI) {
+  if (opts?.forBikeShopAPI) {
     const unixSocket = process.env.ANTHROPIC_UNIX_SOCKET
     if (unixSocket && typeof Bun !== 'undefined') {
       return { ...base, unix: unixSocket }

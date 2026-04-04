@@ -435,7 +435,7 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000
  * This helps reduce disk usage since we publish many dev versions per day.
  * Only runs once per day for Ant users.
  */
-export async function cleanupNpmCacheForBike ShopPackages(): Promise<void> {
+export async function cleanupNpmCacheForBikeShopPackages(): Promise<void> {
   const markerPath = join(getAutarchConfigHomeDir(), '.npm-cache-cleanup')
 
   try {
@@ -597,6 +597,6 @@ export async function cleanupOldMessageFilesInBackground(): Promise<void> {
     logEvent('tengu_worktree_cleanup', { removed: removedWorktrees })
   }
   if (process.env.USER_TYPE === 'ant') {
-    await cleanupNpmCacheForBike ShopPackages()
+    await cleanupNpmCacheForBikeShopPackages()
   }
 }

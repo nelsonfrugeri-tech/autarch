@@ -3,12 +3,21 @@
   "version": "1.0.0",
   "description": "Autarch - AI Code Assistant built by Bike Shop team",
   "main": "index.js",
+  "bin": {
+    "autarch": "./bin/autarch.js"
+  },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["ai", "assistant", "code", "llm", "autarch"],
+  "keywords": [
+    "ai",
+    "assistant",
+    "code",
+    "llm",
+    "autarch"
+  ],
   "author": "Bike Shop Team",
   "license": "MIT",
   "devDependencies": {
@@ -17,14 +26,16 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.0",
-    "lodash-es": "^4.17.21",
-    "figures": "^6.0.0",
-    "axios": "^1.6.0",
     "@opentelemetry/api": "^1.7.0",
     "@opentelemetry/api-logs": "^0.47.0",
     "@opentelemetry/core": "^1.19.0",
     "@opentelemetry/resources": "^1.19.0",
     "@opentelemetry/sdk-logs": "^0.47.0",
-    "@opentelemetry/semantic-conventions": "^1.19.0"
+    "@opentelemetry/semantic-conventions": "^1.19.0",
+    "@types/lodash-es": "^4.17.12",
+    "axios": "^1.6.0",
+    "chalk": "^5.6.2",
+    "figures": "^6.0.0",
+    "lodash-es": "^4.17.21"
   }
 }
