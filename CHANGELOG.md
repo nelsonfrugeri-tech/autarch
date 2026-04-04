@@ -218,3 +218,12 @@ All critical code review issues resolved:
 ---
 
 *Autarch — Your AI, Your Rules, Your Code.*
+
+### Fixed - API Domain Configuration (Critical Fix)
+- **Fake domains replaced** - All `bike-shop.dev` domains → `anthropic.com`
+- **API endpoints corrected** - `api.bike-shop.dev` → `api.anthropic.com`
+- **Error messages updated** - 'Bike Shop services' → 'Anthropic services'
+- **Support URLs fixed** - Links now point to real Anthropic documentation
+- **ENOTFOUND errors resolved** - CLI now connects to real API endpoints instead of fake domains
+
+This critical fix resolves CLI launch failures caused by hardcoded fake domains.
