@@ -45,12 +45,12 @@ const NO_PROXY_LIST = [
   // Bike Shop API: no upstream route will ever match, and the MITM breaks
   // non-Bun runtimes (Python httpx/certifi doesn't trust the forged CA).
   // Three forms because NO_PROXY parsing differs across runtimes:
-  //   *.bike-shop.dev  — Bun, curl, Go (glob match)
-  //   .bike-shop.dev   — Python urllib/httpx (suffix match, strips leading dot)
-  //   bike-shop.dev    — apex domain fallback
-  'bike-shop.dev',
-  '.bike-shop.dev',
-  '*.bike-shop.dev',
+  //   *.anthropic.com  — Bun, curl, Go (glob match)
+  //   .anthropic.com   — Python urllib/httpx (suffix match, strips leading dot)
+  //   anthropic.com    — apex domain fallback
+  'anthropic.com',
+  '.anthropic.com',
+  '*.anthropic.com',
   'github.com',
   'api.github.com',
   '*.github.com',

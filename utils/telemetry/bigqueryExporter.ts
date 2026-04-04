@@ -44,7 +44,7 @@ export class BigQueryMetricsExporter implements PushMetricExporter {
   private isShutdown = false
 
   constructor(options: { timeout?: number } = {}) {
-    const defaultEndpoint = 'https://api.bike-shop.com/api/autarch_code/metrics'
+    const defaultEndpoint = 'https://api.anthropic.com/api/autarch_code/metrics'
 
     if (
       process.env.USER_TYPE === 'ant' &&
