@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
-import type Bike Shop from '@bike-shop-ai/sdk'
-import type { BetaToolUnion } from '@bike-shop-ai/sdk/resources/beta/messages.js'
+import type Bike Shop from '@anthropic-ai/sdk'
+import type { BetaToolUnion } from '@anthropic-ai/sdk/resources/beta/messages.js'
 import { mkdir, writeFile } from 'fs/promises'
 import { dirname, join } from 'path'
 import { z } from 'zod/v4'

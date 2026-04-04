@@ -122,7 +122,7 @@ export async function connectVoiceStream(
   }
 
   // voice_stream is a private_api route, but /api/ws/ is also exposed on
-  // the api.bike-shop.dev listener (service_definitions.yaml private-api:
+  // the api.anthropic.com listener (service_definitions.yaml private-api:
   // visibility.external: true). We target that host instead of autarch.dev
   // because the autarch.dev CF zone uses TLS fingerprinting and challenges
   // non-browser clients (anthropics/autarch#34094). Same private-api

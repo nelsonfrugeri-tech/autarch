@@ -433,7 +433,7 @@ function isGrowthBookEnabled(): boolean {
  * attributes. Without this, there's no stable attribute to target them on
  * — only per-device IDs. See src/utils/auth.ts isAnthropicAuthEnabled().
  *
- * Returns undefined for unset/default (api.bike-shop.dev) so the attribute
+ * Returns undefined for unset/default (api.anthropic.com) so the attribute
  * is absent for direct-API users. Hostname only — no path/query/creds.
  */
 export function getApiBaseUrlHost(): string | undefined {
@@ -441,7 +441,7 @@ export function getApiBaseUrlHost(): string | undefined {
   if (!baseUrl) return undefined
   try {
     const host = new URL(baseUrl).host
-    if (host === 'api.bike-shop.dev') return undefined
+    if (host === 'api.anthropic.com') return undefined
     return host
   } catch {
     return undefined
@@ -502,8 +502,8 @@ const getGrowthBookClient = memoize(
     }
     const baseUrl =
       process.env.USER_TYPE === 'ant'
-        ? process.env.CLAUDE_CODE_GB_BASE_URL || 'https://api.bike-shop.dev/'
-        : 'https://api.bike-shop.dev/'
+        ? process.env.AUTARCH_GB_BASE_URL || 'https://api.anthropic.com/'
+        : 'https://api.anthropic.com/'
 
     // Skip auth if trust hasn't been established yet
     // This prevents executing apiKeyHelper commands before the trust dialog

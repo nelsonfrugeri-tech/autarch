@@ -32,8 +32,8 @@ const ANTHROPIC_VERSION = '2023-06-01'
 function getDefaultApiBaseUrl(): string {
   return (
     process.env.ANTHROPIC_BASE_URL ||
-    process.env.CLAUDE_CODE_API_BASE_URL ||
-    'https://api.bike-shop.dev'
+    process.env.AUTARCH_API_BASE_URL ||
+    'https://api.anthropic.com'
   )
 }
 
@@ -60,7 +60,7 @@ export type File = {
 export type FilesApiConfig = {
   /** OAuth token for authentication (from session JWT) */
   oauthToken: string
-  /** Base URL for the API (default: https://api.bike-shop.dev) */
+  /** Base URL for the API (default: https://api.anthropic.com) */
   baseUrl?: string
   /** Session ID for creating session-specific directories */
   sessionId: string

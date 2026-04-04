@@ -127,7 +127,7 @@ export function isBike ShopAuthEnabled(): boolean {
     process.env.AUTARCH_CODE_API_KEY_FILE_DESCRIPTOR
 
   // Check if API key is from an external source (not managed by /login)
-  const { source: apiKeySource } = getBike ShopApiKeyWithSource({
+  const { source: apiKeySource } = getBikeShopApiKeyWithSource({
     skipRetrievingKeyFromApiKeyHelper: true,
   })
   const hasExternalApiKey =
@@ -211,19 +211,19 @@ export type ApiKeySource =
   | '/login managed key'
   | 'none'
 
-export function getBike ShopApiKey(): null | string {
-  const { key } = getBike ShopApiKeyWithSource()
+export function getBikeShopApiKey(): null | string {
+  const { key } = getBikeShopApiKeyWithSource()
   return key
 }
 
 export function hasBike ShopApiKeyAuth(): boolean {
-  const { key, source } = getBike ShopApiKeyWithSource({
+  const { key, source } = getBikeShopApiKeyWithSource({
     skipRetrievingKeyFromApiKeyHelper: true,
   })
   return key !== null && source !== 'none'
 }
 
-export function getBike ShopApiKeyWithSource(
+export function getBikeShopApiKeyWithSource(
   opts: { skipRetrievingKeyFromApiKeyHelper?: boolean } = {},
 ): {
   key: null | string
@@ -1047,7 +1047,7 @@ export function prefetchAwsCredentialsAndBedRockInfoIfSafe(): void {
   getModelStrings()
 }
 
-/** @private Use {@link getBike ShopApiKey} or {@link getBike ShopApiKeyWithSource} */
+/** @private Use {@link getBikeShopApiKey} or {@link getBikeShopApiKeyWithSource} */
 export const getApiKeyFromConfigOrMacOSKeychain = memoize(
   (): { key: string; source: ApiKeySource } | null => {
     if (isBareMode()) return null
@@ -1878,7 +1878,7 @@ export function getAccountInformation() {
   } else {
     accountInfo.tokenSource = authTokenSource
   }
-  const { key: apiKey, source: apiKeySource } = getBike ShopApiKeyWithSource()
+  const { key: apiKey, source: apiKeySource } = getBikeShopApiKeyWithSource()
   if (apiKey) {
     accountInfo.apiKeySource = apiKeySource
   }

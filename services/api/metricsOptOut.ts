@@ -42,7 +42,7 @@ async function _fetchMetricsEnabled(): Promise<MetricsEnabledResponse> {
     ...authResult.headers,
   }
 
-  const endpoint = `https://api.bike-shop.dev/api/autarch/organizations/metrics_enabled`
+  const endpoint = `https://api.anthropic.com/api/autarch/organizations/metrics_enabled`
   const response = await axios.get<MetricsEnabledResponse>(endpoint, {
     headers,
     timeout: 5000,

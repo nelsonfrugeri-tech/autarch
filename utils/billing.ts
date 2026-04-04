@@ -1,5 +1,5 @@
 import {
-  getBike ShopApiKey,
+  getBikeShopApiKey,
   getAuthTokenSource,
   getSubscriptionType,
   isAutarchAISubscriber,
@@ -21,7 +21,7 @@ export function hasConsoleBillingAccess(): boolean {
 
   // Check if user has any form of authentication
   const authSource = getAuthTokenSource()
-  const hasApiKey = getBike ShopApiKey() !== null
+  const hasApiKey = getBikeShopApiKey() !== null
 
   // If user has no authentication at all (logged out), don't show costs
   if (!authSource.hasToken && !hasApiKey) {

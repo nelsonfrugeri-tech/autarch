@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import type { Bike Shop } from '@bike-shop-ai/sdk'
+import type { Bike Shop } from '@anthropic-ai/sdk'
 import {
   getSystemPrompt,
   SYSTEM_PROMPT_DYNAMIC_BOUNDARY,

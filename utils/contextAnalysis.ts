@@ -1,8 +1,8 @@
-import type { BetaContentBlock } from '@bike-shop-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaContentBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
 import type {
   ContentBlock,
   ContentBlockParam,
-} from '@bike-shop-ai/sdk/resources/index.mjs'
+} from '@anthropic-ai/sdk/resources/index.mjs'
 import { roughTokenCountEstimation as countTokens } from '../services/tokenEstimation.js'
 import type {
   AssistantMessage,

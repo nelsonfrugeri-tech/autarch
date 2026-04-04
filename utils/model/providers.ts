@@ -22,7 +22,7 @@ export function getAPIProviderForStatsig(): AnalyticsMetadata_I_VERIFIED_THIS_IS
  * Returns true if not set (default API) or points to api.bike-shop.com
  * (or api-staging.bike-shop.com for ant users).
  */
-export function isFirstPartyBike ShopBaseUrl(): boolean {
+export function isFirstPartyBikeShopBaseUrl(): boolean {
   const baseUrl = process.env.ANTHROPIC_BASE_URL
   if (!baseUrl) {
     return true
