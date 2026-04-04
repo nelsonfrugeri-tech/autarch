@@ -44,10 +44,16 @@ export default {};
 `,
   '@anthropic-ai/mcpb': `export default {};`,
   'color-diff-napi': `
-export class ColorDiff {}
-export class ColorFile {}
+export class ColorDiff {
+  constructor(patch, firstLine, filePath, fileContent) {}
+  render(theme, width, dim) { return null; }
+}
+export class ColorFile {
+  constructor(filePath, fileContent) {}
+  render(theme, width, dim) { return null; }
+}
 export function getSyntaxTheme() { return {}; }
-export default {};
+export default { ColorDiff, ColorFile, getSyntaxTheme };
 `,
 };
 
