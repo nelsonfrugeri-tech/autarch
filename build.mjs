@@ -4,16 +4,10 @@
  *
  * Uses esbuild to bundle the TypeScript source into a single executable JS file.
  * Replaces Bun's build system from the original claude-code.
- *
- * Key transformations:
- * - `bun:bundle` → shims/bun-bundle.ts (feature() always returns false)
- * - `MACRO.VERSION` → runtime version from package.json via shims/macro.ts
- * - JSX/TSX → React.createElement
- * - All imports bundled into single dist/cli.mjs
  */
 import { build } from 'esbuild';
 import { readFileSync } from 'fs';
-import { dirname, join } from 'path';
+import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -22,8 +16,23 @@ const pkg = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf-8'));
 console.log(`🔨 Building Autarch v${pkg.version}...`);
 const startTime = Date.now();
 
+// Plugin to resolve 'src/...' imports to project root
+const srcPathPlugin = {
+  name: 'src-path-resolver',
+  setup(build) {
+    // Resolve 'src/foo/bar.js' → './foo/bar.js' (relative to project root)
+    build.onResolve({ filter: /^src\// }, (args) => {
+      const relativePath = args.path.replace(/^src\//, './');
+      return build.resolve(relativePath, {
+        resolveDir: __dirname,
+        kind: args.kind,
+      });
+    });
+  },
+};
+
 try {
-  await build({
+  const result = await build({
     entryPoints: ['entrypoints/cli.tsx'],
     bundle: true,
     outfile: 'dist/cli.mjs',
@@ -31,6 +40,8 @@ try {
     platform: 'node',
     target: 'node18',
     jsx: 'automatic',
+
+    plugins: [srcPathPlugin],
 
     // Replace bun:bundle imports with our shim
     alias: {
@@ -44,28 +55,106 @@ try {
       'MACRO.BUILD_DATE': JSON.stringify(new Date().toISOString()),
     },
 
-    // External modules - don't bundle native/heavy deps
+    // External modules - don't bundle these
     external: [
       // Node.js built-ins
-      'fs', 'path', 'os', 'child_process', 'crypto', 'util', 'events',
-      'stream', 'net', 'tls', 'http', 'https', 'url', 'querystring',
-      'readline', 'tty', 'assert', 'buffer', 'string_decoder',
-      'worker_threads', 'perf_hooks', 'async_hooks', 'v8', 'inspector',
-      'dns', 'dgram', 'cluster', 'zlib', 'module',
-      // Node.js built-ins with node: prefix
-      'node:*',
-      // Heavy native dependencies - keep external
-      '@anthropic-ai/sdk',
+      'node:*', 'fs', 'fs/*', 'path', 'os', 'child_process', 'crypto',
+      'util', 'events', 'stream', 'stream/*', 'net', 'tls', 'http',
+      'https', 'url', 'querystring', 'readline', 'tty', 'assert',
+      'buffer', 'string_decoder', 'worker_threads', 'perf_hooks',
+      'async_hooks', 'v8', 'inspector', 'dns', 'dgram', 'cluster',
+      'zlib', 'module', 'constants', 'diagnostics_channel', 'process',
+
+      // Heavy native/SDK dependencies
+      '@anthropic-ai/sdk', '@anthropic-ai/*',
       '@opentelemetry/*',
+      '@modelcontextprotocol/*',
+      '@grpc/*',
+      '@protobufjs/*',
+      '@ant/*',
       'better-sqlite3',
-      'esbuild',
       'fsevents',
+
+      // NPM dependencies (to be installed by npm install)
+      'zod', 'zod/*',
+      'semver',
+      'execa',
+      'chalk',
+      'commander',
+      '@commander-js/*',
+      'react', 'react/*', 'react-dom', 'react-dom/*',
+      'react-reconciler', 'react-reconciler/*',
+      'ink', 'ink/*',
+      'lodash-es', 'lodash-es/*',
+      'figures',
+      'https-proxy-agent',
+      'socks-proxy-agent',
+      'xml2js',
+      'diff',
+      'yoga-wasm-web',
+      'ws',
+      'strip-ansi',
+      'ansi-escapes',
+      'cli-cursor',
+      'log-update',
+      'wrap-ansi',
+      'widest-line',
+      'string-width',
+      'slice-ansi',
+      'patch-console',
+      'stack-utils',
+      'type-fest',
+      'ci-info',
+      'cli-truncate',
+      'code-excerpt',
+      'indent-string',
+      'auto-bind',
+      'yoga-layout', 'yoga-layout/*',
+      // Additional npm deps found during build
+      '@alcalzone/ansi-tokenize',
+      '@aws-sdk/*',
+      '@azure/*',
+      '@bike-shop-ai/*',
+      '@smithy/*',
+      '@growthbook/growthbook',
+      'ajv',
+      'asciichart',
+      'audio-capture-napi',
+      'bidi-js',
+      'chokidar',
+      'cli-boxes',
+      'color-diff-napi',
+      'emoji-regex',
+      'env-paths',
+      'fflate',
+      'fuse.js',
+      'get-east-asian-width',
+      'google-auth-library',
+      'ignore',
+      'jsonc-parser', 'jsonc-parser/*',
+      'lru-cache',
+      'marked',
+      'modifiers-napi',
+      'p-map',
+      'picomatch',
+      'proper-lockfile',
+      'qrcode',
+      'sharp',
+      'shell-quote',
+      'signal-exit',
+      'supports-hyperlinks',
+      'tree-kill',
+      'turndown',
+      'undici',
+      'usehooks-ts',
+      'vscode-jsonrpc', 'vscode-jsonrpc/*',
+      'xss',
+      'yaml',
+      'axios', 'axios/*',
     ],
 
     // Source maps for debugging
     sourcemap: true,
-
-    // Minify for production (but keep readable for now)
     minify: false,
 
     // Handle .js imports resolving to .ts files
@@ -74,25 +163,41 @@ try {
     // Log level
     logLevel: 'warning',
 
-    // Banner with shebang for direct execution
+    // Banner
     banner: {
       js: '#!/usr/bin/env node\n// Autarch - AI Code Assistant\n// Built by Bike Shop Team\n',
     },
   });
 
   const elapsed = Date.now() - startTime;
+
+  if (result.warnings.length > 0) {
+    console.log(`⚠️  ${result.warnings.length} warnings`);
+  }
+
   console.log(`✅ Build complete in ${elapsed}ms → dist/cli.mjs`);
 } catch (error) {
   console.error('❌ Build failed:', error.message);
 
-  // On build failure, provide diagnostic info
   if (error.errors) {
-    console.error('\nBuild errors:');
-    for (const e of error.errors.slice(0, 20)) {
-      console.error(`  ${e.location?.file || '?'}:${e.location?.line || '?'} → ${e.text}`);
+    // Group errors by type
+    const byFile = {};
+    for (const e of error.errors) {
+      const file = e.location?.file || 'unknown';
+      byFile[file] = (byFile[file] || 0) + 1;
     }
-    if (error.errors.length > 20) {
-      console.error(`  ... and ${error.errors.length - 20} more errors`);
+
+    console.error(`\n${error.errors.length} total errors across ${Object.keys(byFile).length} files:`);
+    const sorted = Object.entries(byFile).sort((a, b) => b[1] - a[1]);
+    for (const [file, count] of sorted.slice(0, 15)) {
+      console.error(`  ${file}: ${count} errors`);
+    }
+
+    // Show first 10 unique error messages
+    const uniqueErrors = [...new Set(error.errors.map(e => e.text))];
+    console.error(`\nTop error types (${uniqueErrors.length} unique):`);
+    for (const text of uniqueErrors.slice(0, 10)) {
+      console.error(`  → ${text}`);
     }
   }
 

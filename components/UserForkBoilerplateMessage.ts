@@ -1,0 +1,4 @@
+// Stub: This module is internal to Anthropic and not available in Autarch.
+// It will be replaced with Autarch-native implementation in Phase 2.
+export default {};
+
