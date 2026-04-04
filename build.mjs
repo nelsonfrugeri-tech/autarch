@@ -67,11 +67,11 @@ try {
 
       // Heavy native/SDK dependencies
       '@anthropic-ai/sdk', '@anthropic-ai/*',
-      '@opentelemetry/*',
+      // '@opentelemetry/*', // bundled inline for CJS/ESM compat
       '@modelcontextprotocol/*',
       '@grpc/*',
       '@protobufjs/*',
-      '@ant/*',
+      // @ant/* bundled inline (stub modules)
       'better-sqlite3',
       'fsevents',
 
@@ -114,7 +114,7 @@ try {
       '@alcalzone/ansi-tokenize',
       '@aws-sdk/*',
       '@azure/*',
-      '@bike-shop-ai/*',
+      // @bike-shop-ai/* bundled inline (stub modules)
       '@smithy/*',
       '@growthbook/growthbook',
       'ajv',
@@ -123,7 +123,7 @@ try {
       'bidi-js',
       'chokidar',
       'cli-boxes',
-      'color-diff-napi',
+      // color-diff-napi bundled inline
       'emoji-regex',
       'env-paths',
       'fflate',
@@ -131,7 +131,7 @@ try {
       'get-east-asian-width',
       'google-auth-library',
       'ignore',
-      'jsonc-parser', 'jsonc-parser/*',
+      // jsonc-parser bundled inline (ESM resolution issues)
       'lru-cache',
       'marked',
       'modifiers-napi',
@@ -160,12 +160,24 @@ try {
     // Handle .js imports resolving to .ts files
     resolveExtensions: ['.tsx', '.ts', '.jsx', '.js', '.mjs'],
 
+    // Loaders for non-standard file types
+    loader: {
+      '.md': 'text',
+      '.txt': 'text',
+    },
+
     // Log level
     logLevel: 'warning',
 
     // Banner
     banner: {
-      js: '#!/usr/bin/env node\n// Autarch - AI Code Assistant\n// Built by Bike Shop Team\n',
+      js: [
+        '#!/usr/bin/env node',
+        '// Autarch - AI Code Assistant',
+        '// Built by Bike Shop Team',
+        'import { createRequire as __autarch_createRequire } from "module";',
+        'var require = __autarch_createRequire(import.meta.url);',
+      ].join('\n'),
     },
   });
 

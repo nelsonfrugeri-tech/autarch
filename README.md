@@ -18,25 +18,37 @@ Born from a complete architectural reimplementation of modern AI assistant syste
 
 ## Quick Start
 
-### Installation
+### Installation (from source)
 
 ```bash
-npm install -g autarch
+git clone https://github.com/nelsonfrugeri-tech/autarch.git
+cd autarch
+npm install
+npm run build
 ```
 
-### Basic Usage
+### Usage
 
 ```bash
-autarch --model gpt-4o
-# or
-autarch --model claude-sonnet-4
-# or any other provider
+# Show version
+node bin/autarch.js --version
+
+# Show help
+node bin/autarch.js --help
+
+# Interactive mode (requires ANTHROPIC_API_KEY)
+export ANTHROPIC_API_KEY=sk-ant-...
+node bin/autarch.js
 ```
 
-### Interactive Agent Loop
+### Build
 
 ```bash
-autarch
+# Full build (creates stubs + bundles)
+npm run build
+
+# Type checking only
+npm run build:check
 ```
 
 ## Architecture

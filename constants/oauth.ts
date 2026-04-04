@@ -232,3 +232,6 @@ export function getOauthConfig(): OauthConfig {
 
   return config
 }
+
+// Re-export aliases for backward compatibility
+export { CLAUDE_AI_PROFILE_SCOPE as AUTARCH_AI_PROFILE_SCOPE };

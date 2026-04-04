@@ -345,3 +345,6 @@ export function getHostPlatformForAnalytics(): Platform {
   }
   return env.platform
 }
+
+// Re-export aliases for backward compatibility
+export { getGlobalAutarchFile as getGlobalClaudeFile };

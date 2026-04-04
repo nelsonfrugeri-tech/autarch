@@ -538,3 +538,7 @@ function getUsername(): string {
     return process.env.USER || process.env.USERNAME || 'default'
   }
 }
+
+// Re-export aliases for backward compatibility
+export { AUTARCH_IN_CHROME_MCP_SERVER_NAME as CLAUDE_IN_CHROME_MCP_SERVER_NAME };
+export { isAutarchInChromeMCPServer as isClaudeInChromeMCPServer };

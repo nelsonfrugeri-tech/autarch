@@ -236,3 +236,6 @@ export function classifyAxiosError(e: unknown): {
   }
   return { kind: 'http', status, message }
 }
+
+// Re-export aliases for backward compatibility
+export { AutarchError as ClaudeError };

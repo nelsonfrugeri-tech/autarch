@@ -398,3 +398,8 @@ export async function isChromeExtensionInstalled(): Promise<boolean> {
   }
   return isChromeExtensionInstalledPortable(browserPaths, logForDebugging)
 }
+
+// Re-export aliases for backward compatibility
+export { setupAutarchInChrome as setupClaudeInChrome };
+export { shouldAutoEnableAutarchInChrome as shouldAutoEnableClaudeInChrome };
+export { shouldEnableAutarchInChrome as shouldEnableClaudeInChrome };

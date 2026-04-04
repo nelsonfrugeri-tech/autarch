@@ -181,3 +181,6 @@ export function getVertexRegionForModel(
   }
   return getDefaultVertexRegion()
 }
+
+// Re-export aliases for backward compatibility
+export { getAutarchConfigHomeDir as getClaudeConfigHomeDir };

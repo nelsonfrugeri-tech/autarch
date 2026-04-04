@@ -598,3 +598,6 @@ async function loadMarkdownFiles(dir: string): Promise<
 
   return results.filter(_ => _ !== null)
 }
+
+// Re-export aliases for backward compatibility
+export { AUTARCH_CONFIG_DIRECTORIES as CLAUDE_CONFIG_DIRECTORIES };

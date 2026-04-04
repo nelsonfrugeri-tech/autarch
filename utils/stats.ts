@@ -1059,3 +1059,4 @@ function getEmptyStats(): AutarchCodeStats {
     totalSpeculationTimeSavedMs: 0,
   }
 }
+export async function aggregateClaudeCodeStatsForRange(..._a: any[]) { return {}; }

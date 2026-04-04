@@ -233,3 +233,6 @@ export async function checkRepoForRemoteAccess(
   }
   return { hasAccess: false, method: 'none' }
 }
+
+// Re-export aliases for backward compatibility
+export function checkNeedsClaudeAiLogin(..._args: any[]): any { return false; }

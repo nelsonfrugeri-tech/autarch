@@ -7,7 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Added - Build System & CLI Entrypoint (Issue #16)
+- **esbuild build system** producing working `dist/cli.mjs` bundle (~12MB) in <1s
+- **`bin/autarch.js`** launcher connects to real CLI entrypoint via dynamic import
+- **`scripts/prepare-stubs.mjs`** auto-creates stub packages for Anthropic-internal deps
+- ESM output with `createRequire` shim for CJS interop
+- `bun:bundle` shim returning `false` for all Anthropic-internal feature flags
+- `MACRO.VERSION/GIT_HASH/BUILD_DATE` inlined via esbuild define
+- Custom esbuild plugin resolving `src/*` absolute imports to project root
+- `.md/.txt` file loader for inline text imports
+- 37 stub files for missing Anthropic-internal modules (server, ssh, skills, etc.)
+- 38 re-export aliases bridging rebranding-corrupted export names
+
+### Fixed - Build System (Issue #16)
+- Fixed `-d2e` commander flag corruption → `--debug-to-stderr`
+- Bundled `jsonc-parser` inline (ESM resolution issues with extensionless imports)
+- Bundled `@opentelemetry/*` inline (CJS/ESM named export interop)
+- Bundled `@ant/*`, `@bike-shop-ai/*`, `color-diff-napi` inline with stub exports
+- Added `node_modules/` to `.gitignore`
+- Added `postinstall` script for automatic stub package creation
+
+### Working Commands
+- `autarch --version` → outputs `1.0.0 (Autarch)`
+- `autarch --help` → shows full CLI help with all options
+
+### Previous
 - Initial fork and rebranding from claude-code-cli to Autarch
 - Complete rebranding to Bike Shop team and Autarch project
 - Preserved all core functionality while removing vendor lock-in

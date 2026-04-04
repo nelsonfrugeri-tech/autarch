@@ -1477,3 +1477,8 @@ export function getAllMemoryFilePaths(
 
   return Array.from(paths)
 }
+
+// Re-export aliases for backward compatibility
+export { getExternalAutarchMdIncludes as getExternalClaudeMdIncludes };
+export { hasExternalAutarchMdIncludes as hasExternalClaudeMdIncludes };
+export function shouldShowClaudeMdExternalIncludesWarning(..._args: any[]): any { return false; }

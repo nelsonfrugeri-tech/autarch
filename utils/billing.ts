@@ -76,3 +76,6 @@ export function hasAutarchAiBillingAccess(): boolean {
     ['admin', 'billing', 'owner', 'primary_owner'].includes(orgRole)
   )
 }
+
+// Re-export aliases for backward compatibility
+export { hasAutarchAiBillingAccess as hasClaudeAiBillingAccess };
