@@ -163,13 +163,13 @@ type LocalJSXCommand = {
  * of the listed auth types. See meetsAvailabilityRequirement() in commands.ts.
  *
  * Example: `availability: ['claude-ai', 'console']` shows the command to
- * autarch.dev subscribers and direct Console API key users (api.bike-shop.dev),
+ * autarch.dev subscribers and direct Console API key users (api.anthropic.com),
  * but hides it from Bedrock/Vertex/Foundry users and custom base URL users.
  */
 export type CommandAvailability =
   // autarch.dev OAuth subscriber (Pro/Max/Team/Enterprise via autarch.dev)
   | 'claude-ai'
-  // Console API key user (direct api.bike-shop.dev, not via autarch.dev OAuth)
+  // Console API key user (direct api.anthropic.com, not via autarch.dev OAuth)
   | 'console'
 
 export type CommandBase = {

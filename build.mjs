@@ -67,7 +67,7 @@ try {
 
       // Heavy native/SDK dependencies
       '@anthropic-ai/sdk', '@anthropic-ai/*',
-      // '@opentelemetry/*', // bundled inline for CJS/ESM compat
+      '@opentelemetry/*', // External for CJS/ESM compatibility
       '@modelcontextprotocol/*',
       '@grpc/*',
       '@protobufjs/*',

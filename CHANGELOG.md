@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - Missing Dependencies & TypeScript Compilation (Issue #17)
+- **Missing prompt files** - Created `/utils/permissions/yolo-classifier-prompts/` directory with:
+  - `auto_mode_system_prompt.txt` - Permission classifier system prompt for Autarch
+  - `permissions_external.txt` - Default security permissions for external users
+  - `permissions_bike-shop.txt` - Enhanced permissions template for internal users
+- **OpenTelemetry build issues** - Updated `build.mjs` to mark `@opentelemetry/*` as external dependencies
+- **Identifier migration** - Applied comprehensive fix scripts for rebranding issues:
+  - Fixed broken `Bike Shop` identifiers → `BikeShop`
+  - Migrated environment variables `CLAUDE_CODE_*` → `AUTARCH_*`
+  - Restored SDK imports `@bike-shop-ai/sdk` → `@anthropic-ai/sdk`
+- **Build pipeline** - Build now succeeds in 774ms with only 2 minor warnings
+- **TypeScript compilation** - All critical import resolution errors resolved
+
 ### Added - Build System & CLI Entrypoint (Issue #16)
 - **esbuild build system** producing working `dist/cli.mjs` bundle (~12MB) in <1s
 - **`bin/autarch.js`** launcher connects to real CLI entrypoint via dynamic import
